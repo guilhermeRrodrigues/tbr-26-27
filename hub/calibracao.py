@@ -1,89 +1,155 @@
-# CoopBot — calibração gravada na memória do hub
-# ==============================================
-# Guarda em hub.system.storage os valores medidos pelas rotinas do menu
-# (rotinas_cal.py): diâmetro da roda, bitola e preto/branco de cada sensor.
-# Mesmo esquema do Baymax: byte MAGIC + versão + campos com ustruct. Se o MAGIC
-# ou a versão não baterem, a calibração é ignorada e valem os padrões do config.
+# Robô TBR 2026 — calibração gravada no hub (storage v3)
+# =====================================================
+# O hub guarda bytes que sobrevivem a desligar e a regravar o programa
+# (hub.system.storage). Cada BLOCO tem posição fixa e crc8 próprio: gravar os
+# perfis (rotina K) não mexe na roda (rotina R), e um bloco corrompido só volta
+# ao padrão do config.py sozinho.
 #
-# A escala do giroscópio (heading_correction) NÃO mora aqui: o Pybricks a grava
-# sozinho pelo hub.imu.settings() e ela persiste por conta própria.
+#   cabeçalho  MAGIC, VERSAO
+#   geom       roda, bitola (mm)                         rotinas R e B
+#   cor        n, (preto, branco) x 2                     rotina C
+#   preciso    os 9 campos de config.CAMPOS_PERFIL       rotina K
+#   relampago  idem                                       rotina K
+#
+# O heading_correction do giroscópio NÃO fica aqui: o firmware o guarda
+# sozinho (hub.imu.settings), e a rotina G grava lá.
+#
+# Roda NO HUB. Dialeto do hub: formatação com %, sem f-strings, sem anotações.
 
-import ustruct as struct
+import ustruct
 
 import config
 
-STORAGE_OFFSET = 0
 MAGIC = 0xCB
-VERSAO = 1
-# magic, versao, roda_mm(f), bitola_mm(f), preto_dir, branco_dir, preto_esq, branco_esq
-FORMATO = "<BBffhhhh"
+# v3: robô novo da Final. A calibração v2 do CoopBot (roda 56, bitola ~100,
+# perfis K dele) deixa de valer: refaça P, C, G, R, B e K.
+VERSAO = 3
+CABECALHO = "<BB"
+# (nome, offset, formato). O byte depois de cada bloco é o crc8 dele.
+BLOCOS = (
+    ("geom", 2, "<ff"),
+    ("cor", 11, "<BBBBB"),
+    ("preciso", 17, "<HHHBBBBHH"),
+    ("relampago", 32, "<HHHBBBBHH"),
+)
+TAMANHO = 47
 
-CAMPOS = ("roda", "bitola", "preto_dir", "branco_dir", "preto_esq", "branco_esq")
+
+def _crc8(dados, semente):
+    crc = semente
+    for b in dados:
+        crc ^= b
+        for _ in range(8):
+            if crc & 0x80:
+                crc = ((crc << 1) ^ 0x07) & 0xFF
+            else:
+                crc = (crc << 1) & 0xFF
+    return crc
+
+
+def _bloco(nome):
+    for i in range(len(BLOCOS)):
+        if BLOCOS[i][0] == nome:
+            return i, BLOCOS[i][1], BLOCOS[i][2]
+    raise ValueError("bloco de calibracao desconhecido: %s" % nome)
 
 
 def padrao():
+    """Valores do config.py, sem nada gravado."""
+    cor = []
+    for _ in config.SENSORES:
+        cor.append((config.PRETO_PADRAO, config.BRANCO_PADRAO))
     return {
         "roda": config.RODA_MM,
         "bitola": config.BITOLA_MM,
-        "preto_dir": config.PRETO_PADRAO,
-        "branco_dir": config.BRANCO_PADRAO,
-        "preto_esq": config.PRETO_PADRAO,
-        "branco_esq": config.BRANCO_PADRAO,
+        "cor": cor,
+        "preciso": tuple(config.PERFIL_PRECISO),
+        "relampago": tuple(config.PERFIL_RELAMPAGO),
     }
 
 
-def _valida(cal):
-    if not (config.RODA_MIN <= cal["roda"] <= config.RODA_MAX):
-        return False
-    if not (config.BITOLA_MIN <= cal["bitola"] <= config.BITOLA_MAX):
-        return False
-    # Sensor precisa de contraste mínimo entre preto e branco.
-    if cal["branco_dir"] - cal["preto_dir"] < 10:
-        return False
-    if cal["branco_esq"] - cal["preto_esq"] < 10:
-        return False
-    return True
+def _valido(nome, v):
+    if nome == "geom":
+        return (config.RODA_MIN <= v[0] <= config.RODA_MAX
+                and config.BITOLA_MIN <= v[1] <= config.BITOLA_MAX)
+    if nome == "cor":
+        if v[0] != len(config.SENSORES) or v[0] > 2:
+            return False
+        for i in range(v[0]):
+            if not 0 <= v[1 + 2 * i] < v[2 + 2 * i] <= 100:
+                return False
+        return True
+    # perfil
+    return (0 < v[0] <= 2000 and v[1] <= 2000 and v[2] <= 2000 and 1 <= v[4]
+            and 1 <= v[5] <= 10 and 1 <= v[6] and 10 <= v[7] <= 2000 and 100 <= v[8] <= 20000)
 
 
-def ler(hub):
-    """Calibração gravada, ou None se não houver nada válido."""
+def _ler_bloco(hub, nome):
+    i, off, fmt = _bloco(nome)
+    n = ustruct.calcsize(fmt)
     try:
-        bruto = hub.system.storage(STORAGE_OFFSET, read=struct.calcsize(FORMATO))
-        v = struct.unpack(FORMATO, bruto)
+        dados = bytes(hub.system.storage(off, read=n + 1))
     except Exception:
         return None
-    if v[0] != MAGIC or v[1] != VERSAO:
+    if _crc8(dados[:n], MAGIC ^ i) != dados[n]:
         return None
-    cal = {}
-    for i in range(len(CAMPOS)):
-        cal[CAMPOS[i]] = v[i + 2]
-    if not _valida(cal):
-        return None
-    return cal
+    v = ustruct.unpack(fmt, dados[:n])
+    return v if _valido(nome, v) else None
 
 
 def carregar(hub):
-    """(calibração, veio_do_storage). Nunca falha: sem storage, usa o config."""
-    cal = ler(hub)
-    if cal is None:
-        return padrao(), False
-    return cal, True
+    """(cal, gravados): cal = padrao() com o que estiver gravado por cima;
+    gravados = nomes dos blocos que vieram do hub."""
+    cal = padrao()
+    gravados = []
+    try:
+        cab = ustruct.unpack(CABECALHO, bytes(hub.system.storage(0, read=2)))
+    except Exception:
+        return cal, gravados
+    if cab[0] != MAGIC or cab[1] != VERSAO:
+        return cal, gravados
+    for nome, _, _ in BLOCOS:
+        v = _ler_bloco(hub, nome)
+        if v is None:
+            continue
+        gravados.append(nome)
+        if nome == "geom":
+            cal["roda"] = v[0]
+            cal["bitola"] = v[1]
+        elif nome == "cor":
+            cal["cor"] = [(v[1 + 2 * i], v[2 + 2 * i]) for i in range(v[0])]
+        else:
+            cal[nome] = tuple(v)
+    return cal, gravados
 
 
-def salvar(hub, **mudancas):
-    """Atualiza só os campos passados e grava. Retorna True se releu igual.
+def salvar(hub, nome, valores):
+    """Grava um bloco e confere lendo de volta. → True se gravou.
 
-    Ex.: salvar(hub, roda=55.4) mantém bitola e sensores como estavam.
+    geom: (roda, bitola); cor: [(preto, branco), ...] na ordem de
+    config.SENSORES; preciso/relampago: os 9 campos de config.CAMPOS_PERFIL.
     """
-    cal, _ = carregar(hub)
-    for nome in mudancas:
-        if nome not in CAMPOS:
-            raise ValueError("campo de calibracao desconhecido: %s" % nome)
-        cal[nome] = mudancas[nome]
-    if not _valida(cal):
+    if nome == "cor":
+        v = [len(valores)]
+        for k in range(2):
+            par = valores[k] if k < len(valores) else (0, 0)
+            v.append(int(par[0]))
+            v.append(int(par[1]))
+        valores = v
+    elif nome != "geom":
+        valores = [int(x) for x in valores]
+    i, off, fmt = _bloco(nome)
+    if not _valido(nome, tuple(valores)):
         return False
-    dados = struct.pack(FORMATO, MAGIC, VERSAO, cal["roda"], cal["bitola"],
-                        int(cal["preto_dir"]), int(cal["branco_dir"]),
-                        int(cal["preto_esq"]), int(cal["branco_esq"]))
-    hub.system.storage(STORAGE_OFFSET, write=dados)
-    return hub.system.storage(STORAGE_OFFSET, read=len(dados)) == dados
+    try:
+        dados = ustruct.pack(fmt, *valores)
+        cab = ustruct.unpack(CABECALHO, bytes(hub.system.storage(0, read=2)))
+        if cab[0] != MAGIC or cab[1] != VERSAO:
+            # 1ª gravação desta versão no hub (vazio, ou com a v2 do CoopBot):
+            # zera tudo, para nenhuma sobra antiga passar por bloco válido.
+            hub.system.storage(0, write=bytes(TAMANHO))
+        hub.system.storage(0, write=ustruct.pack(CABECALHO, MAGIC, VERSAO))
+        hub.system.storage(off, write=dados + bytes([_crc8(dados, MAGIC ^ i)]))
+    except Exception:
+        return False
+    return _ler_bloco(hub, nome) is not None

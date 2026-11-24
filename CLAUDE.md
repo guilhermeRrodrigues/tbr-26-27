@@ -1,6 +1,8 @@
-# CoopBot — TBR 2026 Middle 2
+# Robô TBR 2026 Middle 2 — Final Nacional (11/12)
 
-Robô SPIKE Prime com Pybricks. Herdou o método do Baymax (`~/dev/baymax`): giroscópio com rumo absoluto, giro em duas fases (turn e creep), calibração no storage e watchdogs.
+Robô SPIKE Prime com Pybricks 4.1.3, **novo, montado do zero** para a Final. Ele não é o modelo do Studio (`modelos3d/robo2/`, que fica fora do git). O CoopBot do regional está só na branch `coopbot`.
+
+Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase (com giroscópio, segurando a pose em HOLD), afinado por dois perfis, PRECISO e RELAMPAGO. Os rumos que vão ao firmware são graus inteiros. O plano está em `~/.claude/plans/estamos-na-etapa-nacional-abstract-fiddle.md`.
 
 ## Regras
 
@@ -12,19 +14,23 @@ Robô SPIKE Prime com Pybricks. Herdou o método do Baymax (`~/dev/baymax`): gir
    - O `tbr verificar` checa isso, porque o mpy-cross aceita f-string.
 4. **Mudou a API de `hub/tbr.py`? Atualize `ferramentas/tbr_falso.py`**, com os mesmos nomes e parâmetros. O `testes/teste_api.py` falha se divergirem.
 5. **Use `db.reset(distance=, angle=)`, nunca `hub.imu.reset_heading()`.** Com `use_gyro`, este levanta `OSError` desde o Pybricks 3.6.
-6. Portas, sentidos, geometria, velocidades e tetos vivem só em `hub/config.py`.
-7. Testes são `teste_*.py`, rodados com `.venv/bin/pytest`.
+6. Portas, sentidos, geometria, velocidades e tetos vivem só em `hub/config.py`. Os sensores e os anexos são declarados lá (`SENSORES`, `ANEXOS`) e chamados pelo nome.
+7. **O firmware trunca para inteiro** os argumentos de `turn`, `straight`, `curve`, `reset`, `settings`, `pid` e das tolerâncias. A linguagem arredonda antes. O gêmeo (`pybricks_falso.py`) trunca igual ao firmware.
+8. Testes são `teste_*.py`, rodados com `.venv/bin/pytest`.
 
 ## Mapa
 
 | Caminho | Papel |
 |---|---|
-| `hub/tbr.py` | A linguagem (movimento, linhas, posição, anexos, hub) |
-| `hub/main.py` | Menu: saídas + rotinas P C G R B A D T Z |
-| `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage (MAGIC 0xCB, versão 1) |
-| `hub/missoes.py` / `hub/saidas.py` | Código do usuário |
+| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, linhas, posição, anexos por nome, telemetria `@`) |
+| `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P C G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas |
+| `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage v3 (MAGIC 0xCB, blocos com crc8: geom, cor, preciso, relampago). A v3 invalida a calibração do CoopBot: no robô novo, refaça P, C, G, R, B e K |
+| `hub/rotina_cor.py` | A rotina C (cor), separada para ir também na build de competição |
+| `hub/missoes.py` / `hub/saidas.py` | Código do usuário (hoje, esqueleto vazio) |
 | `hub/maker.py` | Programa do 2º hub (Dispositivo Maker): espera `avisar_maker()` por BLE e solta o Bloco (motor da trava na porta B). `tbr rodar --maker` (os dois hubs) ou `--so-maker` |
-| `ferramentas/cli.py` | `tbr verificar / gravar / rodar / simular` |
+| `ferramentas/cli.py` | `tbr verificar / gravar / rodar / simular / analisar`; `rodar` grava o console em `logs/` |
+| `ferramentas/envio.py` | Envio BLE no próprio processo (uma varredura, sem recompilar, ⏱ por etapa) e build `--competicao` (troca `rotinas_cal` por um stub só com a rotina C). Sem `--nome`, com mais de um hub à vista, `cli._varrer` pergunta qual é o robô |
+| `ferramentas/analisar.py` | Tabelas dos logs (`@G @R @A @S @K @T @W`, o rastro `@C` da rotina T e o formato antigo) |
 | `ferramentas/tbr_falso.py` / `simular.py` | Dublê e simulador |
 | `ferramentas/simgiro/` | Gêmeo digital: `tbr.py` real + física + Monte Carlo (`python -m ferramentas.simgiro`) |
 | `docs/giroscopio.md` | Giro fino, largada, chaves de volta e protocolo de mesa |
@@ -32,14 +38,14 @@ Robô SPIKE Prime com Pybricks. Herdou o método do Baymax (`~/dev/baymax`): gir
 
 ## Hardware
 
-| Função | Porta |
-|---|---|
-| Roda direita | D |
-| Roda esquerda | C (invertida) |
-| Anexo1 | F |
-| Anexo2 | B |
-| Cor direita | A |
-| Cor esquerda | E |
+O robô novo está em montagem, e o `hub/config.py` já descreve ele:
 
-- Roda: 56 mm. Bitola: ~80 mm, estimada.
+- 2 motores grandes, rodas de 60 mm e bitola estimada de ~112 mm;
+- rodas em B (direita) e F (esquerda, invertida);
+- sem sensor de cor por enquanto (C e D livres);
+- anexos `anexo1` em A e `anexo2` em E.
+
+Trocou o hardware? Mude só o `config.py` e rode as rotinas P, C, G, R, B (e K).
+
 - O `heading_correction` persiste no hub via `imu.settings` e não fica no storage.
+- A calibração 3D do IMU (`import _imu_calibrate`) é feita uma vez por hub e por firmware.

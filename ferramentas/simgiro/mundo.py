@@ -31,9 +31,23 @@ GRAU = math.pi / 180.0
 @dataclass
 class Parametros:
     # --- Geometria real (a nominal do código é config.RODA_MM/BITOLA_MM) ----
-    roda_mm: float = 56.0           # diâmetro real médio
+    roda_mm: float = 60.0           # diâmetro real médio
     roda_dif: float = 0.0           # (dir - esq) / médio: pneus desiguais
-    bitola_mm: float = 80.0         # bitola EFETIVA real (com arrasto do pneu)
+    # Motores montados trocados (o "esq" do config está à direita), cada um
+    # ainda empurrando para a frente: as retas saem certas e os giros, ao
+    # contrário. É o erro que a rotina P tem de pegar.
+    rodas_trocadas: bool = False
+    # O motor da esquerda gira ao contrário (SENTIDO_RODA_ESQ errado).
+    roda_esq_invertida: bool = False
+
+    # --- Obstáculos (testes dos *_ate_travar) ----------------------------------
+    # Parede perpendicular a x: o centro do robô não passa de parede_x (mm) e
+    # as rodas não giram para a frente encostadas (motor travado, sem patinar).
+    parede_x: float = math.inf
+    # Batente de giro: o rumo verdadeiro não passa de batente_rumo (graus,
+    # girando no sentido horário).
+    batente_rumo: float = math.inf
+    bitola_mm: float = 112.0        # bitola EFETIVA real (chassi de teste, config.BITOLA_MM)
 
     # --- Motores das rodas (graus de motor) --------------------------------
     motor_tau_s: float = 0.030      # atraso do laço de velocidade do motor
@@ -88,6 +102,15 @@ class Parametros:
     tol_dist_vel: float = 24.0
     tol_rumo: float = 18.5
     tol_rumo_vel: float = 35.0
+    # PID que o firmware reporta (kp, ki, kd, integral_deadzone, integral_rate).
+    # PROVISÓRIO até o gêmeo fiel (Fase 2): o laço aqui é de velocidade, então
+    # só as RAZÕES contam: kp/kp0 escala kp_rumo, ki/kp0 dá o integral (1/s);
+    # kd não tem efeito. O integral respeita deadzone e rate e continua
+    # trabalhando segurando a pose, como no pbio.
+    # O do rumo é o padrão real (DIAG do CoopBot, Pybricks 4.1.0, 12/11).
+    pid_rumo0: tuple = (21242, 0, 5310, 4, 7)
+    pid_dist0: tuple = (7500, 0, 1250, 0, 15)
+    torque_max: int = 560           # mNm, distance_control.limits()[2]
 
     # --- MicroPython: o laço do usuário não roda exatamente no wait(ms) ------
     sobra_min_ms: float = 0.5
@@ -237,6 +260,7 @@ class Mundo:
         # --- controle do DriveBase ---
         self.db = None                  # ControleDB, ligado pelo DriveBase falso
         self.motores_anexo = []
+        self.portas_vazias = set()      # ex.: {"Port.F"}: nada conectado ali
         self._prox_ctrl = 0.0
         self.hub = None
         self.botoes = set()
@@ -319,6 +343,23 @@ class Mundo:
                 vel -= vel * min(1.0, dt / p.coast_tau_s)
             r[0] = ang + vel * dt
             r[1] = vel
+        # Encostado: os motores travam em vez de girar contra o obstáculo. A
+        # roda que empurra o robô para a parede é a que anda para a frente com
+        # ela à frente, ou para trás com ela atrás (de ré).
+        if self.x >= p.parede_x:
+            frente = math.cos(self.theta * GRAU)
+            for r in self.roda.values():
+                if r[1] * frente > 0:
+                    r[0] -= r[1] * dt
+                    r[1] = 0.0
+        if self.theta >= p.batente_rumo:
+            e, d = self.roda["esq"], self.roda["dir"]
+            if e[1] > 0:
+                e[0] -= e[1] * dt
+                e[1] = 0.0
+            if d[1] < 0:
+                d[0] -= d[1] * dt
+                d[1] = 0.0
 
     def _vel_roda_mm(self, lado):
         p = self.p
@@ -332,6 +373,10 @@ class Mundo:
             return
         ve = self._vel_roda_mm("esq")
         vd = self._vel_roda_mm("dir")
+        if p.roda_esq_invertida:
+            ve = -ve
+        if p.rodas_trocadas:
+            ve, vd = vd, ve
         v_k = (ve + vd) / 2.0
         w_k = (ve - vd) / p.bitola_mm / GRAU          # esquerda mais rápida = horário
         a = (v_k - self.v) / p.corpo_tau_s
@@ -346,6 +391,12 @@ class Mundo:
         self.x += self.v * math.cos(h) * dt
         self.y -= self.v * math.sin(h) * dt
         self.theta += self.w * dt
+        if self.x > p.parede_x:
+            self.x = p.parede_x
+            self.v = min(self.v, 0.0)
+        if self.theta > p.batente_rumo:
+            self.theta = p.batente_rumo
+            self.w = min(self.w, 0.0)
 
     def _giroscopio(self, dt):
         p = self.p
@@ -430,6 +481,10 @@ class ControleDB:
         self.tol_dist_vel = p.tol_dist_vel
         self.tol_rumo = p.tol_rumo
         self.tol_rumo_vel = p.tol_rumo_vel
+        self.pid_rumo = list(p.pid_rumo0)
+        self.pid_dist = list(p.pid_dist0)
+        self.lim_rumo = [1000, 2000, p.torque_max]
+        self.lim_dist = [1000, 2000, p.torque_max]
         mundo.db = self
 
     # --- medidas (o que o firmware enxerga) ---------------------------------
@@ -494,6 +549,15 @@ class ControleDB:
         self.rumo.iniciar_alvo(self.rumo_med(), self.taxa_med(), base_r + graus,
                                self.taxa_giro, self.acel_giro, passa)
 
+    def turn_abs(self, alvo, passa=False):
+        """turn(absolute=True): o alvo do rumo é `alvo` (já na volta certa)."""
+        self._ligar()
+        base_d = self.dist.pos if self.dist.modo != Trajetoria.PARADA else self.dist_med()
+        self.dist.iniciar_alvo(self.dist_med(), self.vel_med(), base_d,
+                               self.vel_reta, self.acel_reta)
+        self.rumo.iniciar_alvo(self.rumo_med(), self.taxa_med(), alvo,
+                               self.taxa_giro, self.acel_giro, passa)
+
     def curve(self, raio_mm, graus, passa=False):
         self._ligar()
         comp = abs(raio_mm) * abs(graus) * GRAU
@@ -548,6 +612,30 @@ class ControleDB:
     def stalled(self):
         return self.travado
 
+    @staticmethod
+    def _resta(tr, medido):
+        # target_error do pbio: quanto falta até o FIM do movimento.
+        if tr.modo in (Trajetoria.ALVO, Trajetoria.PASSA):
+            return tr.alvo - medido
+        return 0.0
+
+    @staticmethod
+    def _integrar(i, erro, resta, pid, lim, dt):
+        # pbio_position_integrator_update (integrator.c, 4.1.3): diminuir o
+        # integral sempre pode; crescer, só com o que falta até o fim entre a
+        # zona morta e 2 x torque_max / kp, e a no máximo integral_rate.
+        kp, ki, zona, taxa = pid[0], pid[1], pid[3], max(1, pid[4])
+        if not ki:
+            return 0.0
+        diminui = abs(i + erro * dt) < abs(i)
+        if not diminui:
+            erro = max(-taxa, min(taxa, erro))
+            diminui = abs(i + erro * dt) < abs(i)
+        teto = 2.0 * lim[2] * 1000.0 / max(1, kp)
+        if (zona <= abs(resta) <= teto) or diminui:
+            i += erro * dt
+        return i
+
     # --- laço do firmware ------------------------------------------------------
     def controlar(self, dt):
         if not self.ativo():
@@ -557,10 +645,16 @@ class ControleDB:
         self.rumo.passo(dt)
         ed = self.dist.pos - self.dist_med()
         er = self.rumo.pos - self.rumo_med()
-        self.i_dist += ed * dt
-        self.i_rumo += er * dt
-        v = self.dist.vel + p.kp_dist * ed + p.ki_dist * self.i_dist
-        w = self.rumo.vel + p.kp_rumo * er + p.ki_rumo * self.i_rumo
+        self.i_dist = self._integrar(self.i_dist, ed, self._resta(self.dist, self.dist_med()),
+                                     self.pid_dist, self.lim_dist, dt)
+        self.i_rumo = self._integrar(self.i_rumo, er, self._resta(self.rumo, self.rumo_med()),
+                                     self.pid_rumo, self.lim_rumo, dt)
+        kd0 = p.pid_dist0[0] or 1
+        kr0 = p.pid_rumo0[0] or 1
+        v = (self.dist.vel + p.kp_dist * self.pid_dist[0] / kd0 * ed
+             + (p.ki_dist + p.kp_dist * self.pid_dist[1] / kd0) * self.i_dist)
+        w = (self.rumo.vel + p.kp_rumo * self.pid_rumo[0] / kr0 * er
+             + (p.ki_rumo + p.kp_rumo * self.pid_rumo[1] / kr0) * self.i_rumo)
         mmg = self._mm_por_grau()
         meio = w * GRAU * self.bitola_mm / 2.0
         ve = (v + meio) / mmg

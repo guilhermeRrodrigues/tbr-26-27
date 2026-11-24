@@ -1,9 +1,15 @@
 """Pybricks falso, ligado ao Mundo do simulador.
 
 Implementa só o que hub/ usa (tbr.py, calibracao.py, config.py, rotinas_cal.py,
-main.py), com a mesma semântica do firmware 4.x onde importa para o rumo:
+main.py), com a mesma semântica do firmware 4.1.3 onde importa para o rumo:
 db.angle() vem do giroscópio, db.reset() para em coast, done() com tolerância,
-imu.stationary() só com motores em coast.
+imu.stationary() só com motores em coast. Os argumentos que o firmware lê com
+pb_obj_get_int (turn, straight, curve, reset, settings, pid, tolerâncias) são
+TRUNCADOS para inteiro aqui também: turn(89.7) gira 89. turn(absolute=True)
+escolhe a volta como o drivebase.c (rumo medido convertido para inteiro, 180
+dos dois lados). A conversão (pbio_angle_to_low_res) não foi conferida no
+código: VOLTA_INTEIRO escolhe entre truncar, floor e round, e o tbr.py tem de
+funcionar com as três.
 """
 
 import math
@@ -11,6 +17,15 @@ import struct
 import types
 
 from .mundo import ControleDB
+
+# Como turn(absolute=True) converte o rumo medido para inteiro ao escolher a
+# volta: "trunc", "floor" ou "round" (os testes trocam).
+VOLTA_INTEIRO = "trunc"
+_PARA_INTEIRO = {
+    "trunc": int,
+    "floor": lambda v: int(math.floor(v)),
+    "round": lambda v: int(math.floor(v + 0.5)),
+}
 
 
 # ======================================================================
@@ -231,6 +246,8 @@ def fabricar(mundo):
 
         def __init__(self, port, positive_direction=None, gears=None,
                      reset_angle=True, profile=None):
+            if str(port) in mundo.portas_vazias:
+                raise OSError(19, "ENODEV")     # porta vazia, como no hub
             self.port = port
             self.roda = None            # "esq"/"dir" quando o DriveBase o adota
             self.modo = "coast"
@@ -294,6 +311,9 @@ def fabricar(mundo):
             self._taxa = vel
 
         def run_target(self, vel, alvo, then=None, wait=True):
+            if self.roda is not None:
+                self._roda_ate(abs(vel), float(alvo), wait)
+                return
             self.modo = "alvo"
             self._alvo = float(alvo)
             self._taxa = abs(vel)
@@ -301,8 +321,27 @@ def fabricar(mundo):
                 while self.modo == "alvo":
                     mundo.avancar(1)
 
+        def _roda_ate(self, taxa, alvo, wait):
+            # Roda sozinha até um ângulo (rotina P): laço P simples sobre o
+            # modo de velocidade do mundo; segura parada no fim.
+            if not wait:
+                raise NotImplementedError("gêmeo: run_target de roda só com wait=True")
+            if mundo.db is not None:
+                mundo.db.desligar()
+            r = self._r()
+            r[2] = "vel"
+            limite = mundo.t + 1000.0 * (abs(alvo - self.angle()) / max(taxa, 1.0) + 2.0)
+            while mundo.t < limite:
+                resta = alvo - (r[0] - self._r_off)
+                if abs(resta) < 1.0:
+                    break
+                r[3] = math.copysign(min(taxa, max(30.0, 8.0 * abs(resta))), resta)
+                mundo.avancar(1)
+            r[3] = 0.0
+
         def run_angle(self, vel, graus, then=None, wait=True):
-            self.run_target(vel, self._ang + graus * (1 if vel >= 0 else -1), then, wait)
+            base = self.angle() if self.roda is not None else self._ang
+            self.run_target(vel, base + graus * (1 if vel >= 0 else -1), then, wait)
 
         def run_time(self, vel, ms, then=None, wait=True):
             self.run(vel)
@@ -356,6 +395,8 @@ def fabricar(mundo):
 
     class ColorSensor:
         def __init__(self, port):
+            if str(port) in mundo.portas_vazias:
+                raise OSError(19, "ENODEV")
             self.port = port
             self.lights = _Nada("lights")
             self.lado = None            # "dir"/"esq", decidido pelo carregador
@@ -380,7 +421,15 @@ def fabricar(mundo):
     # ------------------------------------------------------------------
     # DriveBase
     # ------------------------------------------------------------------
+    def _int(v):
+        # pb_obj_get_int: float vira int truncando (89.7 -> 89, -0.5 -> 0).
+        if isinstance(v, bool):
+            return int(v)
+        return int(v)
+
     class _CtrlDB:
+        """db.heading_control / db.distance_control."""
+
         def __init__(self, ctrl, qual):
             self._c = ctrl
             self._q = qual
@@ -389,21 +438,36 @@ def fabricar(mundo):
             c = self._c
             if self._q == "rumo":
                 if speed is None and position is None:
-                    return (c.tol_rumo_vel, c.tol_rumo)
+                    return (int(c.tol_rumo_vel), int(c.tol_rumo))
                 if speed is not None:
-                    c.tol_rumo_vel = float(speed)
+                    c.tol_rumo_vel = float(abs(_int(speed)))
                 if position is not None:
-                    c.tol_rumo = float(position)
+                    c.tol_rumo = float(abs(_int(position)))
             else:
                 if speed is None and position is None:
-                    return (c.tol_dist_vel, c.tol_dist_mm)
+                    return (int(c.tol_dist_vel), int(c.tol_dist_mm))
                 if speed is not None:
-                    c.tol_dist_vel = float(speed)
+                    c.tol_dist_vel = float(abs(_int(speed)))
                 if position is not None:
-                    c.tol_dist_mm = float(position)
+                    c.tol_dist_mm = float(abs(_int(position)))
 
-        def limits(self, *a, **k):
-            return (1000, 2000, 560)
+        def pid(self, kp=None, ki=None, kd=None, integral_deadzone=None, integral_rate=None):
+            # (kp, ki, kd, integral_deadzone, integral_rate), como o firmware.
+            alvo = self._c.pid_rumo if self._q == "rumo" else self._c.pid_dist
+            novos = (kp, ki, kd, integral_deadzone, integral_rate)
+            if all(v is None for v in novos):
+                return tuple(alvo)
+            for i, v in enumerate(novos):
+                if v is not None:
+                    alvo[i] = abs(_int(v))
+
+        def limits(self, speed=None, acceleration=None, torque=None):
+            lim = self._c.lim_rumo if self._q == "rumo" else self._c.lim_dist
+            if speed is None and acceleration is None and torque is None:
+                return tuple(lim)
+            for i, v in enumerate((speed, acceleration, torque)):
+                if v is not None:
+                    lim[i] = abs(_int(v))
 
     class DriveBase:
         def __init__(self, esq, dir_, wheel_diameter, axle_track):
@@ -421,13 +485,15 @@ def fabricar(mundo):
 
         # --- leituras ---
         def distance(self):
-            return self._c.dist_med() - self._off_d
+            return int(self._c.dist_med() - self._off_d)
 
         def angle(self):
             return self._c.rumo_med() - self._off_a
 
         def state(self):
-            return (self.distance(), self._c.vel_med(), self.angle(), self._c.taxa_med())
+            # O firmware devolve inteiros no state().
+            return (self.distance(), int(self._c.vel_med()), int(self.angle()),
+                    int(self._c.taxa_med()))
 
         def done(self):
             return self._c.done()
@@ -450,18 +516,18 @@ def fabricar(mundo):
                     and turn_rate is None and turn_acceleration is None:
                 return (c.vel_reta, c.acel_reta, c.taxa_giro, c.acel_giro)
             if straight_speed is not None:
-                c.vel_reta = float(straight_speed)
+                c.vel_reta = float(abs(_int(straight_speed)))
             if straight_acceleration is not None:
-                c.acel_reta = float(straight_acceleration)
+                c.acel_reta = float(abs(_int(straight_acceleration)))
             if turn_rate is not None:
-                c.taxa_giro = float(turn_rate)
+                c.taxa_giro = float(abs(_int(turn_rate)))
             if turn_acceleration is not None:
-                c.acel_giro = float(turn_acceleration)
+                c.acel_giro = float(abs(_int(turn_acceleration)))
 
         def reset(self, distance=0, angle=0):
             self._c.parar("coast")
-            self._off_d = self._c.dist_med() - distance
-            self._off_a = self._c.rumo_med() - angle
+            self._off_d = self._c.dist_med() - _int(distance)
+            self._off_a = self._c.rumo_med() - _int(angle)
             # trajetórias novas partem da medida
             self._c.dist.pos = self._c.dist_med()
             self._c.rumo.pos = self._c.rumo_med()
@@ -476,16 +542,48 @@ def fabricar(mundo):
             self._c.drive(float(speed), float(turn_rate))
 
         def straight(self, distance, then=None, wait=True):
-            self._c.straight(float(distance), passa=(then is Stop.NONE))
+            self._c.straight(float(_int(distance)), passa=(then is Stop.NONE))
             self._esperar(wait)
 
-        def turn(self, angle, then=None, wait=True):
-            self._c.turn(float(angle), passa=(then is Stop.NONE))
+        def turn(self, angle, then=None, wait=True, absolute=False):
+            angle = _int(angle)
+            if absolute:
+                # drivebase.c: a volta mais perto do rumo medido convertido
+                # para inteiro; a referência fica exatamente no inteiro pedido.
+                cur = _PARA_INTEIRO[VOLTA_INTEIRO](self.angle())
+                while angle - cur > 180:
+                    angle -= 360
+                while angle - cur < -180:
+                    angle += 360
+                self._c.turn_abs(float(angle) + self._off_a, passa=(then is Stop.NONE))
+            else:
+                self._c.turn(float(angle), passa=(then is Stop.NONE))
             self._esperar(wait)
 
         def curve(self, radius, angle, then=None, wait=True):
-            self._c.curve(float(radius), float(angle), passa=(then is Stop.NONE))
+            # drivebase.c: raio negativo anda de ré e inverte o ângulo.
+            radius = _int(radius)
+            angle = _int(angle)
+            giro = -angle if radius < 0 else angle
+            self._c.curve(float(radius), float(giro), passa=(then is Stop.NONE))
             self._esperar(wait)
+
+        def arc(self, radius, angle=None, distance=None, then=None, wait=True):
+            radius = _int(radius)
+            if angle is not None:
+                return self.curve(radius, angle, then, wait)
+            distance = _int(distance)
+            # anda `distance` (sinal = frente/ré) num círculo à direita (raio
+            # positivo) ou à esquerda; o rumo muda distance/raio radianos.
+            giro = distance * 180.0 / (math.pi * radius) if radius else 0.0
+            raio = abs(radius) if distance >= 0 else -abs(radius)
+            self._c.curve(float(raio), float(giro), passa=(then is Stop.NONE))
+            self._esperar(wait)
+
+        def hold(self):
+            # drivebase.c: segurar = straight(0) com HOLD. Ativo, segura a
+            # REFERÊNCIA atual; parado, segura onde o robô está.
+            self._c.straight(0.0)
 
         def stop(self):
             self._c.parar("coast")
@@ -509,7 +607,7 @@ def fabricar(mundo):
     m_tools.wait = wait
     m_tools.StopWatch = StopWatch
     m_raiz = types.ModuleType("pybricks")
-    m_raiz.version = ("primehub", "4.1.2", "simgiro")
+    m_raiz.version = ("primehub", "4.1.3", "simgiro")
     m_raiz.hubs = m_hubs
     m_raiz.pupdevices = m_pup
     m_raiz.parameters = m_par
@@ -525,6 +623,22 @@ def fabricar(mundo):
     m_usys = types.ModuleType("usys")
     m_usys.version_info = (3, 4, 0)
     m_usys.implementation = types.SimpleNamespace(name="micropython")
+
+    def print_exception(e):
+        import traceback
+        mundo.print("".join(traceback.format_exception(type(e), e, e.__traceback__)).rstrip())
+
+    m_usys.print_exception = print_exception
+    # urandom do hub, com o sorteador do mundo (repetível pela semente). O
+    # pacote "urandom" da .venv é só um stub de tipos que devolve None.
+    m_urandom = types.ModuleType("urandom")
+    m_urandom.randint = lambda a, b: mundo.rng.randint(a, b)
+    m_urandom.choice = lambda seq: mundo.rng.choice(seq)
+    m_urandom.random = lambda: mundo.rng.random()
+    m_gc = types.ModuleType("gc")
+    m_gc.collect = lambda: None
+    m_gc.mem_free = lambda: 120000
+    m_gc.mem_alloc = lambda: 60000
     return {
         "pybricks": m_raiz,
         "pybricks.hubs": m_hubs,
@@ -535,4 +649,6 @@ def fabricar(mundo):
         "umath": m_umath,
         "ustruct": m_ustruct,
         "usys": m_usys,
+        "gc": m_gc,
+        "urandom": m_urandom,
     }

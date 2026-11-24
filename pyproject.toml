@@ -35,5 +35,5 @@ testpaths = ["testes"]
 # `hub/` não pode ser coletado: o pacote `pybricks` está instalado na .venv (vem
 # com o pybricksdev), então importar um programa de hub não dá ImportError — ele
 # EXECUTA, e o laço do menu pendura o processo.
-norecursedirs = ["hub", ".venv", "*.egg-info", "__pycache__"]
+norecursedirs = ["hub", "dados", ".venv", "*.egg-info", "__pycache__"]
 addopts = "-q --strict-markers --strict-config"
