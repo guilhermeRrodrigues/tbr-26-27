@@ -17,6 +17,7 @@ Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase 
 6. Portas, sentidos, geometria, velocidades e tetos vivem só em `hub/config.py`. Os sensores e os anexos são declarados lá (`SENSORES`, `ANEXOS`) e chamados pelo nome.
 7. **O firmware trunca para inteiro** os argumentos de `turn`, `straight`, `curve`, `reset`, `settings`, `pid` e das tolerâncias. A linguagem arredonda antes. O gêmeo (`pybricks_falso.py`) trunca igual ao firmware.
 8. Testes são `teste_*.py`, rodados com `.venv/bin/pytest`.
+9. **Commits constantes.** Commite cada mudança coesa assim que ela passar nos testes (uma feature, um ajuste de saída, uma rodada de calibração), sem acumular dias de trabalho num commit só. Commite também antes de começar uma otimização ou refatoração grande, para poder voltar. Mensagens curtas em português, com o `Co-Authored-By` exigido.
 
 ## Mapa
 
