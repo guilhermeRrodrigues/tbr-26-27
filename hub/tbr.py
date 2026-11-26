@@ -1548,6 +1548,7 @@ def _aplicar_forca(a, forca):
 
 
 def _lancar(a, modo, teto_ms, acao, zerar=False, sentido=1):
+    # zerar: no _TRAVAR, refaz o zero no batente; no _TEMPO, é o ate_travar.
     a.tarefa = [modo, StopWatch(), teto_ms, None, zerar, sentido, acao]
     a.resultado = True
 
@@ -1586,6 +1587,17 @@ def _vigiar_anexos():
             if t >= tarefa[2]:
                 m.hold()
                 _encerrar(a, True)
+            elif tarefa[4] and t >= config.ANEXO_ARRANQUE_MS:
+                # ate_travar=True: o tempo vira teto, e bater no fim de curso
+                # (parado por ANEXO_PARADO_MS) encerra antes, sem tempo morto.
+                if abs(m.speed()) < config.ANEXO_PARADO_VEL:
+                    if tarefa[3] is None:
+                        tarefa[3] = t
+                    elif t - tarefa[3] > config.ANEXO_PARADO_MS:
+                        m.hold()
+                        _encerrar(a, True)
+                else:
+                    tarefa[3] = None
         else:
             # Empurra com duty fixo até o motor parar (fim de curso / objeto
             # preso) e então segura. run_until_stalled não serve: não tem teto.
@@ -1638,7 +1650,8 @@ def _anexo_travar(a, sentido, forca, teto_ms, esperar, zerar, acao):
 
 
 @_cronometrado("anexo")
-def anexo(qual, graus=None, vel=config.VEL_ANEXO, esperar=True, segundos=None, forca=100):
+def anexo(qual, graus=None, vel=config.VEL_ANEXO, esperar=True, segundos=None, forca=100,
+          ate_travar=False):
     """Gira o anexo `qual` (nome em config.ANEXOS) `graus` relativos ao ângulo
     MEDIDO agora. esperar=False: devolve na hora e o anexo se mexe enquanto o
     robô anda (vigiado: para sozinho se travar).
@@ -1646,6 +1659,8 @@ def anexo(qual, graus=None, vel=config.VEL_ANEXO, esperar=True, segundos=None, f
     anexo(qual, segundos=2) gira por TEMPO em vez de graus: `vel` graus/s
     durante 2 s (segundos negativo = ao contrário) e segura. Não para se
     travar. forca = % do torque. Use graus OU segundos, não os dois.
+    ate_travar=True (só com segundos): o tempo vira TETO; se o anexo bater no
+    fim de curso antes, o movimento acaba ali (e segura), sem tempo morto.
     vel=MAXIMO: velocidade e força máximas do motor (ignora forca)."""
     a = _pegar_anexo(qual)
     if isinstance(forca, bool) or not isinstance(forca, (int, float)) or not 10 <= forca <= 100:
@@ -1664,7 +1679,7 @@ def anexo(qual, graus=None, vel=config.VEL_ANEXO, esperar=True, segundos=None, f
             _numero("anexo", "vel", vel)
             _aplicar_forca(a, forca)
             a.motor.run(abs(vel) if segundos > 0 else -abs(vel))
-        _lancar(a, _TEMPO, int(abs(segundos) * 1000), "tempo")
+        _lancar(a, _TEMPO, int(abs(segundos) * 1000), "tempo", zerar=bool(ate_travar))
         return _aguardar(a) if esperar else True
     if graus is None:
         raise ValueError("anexo: falta graus (ou segundos=)%s" % _DICA)

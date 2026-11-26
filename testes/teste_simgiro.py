@@ -1163,6 +1163,28 @@ def teste_anexo_por_segundos():
         t.anexo("anexo2")
 
 
+def teste_anexo_por_segundos_ate_travar():
+    # Fim de curso a 200 graus, a 400 graus/s: bate em 0,5 s. Sem ate_travar o
+    # movimento gasta os 2 s inteiros; com ele, acaba logo depois de bater.
+    robo = _robo_parado(10)
+    t, m = robo.tbr, robo.mundo
+    motor = [a for a in t._anexos if a.nome == "anexo2"][0].motor
+    a0 = t.angulo_anexo("anexo2")
+    motor.batente = (a0 - 200, a0 + 200)
+    t0 = m.t
+    assert t.anexo("anexo2", segundos=2, vel=400, ate_travar=True)
+    assert 500 <= m.t - t0 < 900, m.t - t0
+    assert abs(t.angulo_anexo("anexo2") - a0 - 200) < 2
+    t0 = m.t
+    assert t.anexo("anexo2", segundos=-2, vel=400)
+    assert m.t - t0 >= 2000, m.t - t0
+    # Sem bater em nada, o ate_travar não corta o movimento.
+    motor.batente = None
+    t0 = m.t
+    assert t.anexo("anexo2", segundos=1, vel=400, ate_travar=True)
+    assert m.t - t0 >= 1000, m.t - t0
+
+
 def teste_maximo_em_andar_e_anexo():
     robo = _robo_parado(11)
     t, m = robo.tbr, robo.mundo

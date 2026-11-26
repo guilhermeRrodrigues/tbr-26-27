@@ -256,6 +256,7 @@ def fabricar(mundo):
             self._alvo = None
             self._taxa = 0.0
             self._dc = 0.0
+            self.batente = None         # (mín, máx) em graus: fim de curso do anexo
             self.control = _Controle(self)
             mundo.motores_anexo.append(self)
 
@@ -280,6 +281,11 @@ def fabricar(mundo):
                 self._ang += self._vel * dt
             else:
                 self._vel = 0.0
+            if self.batente is not None and self.modo in ("vel", "dc"):
+                lo, hi = self.batente
+                if not lo <= self._ang <= hi:
+                    self._ang = min(max(self._ang, lo), hi)
+                    self._vel = 0.0
 
         def _r(self):
             return mundo.roda[self.roda]

@@ -94,9 +94,12 @@ def m9():
     andar(segundos=-0.9, vel=MAXIMO)
 
 def m213():
+    # O anexo já sobe (1 s) enquanto o robô anda e gira; o esperar_anexos()
+    # garante o 1 s inteiro antes de lançar o trecho LENTO.
+    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
     andar(5.5)
     virar_para(90)
-    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=True)
+    esperar_anexos()
     anexo("anexo1", vel=LENTO, segundos=2, esperar=False)
     andar(21)
     virar_para(0)
@@ -105,8 +108,11 @@ def m213():
     # novo corta o que estiver em curso. Hoje sobra tempo; isto só protege se
     # o trecho andar/virar/andar ficar mais rápido.
     esperar_anexos()
-    anexo("anexo1", vel=RAPIDO, segundos=-2)
-    anexo("anexo1", vel=RAPIDO, segundos=1)
+    # Os 2 s viram teto: acaba quando o braço bate no fim de curso (o @A do
+    # log mostra quanto levou). Cortou cedo demais? Tire o ate_travar.
+    anexo("anexo1", vel=RAPIDO, segundos=-2, ate_travar=True)
+    # Recolhe durante a volta.
+    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
     # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
     # fim da saída).
     modo_giro(RELAMPAGO)

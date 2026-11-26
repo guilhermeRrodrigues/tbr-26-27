@@ -541,7 +541,8 @@ def _mover(qual, alvo, vel, esperar, descricao):
     return True
 
 
-def anexo(qual, graus=None, vel=_C["VEL_ANEXO"], esperar=True, segundos=None, forca=100):
+def anexo(qual, graus=None, vel=_C["VEL_ANEXO"], esperar=True, segundos=None, forca=100,
+          ate_travar=False):
     _pegar_anexo(qual)
     if isinstance(forca, bool) or not isinstance(forca, (int, float)) or not 10 <= forca <= 100:
         raise ValueError("anexo: forca=%r fora de 10 a 100" % (forca,))
