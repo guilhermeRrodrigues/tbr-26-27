@@ -72,6 +72,7 @@ M4_DIAG = 29         # cm em NORMAL, na diagonal antes do arco
 M4_ARCO = 28         # cm em LENTO, passando por baixo do arco
 M4_M8 = 25.5         # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
 M4_SOLTA = 10        # cm de ré reto na M8, antes de girar para voltar
+M4_B_ALEM = 0        # cm além do ponto B onde o robô gira para voltar pelo arco
 
 
 def m4_e_m8():
@@ -93,9 +94,10 @@ def m4_e_m8():
     # encostado neles; depois de ré até B, e de B a C pela linha da ida, em
     # LENTO, por baixo do arco. Ir direto para a base (como era) passava uns
     # 6 cm ao lado dessa linha e pegava no pé do arco.
-    # O giro parado em B raspou no arco? Aumente o M4_ARCO (B vai mais longe).
+    # O giro parado em B raspou no arco? Aumente o M4_B_ALEM: o robô gira esse
+    # tanto mais longe do arco, na mesma linha (0,766 e 0,643 = cos e sen de 40).
     andar(-M4_SOLTA)
-    ir_para(xb, yb, de_re=True)
+    ir_para(xb + 0.766 * M4_B_ALEM, yb + 0.643 * M4_B_ALEM, de_re=True)
     ir_para(xc, yc, LENTO, de_re=True)
     ir_para(xa, ya, de_re=True)
     # Só depois do arco os giros passam a RELAMPAGO (o menu volta ao PRECISO).
