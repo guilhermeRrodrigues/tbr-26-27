@@ -70,20 +70,36 @@ CURVA_RAIO = 12      # cm; a reta é 56 - R e a descida depois da curva é 24 - 
 M4_RETA1 = 37.7      # cm em NORMAL, do ponto de partida até o primeiro giro
 M4_DIAG = 29         # cm em NORMAL, na diagonal antes do arco
 M4_ARCO = 28         # cm em LENTO, passando por baixo do arco
-M4_M8 = 25.5         # cm em NORMAL até perto da M8 (os 10 finais vão em LENTO)
+M4_M8 = 25.5         # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
+M4_SOLTA = 10        # cm de ré reto na M8, antes de girar para voltar
 
 
 def m4_e_m8():
     andar_no_rumo(M4_RETA1, 0)
     virar_para(-40, LENTO, sem_re=True)
+    # Os pontos A, C e B da diagonal ficam guardados (pela odometria) para a
+    # volta refazer de ré a mesma linha por baixo do arco.
+    xa, ya, _ = posicao()        # A: começo da diagonal
     # A freada emendada de 300 para 150 mm/s gasta ~4 cm: o robô já está em
     # LENTO quando chega nos pés do arco.
     andar_no_rumo(M4_DIAG, -40, parar=False)
+    xc, yc, _ = posicao()        # C: antes do arco, onde começa o LENTO
     andar_no_rumo(M4_ARCO, -40, LENTO)
+    xb, yb, _ = posicao()        # B: depois do arco
     virar_para(0, LENTO, sem_re=True)
     andar(M4_M8, parar=False)
     andar_no_rumo(10, 3)
-    andar(-30, RAPIDO)
+    # A volta. Primeiro reto de ré, para soltar os funcionários sem girar
+    # encostado neles; depois de ré até B, e de B a C pela linha da ida, em
+    # LENTO, por baixo do arco. Ir direto para a base (como era) passava uns
+    # 6 cm ao lado dessa linha e pegava no pé do arco.
+    # O giro parado em B raspou no arco? Aumente o M4_ARCO (B vai mais longe).
+    andar(-M4_SOLTA)
+    ir_para(xb, yb, de_re=True)
+    ir_para(xc, yc, LENTO, de_re=True)
+    ir_para(xa, ya, de_re=True)
+    # Só depois do arco os giros passam a RELAMPAGO (o menu volta ao PRECISO).
+    modo_giro(RELAMPAGO)
     voltar_base(de_re=True)
 
 
