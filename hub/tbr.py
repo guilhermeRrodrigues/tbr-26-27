@@ -1683,6 +1683,8 @@ def anexo(qual, graus=None, vel=config.VEL_ANEXO, esperar=True, segundos=None, f
         return _aguardar(a) if esperar else True
     if graus is None:
         raise ValueError("anexo: falta graus (ou segundos=)%s" % _DICA)
+    if ate_travar:
+        raise ValueError("anexo: ate_travar so vale com segundos=%s" % _DICA)
     _numero("anexo", "graus", graus)
     return _anexo_para(a, a.motor.angle() + graus, vel, esperar, forca, "graus")
 

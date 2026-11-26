@@ -558,6 +558,8 @@ def anexo(qual, graus=None, vel=_C["VEL_ANEXO"], esperar=True, segundos=None, fo
         return True
     if graus is None:
         raise ValueError("anexo: falta graus (ou segundos=)")
+    if ate_travar:
+        raise ValueError("anexo: ate_travar so vale com segundos=")
     _numero("anexo", "graus", graus)
     return _mover(qual, _anexos[qual] + graus, vel, esperar, "anexo(%s, %g)" % (qual, graus))
 

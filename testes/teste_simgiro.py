@@ -1183,6 +1183,8 @@ def teste_anexo_por_segundos_ate_travar():
     t0 = m.t
     assert t.anexo("anexo2", segundos=1, vel=400, ate_travar=True)
     assert m.t - t0 >= 1000, m.t - t0
+    with pytest.raises(ValueError):
+        t.anexo("anexo2", 90, ate_travar=True)
 
 
 def teste_maximo_em_andar_e_anexo():
