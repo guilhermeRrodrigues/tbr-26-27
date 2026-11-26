@@ -245,3 +245,15 @@ def teste_anexo_em_paralelo_nao_gasta_tempo():
 def teste_sensor_com_nome_errado():
     with pytest.raises(ValueError, match="sensor deve ser"):
         t.reflexao("meio")
+
+
+def teste_virar_para_sem_re_avanca_o_arco():
+    # Giro sem ré para o rumo 90: arco de raio meia bitola + folga, para a
+    # frente e para a direita (y negativo = sul).
+    t.virar_para(90, sem_re=True)
+    r = int(t._C["BITOLA_MM"] / 2.0 + t._C["GIRO_SEM_RE_FOLGA_MM"]) / 10.0
+    x, y, rumo = t.posicao()
+    assert abs(x - r) < 0.01 and abs(y + r) < 0.01 and rumo == 90
+    assert t.passos[-1][4] == "virar_para(90, sem_re)"
+    with pytest.raises(ValueError):
+        t.virar_para(0, centro=True, sem_re=True)

@@ -925,8 +925,60 @@ def _virar_no_centro(alvo, vel, d):
     return _retinha_centro("virar_para", -d, "")
 
 
+def _virar_sem_re(alvo, vel):
+    # Giro SEM RÉ. No giro no lugar a roda de dentro recua (bitola/2 por
+    # radiano: ~4,5 cm em 40 graus com bitola 130). Aqui o giro é um ARCO para
+    # a frente em torno da roda de dentro: raio = meia bitola + folga, então a
+    # roda de dentro quase não sai do lugar (anda a folga) e só a de fora
+    # avança. O meio do eixo AVANÇA raio x radianos.
+    global _alvo, _segura, _passando
+    _passando = False
+    perfil, taxa, acel = _perfil_vel(vel)
+    _aplicar_perfil(perfil)
+    a0 = db.angle()
+    exato = True
+    if _segura:
+        g = _perto(alvo, _alvo) - _alvo
+        alvo = _alvo + g
+    else:
+        # Rodas soltas: firmar antes seria um giro no lugar (com ré). O arco
+        # sai do rumo MEDIDO, e o grau inteiro mais perto do giro deixa até
+        # meio grau de resto, que o próximo movimento firma.
+        alvo = _perto(alvo, a0)
+        g = _inteiro(alvo - a0)
+        exato = abs(alvo - a0 - g) < 0.05
+    if g == 0:
+        _alvo = alvo
+        return True
+    raio = _inteiro(config.BITOLA_MM / 2.0 + config.GIRO_SEM_RE_FOLGA_MM)
+    # A velocidade do arco é a do GIRO (graus/s do perfil), convertida para os
+    # mm/s do meio do eixo.
+    _ajustar(max(config.VEL_MIN, taxa * raio * pi / 180.0), config.ACEL_RETA, taxa, acel)
+    d0 = db.distance()
+    db.curve(raio, g, then=Stop.HOLD, wait=False)
+    _alvo = alvo
+    _segura = True
+    comp = raio * abs(g) * pi / 180.0
+    teto = _teto(abs(g) / float(taxa) * 1000.0 + taxa * 1000.0 / acel)
+    motivo, ms, _ = _esperar(teto, progresso=config.STALL_ABORTA_MS,
+                             minimo=config.PROGRESSO_MIN_MM, fim=d0 + comp)
+    if motivo == "encostou":
+        _soltar_rodas()
+    elif motivo == "ok" and not exato:
+        _segura = False
+    erro = alvo - db.angle()
+    _atualizar_pose()
+    _tele("@G,%s,%d,%.1f,%d,%.2f,%.2f,%d"
+          % (perfil, _rumo_txt(alvo), alvo - a0, ms, erro, 0.0, 1 if motivo == "ok" else 0))
+    if perfil != _modo:
+        _aplicar_perfil(_modo)
+    if motivo != "ok":
+        _aviso("giro sem re para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
+    return motivo == "ok"
+
+
 @_cronometrado("virar_para")
-def virar_para(rumo, vel=NORMAL, centro=False):
+def virar_para(rumo, vel=NORMAL, centro=False, sem_re=False):
     """Gira até o rumo ABSOLUTO `rumo` pelo caminho mais curto e SEGURA.
 
     vel: LENTO, NORMAL, RAPIDO ou graus/s no perfil da saída; PRECISO ou
@@ -935,9 +987,20 @@ def virar_para(rumo, vel=NORMAL, centro=False):
     config.GIRO_CENTRO_CM, gira e volta o mesmo tanto no rumo novo. O centro
     termina onde estava (a frente avança antes de girar). Um número em cm no
     lugar de True escolhe outro ponto: + à frente do eixo, - atrás.
+    sem_re=True gira SEM NENHUMA RODA ANDAR PARA TRÁS: em vez de girar no
+    lugar (a roda de dentro recua), faz um arco para a frente em torno da roda
+    de dentro. O robô AVANÇA: para cair no mesmo caminho do giro no lugar,
+    tire (BITOLA_MM/2 + GIRO_SEM_RE_FOLGA_MM) x tan(giro/2) da reta de antes e
+    da reta de depois (2,5 cm de cada num giro de 40 graus). Não combina com
+    centro= (que volta de ré).
     """
     _conferir_giro("virar_para", rumo, vel)
     alvo = _rumo_db("virar_para", rumo)
+    if sem_re:
+        if centro is not False and centro is not None:
+            raise ValueError("virar_para: sem_re=True nao combina com centro= (o giro"
+                             " no centro volta de re)%s" % _DICA)
+        return _virar_sem_re(alvo, vel)
     d = _centro_cm("virar_para", centro)
     rel = _perto(alvo, _alvo) - _alvo
     if d and rel:

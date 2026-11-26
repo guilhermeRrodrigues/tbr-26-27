@@ -119,6 +119,12 @@ GIRO_LENTO = 60
 GIRO_CENTRO_CM = 0.0
 GIRO_CENTRO_VEL = 300
 GIRO_CENTRO_TOL = 1.0
+# Giro SEM RÉ: virar_para(-40, sem_re=True). No giro no lugar a roda de dentro
+# anda para trás; aqui o robô faz um arco para a frente com raio de meia bitola
+# + esta folga (mm), e a roda de dentro avança só a folga x radianos. Com
+# folga 0 ela ficaria parada na conta, mas o controle a faria oscilar em torno
+# de zero (e recuar um pouco).
+GIRO_SEM_RE_FOLGA_MM = 5.0
 # "Chegou" de um giro (o mesmo "assentar" que a rotina K mede): a até
 # POUSO_TOL do alvo, girando a menos de POUSO_PARADO_VEL, por POUSO_PARADO_MS.
 # Se parar a até 2 graus sem assentar, o comando segue depois de POUSO_MS

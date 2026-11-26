@@ -1174,3 +1174,89 @@ def teste_maximo_em_andar_e_anexo():
     a1 = t.angulo_anexo("anexo2")
     assert t.anexo("anexo2", segundos=0.5, vel=t.MAXIMO)
     assert t.angulo_anexo("anexo2") - a1 > 100
+
+
+# --- virar_para(sem_re=True): gira sem nenhuma roda andar para trás ------------
+def _vigiar_rodas(m):
+    # Quanto cada roda RECUOU (mm), no pior momento, desde agora. Mede a roda
+    # (não a pose): um giro no lugar termina na mesma pose com a roda de dentro
+    # tendo andado para trás.
+    mm = math.pi * m.p.roda_mm / 360.0
+    ini = {k: m.roda[k][0] for k in m.roda}
+    re = {k: 0.0 for k in m.roda}
+    passo = m._passo
+
+    def vigiado(dt):
+        passo(dt)
+        for k in re:
+            re[k] = max(re[k], (ini[k] - m.roda[k][0]) * mm)
+    m._passo = vigiado
+    return re
+
+
+@pytest.mark.parametrize("alvo", [-40, 40, 90, -135])
+def teste_virar_para_sem_re_nenhuma_roda_recua(alvo):
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    assert t.andar(10)
+    e0, th0, n = (m.x, m.y), m.theta, len(m.log)
+    re = _vigiar_rodas(m)
+    assert t.virar_para(alvo, sem_re=True) is True
+    m.avancar(300)
+    assert max(re.values()) < 2.0, re
+    assert abs(_norm(m.theta - th0 - alvo)) < 1.5, m.theta
+    assert abs(t.rumo() - alvo) < 1.5
+    # O meio do eixo avança a corda do arco de raio meia bitola + folga.
+    raio = robo.config.BITOLA_MM / 2.0 + robo.config.GIRO_SEM_RE_FOLGA_MM
+    corda = 2 * raio * math.sin(math.radians(abs(alvo)) / 2)
+    assert abs(math.hypot(m.x - e0[0], m.y - e0[1]) - corda) < 6.0
+    assert any(l[1].startswith("@G,") for l in m.log[n:])
+
+
+def teste_virar_para_comum_recua_a_roda_de_dentro():
+    # O contraste que justifica o sem_re: no giro no lugar de 40 graus a roda
+    # de dentro anda ~4,5 cm para trás.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    assert t.andar(10)
+    re = _vigiar_rodas(m)
+    assert t.virar_para(-40) is True
+    assert max(re.values()) > 30.0, re
+
+
+def teste_virar_para_sem_re_com_as_rodas_soltas_nao_firma_girando():
+    # Rodas soltas e o robô 10 graus fora do rumo desejado: o arco sai do rumo
+    # medido, sem o giro no lugar de firmar.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(10)
+    t.parar_tudo()
+    m.avancar(300)
+    t._alvo = t._alvo - 10
+    re = _vigiar_rodas(m)
+    assert t.virar_para(50, sem_re=True) is True
+    m.avancar(300)
+    assert max(re.values()) < 2.0, re
+    assert abs(t.rumo() - 50) < 1.5
+
+
+def teste_virar_para_sem_re_ja_no_rumo_nao_anda():
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(0)
+    e0 = (m.x, m.y)
+    assert t.virar_para(0, sem_re=True) is True
+    assert math.hypot(m.x - e0[0], m.y - e0[1]) < 2.0
+
+
+def teste_virar_para_sem_re_com_parede_devolve_false():
+    robo = _robo_parado(4, parede_x=20.0)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(90, sem_re=True) is False
+    assert any("giro sem re" in l[1] for l in m.log)
+
+
+def teste_virar_para_sem_re_com_centro_e_erro():
+    robo = _robo_parado(1)
+    with pytest.raises(ValueError):
+        robo.tbr.virar_para(90, centro=True, sem_re=True)

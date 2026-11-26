@@ -327,12 +327,22 @@ def _centro_cm(nome, centro):
     return float(centro)
 
 
-def virar_para(rumo, vel=NORMAL, centro=False):
+def virar_para(rumo, vel=NORMAL, centro=False, sem_re=False):
     global _emendado
     _conferir_giro("virar_para", rumo, vel)
     alvo = _perto(_rumo_int("virar_para", rumo), _alvo)
-    d = _centro_cm("virar_para", centro)
-    if d and alvo != _alvo:
+    if sem_re and centro is not False and centro is not None:
+        raise ValueError("virar_para: sem_re=True não combina com centro= (o giro"
+                         " no centro volta de ré)%s" % _DICA)
+    d = 0.0 if sem_re else _centro_cm("virar_para", centro)
+    if sem_re:
+        # Como no hub: arco para a frente em torno da roda de dentro.
+        g = alvo - _alvo
+        raio = _inteiro(_C["BITOLA_MM"] / 2.0 + _C["GIRO_SEM_RE_FOLGA_MM"]) / 10.0
+        t = _t_giro(g, vel)
+        _arco(raio * abs(math.radians(g)), g)
+        nome = "virar_para(%g, sem_re)" % rumo
+    elif d and alvo != _alvo:
         # Como no hub: anda d até o centro, gira no lugar e volta d no rumo novo.
         _arco(d, 0)
         t = _girar_para(alvo, vel) + 2 * _t_reta(d, _C["GIRO_CENTRO_VEL"])

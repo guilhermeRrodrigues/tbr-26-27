@@ -96,6 +96,7 @@ def teste_pouso_e_largada():
     assert abs(C["GIRO_CENTRO_CM"]) <= 30          # o limite do centro= no tbr
     assert C["GIRO_CENTRO_VEL"] >= C["VEL_MIN"]
     assert 0 < C["GIRO_CENTRO_TOL"] <= 3
+    assert 0 <= C["GIRO_SEM_RE_FOLGA_MM"] <= 30    # 0 = a roda de dentro parada
     assert 0 < C["LARGADA_MIRA_OK"] < C["LARGADA_MIRA_PERTO"] < C["LARGADA_MAX_DESVIO"]
     assert C["LARGADA_PASSO"] in (45, 90)
 
