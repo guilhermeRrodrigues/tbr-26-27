@@ -101,8 +101,15 @@ def m213():
     andar(21)
     virar_para(0)
     andar(2.5)
+    # Garante que o giro LENTO de 2 s (lançado lá em cima) acabou: um anexo()
+    # novo corta o que estiver em curso. Hoje sobra tempo; isto só protege se
+    # o trecho andar/virar/andar ficar mais rápido.
+    esperar_anexos()
     anexo("anexo1", vel=RAPIDO, segundos=-2)
     anexo("anexo1", vel=RAPIDO, segundos=1)
+    # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
+    # fim da saída).
+    modo_giro(RELAMPAGO)
     voltar_base(de_re=True)
 
     
