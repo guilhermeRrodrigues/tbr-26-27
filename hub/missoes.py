@@ -120,9 +120,9 @@ def m4_e_m8_precisa():
 # curvas no robô de verdade: a PRIMEIRA corrida na mesa serve para medir. O
 # log imprime "m4 lado" três vezes: quantos cm o robô está à DIREITA (+) ou à
 # ESQUERDA (-) da linha da versão precisa, que é a que passa certo no arco.
-#   "m4 lado (ida, antes do arco)" fora de +-0,5 -> M4C_RETA1: some
+#   "m4 lado ida" fora de +-0,5 -> M4C_RETA1: some
 #       (lado / 0,64) com o sinal trocado. Ex.: lado +1,3 -> tire 2 cm.
-#   "m4 lado (volta, antes do arco)" fora de +-1 -> M4C_RE: some (lado / 0,64).
+#   "m4 lado volta" fora de +-1 -> M4C_RE: some (lado / 0,64).
 #       Ex.: lado +1,3 -> aumente 2 cm.
 #   Caixa caiu na primeira curva -> aumente M4C_R1 (e diminua o M4C_RETA1 o
 #       que o "m4 lado" pedir na corrida seguinte).
@@ -142,8 +142,9 @@ M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 def _m4_lado(onde):
     # Distância (cm) do robô à linha da diagonal da versão precisa: a de rumo
     # -40 que passa em x=42,1 y=1,7 (log de 26/11). + = à direita de quem vai.
+    # No log: "m4 lado ida" e "ida2" (antes e depois do arco) e "volta".
     x, y, r = posicao()
-    print("m4 lado (%s): %.1f cm, rumo %.1f" % (onde, (x - 42.1) * 0.643 - (y - 1.7) * 0.766, r))
+    print("m4 lado", onde, (x - 42.1) * 0.643 - (y - 1.7) * 0.766, r)
 
 
 def m4_e_m8():
@@ -151,9 +152,9 @@ def m4_e_m8():
     curva(M4C_R1, -35, parar=False)
     curva(M4C_R1B, -5, parar=False)
     andar_no_rumo(M4C_DIAG, -40, parar=False)
-    _m4_lado("ida, antes do arco")
+    _m4_lado("ida")
     andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
-    _m4_lado("ida, depois do arco")
+    _m4_lado("ida2")
     curva(M4C_R2, 30, parar=False)
     curva(2 * M4C_R2, 10, parar=False)
     andar(M4C_M8, parar=False)
@@ -163,31 +164,11 @@ def m4_e_m8():
     andar(-M4C_RE, RAPIDO, parar=False)
     curva(-M4C_R3, -33, parar=False)
     curva(-M4C_R3B, -10, parar=False)
-    _m4_lado("volta, antes do arco")
+    _m4_lado("volta")
     andar_no_rumo(-M4C_VOLTA, -40, parar=False)
     # Depois do arco, um arco só de ré até a base, com o giro em RELAMPAGO.
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True, arco=True)
-
-
-def m4_e_m8_passos():
-    # A versão anterior (tudo em RAPIDO/NORMAL), guardada de reserva.
-    andar_no_rumo(37.70, 0, RAPIDO)
-    virar_para(-40, LENTO, sem_re=True)
-    andar_no_rumo(29, -40, RAPIDO)
-    andar_no_rumo(28, -40)
-    virar_para(0, sem_re=True)
-    # Era andar_ate_travar(38), todo em LENTO (2,9 s; encostou a 37,4 cm).
-    # Agora 28 cm em NORMAL emendados nos 10 cm finais em LENTO: a freada de
-    # 300 para 150 mm/s gasta ~4 cm, e o encosto continua devagar se acontecer
-    # depois dos ~32 cm. Encostou antes disso? Diminua o 28 e aumente o 10
-    # (a soma fica 38).
-    andar(25.5, parar=False)
-    andar_no_rumo(10, 3)
-    andar(-30, RAPIDO)
-    voltar_base(de_re=True)
-
-    
 
 
 def m5():

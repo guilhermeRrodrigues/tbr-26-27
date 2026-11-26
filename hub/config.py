@@ -208,7 +208,7 @@ TETO_FATOR = 3              # teto = TETO_FATOR x tempo teórico + TETO_MIN_MS
 GIRO_INVERTIDO = 30.0       # graus: erro crescendo além do inicial = rodas trocadas
 BATERIA_AVISO_MV = 7600     # abaixo disto: aviso no boot e a cada saída
 MEMORIA_AVISO = 20000       # bytes livres abaixo disto: aviso
-PROGRAMA_MAX_BYTES = 60000  # `tbr verificar` avisa se o programa passar disto
+PROGRAMA_MAX_BYTES = 52300  # limite do hub (26/11: recusou 52462 bytes); `tbr verificar` avisa acima disto
 
 # --- Caixa-preta ------------------------------------------------------------------
 # TELEMETRIA: linhas @G (giro), @R (reta), @A (anexo), @S (saída), @W (aviso),
