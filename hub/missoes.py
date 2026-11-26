@@ -109,33 +109,33 @@ def m4_e_m8_precisa():
 
 # A m4_e_m8 CONTÍNUA: o mesmo caminho da versão precisa, sem parar nos giros.
 # Na ida nenhuma roda anda para trás (o anexo solta) e as curvas são abertas
-# (as caixas caem com giro brusco). Cada giro são DUAS curvas emendadas: a
-# primeira faz quase todo o ângulo e acaba com o rumo atrasado; a segunda, de
-# raio maior, mede o rumo e gira só o que falta, e é ela que entrega o robô
-# no rumo certo para a reta. A reta por baixo do arco continua em LENTO.
+# (as caixas caem com giro brusco). A reta por baixo do arco continua em LENTO.
 # A volta é o mesmo caminho de ré, também sem parar, e depois do arco um arco
 # só até a base.
 #
-# Os valores abaixo saíram do gêmeo digital, que não prevê bem o atraso das
-# curvas no robô de verdade: a PRIMEIRA corrida na mesa serve para medir. O
-# log imprime "m4 lado" três vezes: quantos cm o robô está à DIREITA (+) ou à
-# ESQUERDA (-) da linha da versão precisa, que é a que passa certo no arco.
-#   "m4 lado ida" fora de +-0,5 -> M4C_RETA1: some
-#       (lado / 0,64) com o sinal trocado. Ex.: lado +1,3 -> tire 2 cm.
+# Mesa, 26/11, primeira corrida (curva de raio 25 em duas partes, 35 + 5
+# graus): a curva aberta NÃO atrasa o rumo no robô de verdade (acabou os 35
+# graus em -35,3), ao contrário do gêmeo. A segunda parte foi cortada no meio
+# e a reta seguinte saiu 1,3 grau torta; o robô passou 2,6 cm à esquerda e
+# bateu no pé do arco. Por isso cada giro agora é UMA curva só, e as retas
+# saem da conta geométrica (sem o atraso do gêmeo).
+#
+# O log imprime "m4 lado" três vezes: quantos cm o robô está à DIREITA (+) ou
+# à ESQUERDA (-) da linha da versão precisa, que é a que passa certo no arco.
+#   "m4 lado ida" fora de +-0,5 -> M4C_RETA1: some (lado / 0,64) com o sinal
+#       trocado. Ex.: lado -1,3 -> aumente 2 cm.
 #   "m4 lado volta" fora de +-1 -> M4C_RE: some (lado / 0,64).
 #       Ex.: lado +1,3 -> aumente 2 cm.
-#   Caixa caiu na primeira curva -> aumente M4C_R1 (e diminua o M4C_RETA1 o
-#       que o "m4 lado" pedir na corrida seguinte).
-M4C_RETA1 = 25.6     # cm em NORMAL até o começo da primeira curva
-M4C_R1 = 25          # cm de raio da curva para a diagonal (35 dos 40 graus)
-M4C_R1B = 50         # cm de raio do fim da curva (os 5 graus que faltam)
-M4C_DIAG = 19.4      # cm em NORMAL na diagonal, antes do arco
+#   Caixa caiu na primeira curva -> aumente M4C_R1 (e acerte o M4C_RETA1 pelo
+#       "m4 lado ida" da corrida seguinte).
+M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
+M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
+M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, passando por baixo do arco
-M4C_R2 = 8           # cm de raio da curva para a M8 (30 graus; mais 10 com o dobro)
-M4C_M8 = 19          # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 22.5        # cm de ré reto na M8, até o começo da curva de volta
-M4C_R3 = 10          # cm de raio da curva de ré para a diagonal (33 graus)
-M4C_R3B = 20         # cm de raio do fim dessa curva (os 10 que faltam)
+M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
+M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
+M4C_RE = 29.5        # cm de ré reto na M8, até o começo da curva de volta
+M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 
@@ -149,21 +149,18 @@ def _m4_lado(onde):
 
 def m4_e_m8():
     andar_no_rumo(M4C_RETA1, 0, parar=False)
-    curva(M4C_R1, -35, parar=False)
-    curva(M4C_R1B, -5, parar=False)
+    curva(M4C_R1, -40, parar=False)
     andar_no_rumo(M4C_DIAG, -40, parar=False)
     _m4_lado("ida")
     andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
     _m4_lado("ida2")
-    curva(M4C_R2, 30, parar=False)
-    curva(2 * M4C_R2, 10, parar=False)
+    curva(M4C_R2, 40, parar=False)
     andar(M4C_M8, parar=False)
     andar_no_rumo(10, 3)
     # A volta: ré reto (solta os funcionários sem girar encostado neles), a
     # curva de ré para a diagonal e a diagonal por baixo do arco, sem parar.
-    andar(-M4C_RE, RAPIDO, parar=False)
-    curva(-M4C_R3, -33, parar=False)
-    curva(-M4C_R3B, -10, parar=False)
+    andar(-M4C_RE, parar=False)
+    curva(-M4C_R3, -43, parar=False)
     _m4_lado("volta")
     andar_no_rumo(-M4C_VOLTA, -40, parar=False)
     # Depois do arco, um arco só de ré até a base, com o giro em RELAMPAGO.
