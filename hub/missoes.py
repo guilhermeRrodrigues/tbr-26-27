@@ -108,6 +108,11 @@ def m9():
 M213_RAIO = 6.4      # cm
 M213_RETA = 7.9      # cm
 M213_VEL = 220       # mm/s da reta entre os arcos
+# Quanto o braço DESCE para bater na gangorra (graus de motor). Descer até
+# travar (uns 280 graus) ia até o chão, levantava o robô, e na subida o braço
+# pegava a gangorra por baixo e desfazia a missão. Não bateu na gangorra?
+# Aumente. Encostou no chão? Diminua. O log imprime o ângulo do braço.
+M213_DESCE = 220
 
 
 def m213():
@@ -121,10 +126,13 @@ def m213():
     # Garante que o giro LENTO de 2 s acabou: um anexo() novo corta o que
     # estiver em curso.
     esperar_anexos()
-    # Os 2 s viram teto: acaba quando o braço bate no fim de curso (o @A do
-    # log mostra quanto levou). Cortou cedo demais? Tire o ate_travar.
-    anexo("anexo1", vel=RAPIDO, segundos=-2, ate_travar=True)
-    # Recolhe durante a volta.
+    # Desce só o bastante para bater na gangorra e sobe o mesmo tanto ainda
+    # parado, para sair de perto dela antes de o robô se mexer.
+    print("m213 braco em cima: %d" % angulo_anexo("anexo1"))
+    anexo("anexo1", -M213_DESCE, RAPIDO)
+    print("m213 braco embaixo: %d" % angulo_anexo("anexo1"))
+    anexo("anexo1", M213_DESCE, RAPIDO)
+    # O resto do recolher (até o batente de cima) vai durante a volta.
     anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
     # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
     # fim da saída).
