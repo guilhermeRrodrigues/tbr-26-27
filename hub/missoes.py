@@ -54,17 +54,17 @@ CURVA_RAIO = 12      # cm; a reta é 56 - R e a descida depois da curva é 24 - 
 
 
 def m4_e_m8():
-    andar(42, RAPIDO)
-    virar_para(-43.5)
-    andar(35, RAPIDO)
-    andar(26, vel=LENTO)
-    virar_para(0, centro=True)
+    andar_no_rumo(37.70, 0, RAPIDO)
+    virar_para(-40, LENTO, sem_re=True)
+    andar_no_rumo(29, -40, RAPIDO)
+    andar_no_rumo(28, -40)
+    virar_para(0, sem_re=True)
     # Era andar_ate_travar(38), todo em LENTO (2,9 s; encostou a 37,4 cm).
     # Agora 28 cm em NORMAL emendados nos 10 cm finais em LENTO: a freada de
     # 300 para 150 mm/s gasta ~4 cm, e o encosto continua devagar se acontecer
     # depois dos ~32 cm. Encostou antes disso? Diminua o 28 e aumente o 10
     # (a soma fica 38).
-    andar(28, parar=False)
+    andar(25.5, parar=False)
     andar_no_rumo(10, 3)
     andar(-30, RAPIDO)
     voltar_base(de_re=True)
@@ -83,18 +83,28 @@ def m5():
     virar_para(0)
     andar_no_rumo(35, 6)
     virar_para(70)
-    andar(10)
-    anexo("anexo2", vel=LENTO, segundos=0.5)
+    andar(5)
+    anexo("anexo2", vel=RAPIDO, segundos=1)
+    voltar_base()
 
     
 def m9():
-    andar(segundos=4.4  , vel=MAXIMO)
+    andar(segundos=5  , vel=MAXIMO)
     esperar(1000)
-    andar(segundos=-0.85, vel=MAXIMO)
+    andar(segundos=-0.9, vel=MAXIMO)
 
-def m9():
-    
-    pass
+def m213():
+    andar(5.5)
+    virar_para(90)
+    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=True)
+    anexo("anexo1", vel=LENTO, segundos=2, esperar=False)
+    andar(21)
+    virar_para(0)
+    andar(2.5)
+    anexo("anexo1", vel=RAPIDO, segundos=-2)
+    anexo("anexo1", vel=RAPIDO, segundos=1)
+    voltar_base(de_re=True)
+
     
 
 

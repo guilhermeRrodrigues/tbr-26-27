@@ -25,13 +25,11 @@ from missoes import *
 
 
 SAIDAS = (
-    ("M1", m1_gangorra),
-    ("M2", m2_blocos),
-    ("M3", m3_rampa),
-    ("M4", m4_epis),
-    ("M5", m5_peca),
-    ("M6", m6_carrinho),
-    ("M7", m7_bandeira),
-    ("M8", m8_maker),
-    ("M9", m9_patio),
+    ("Coleta 1", coleta1),
+    ("Coleta 2", coleta2),
+    ("M3", m4_e_m8),
+    ("M4 e M8", m5),
+    ("M5", m8_maker),
+    ("M8", m213),
+    ("M9", m9),
 )
