@@ -145,10 +145,11 @@ def m213():
     anexo_ir_para("anexo1", cima - M213_FOLGA, RAPIDO)
     # O resto do recolher (até o batente de cima) vai durante a volta.
     anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
-    # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
-    # fim da saída).
+    # A volta num movimento só: um arco de ré que sai do rumo em que o robô
+    # está e passa pela origem, sem girar parado antes. O RELAMPAGO solta o
+    # limite de giro do arco (o menu volta ao PRECISO no fim da saída).
     modo_giro(RELAMPAGO)
-    voltar_base(de_re=True)
+    voltar_base(de_re=True, arco=True)
 
 
 def m213_passos():

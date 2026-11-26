@@ -387,12 +387,29 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
     return True
 
 
-def ir_para(x, y, vel=NORMAL, de_re=False):
+def ir_para(x, y, vel=NORMAL, de_re=False, arco=False):
     # Como no hub: o rumo do giro é arredondado para o grau inteiro.
     dx, dy = x - _x, y - _y
     dist = math.hypot(dx, dy)
     if dist < 0.5:
         return True
+    if arco:
+        h = math.radians(_alvo)
+        a = dx * math.cos(h) - dy * math.sin(h)
+        b = -dx * math.sin(h) - dy * math.cos(h)
+        if de_re:
+            a = -a
+        if abs(b) < 0.3 and a > 0:
+            andar(-dist if de_re else dist, vel)
+        elif abs(b) >= 0.3:
+            raio = dist * dist / (2.0 * abs(b))
+            g = math.degrees(2.0 * math.atan2(abs(b), a))
+            if (b < 0) != bool(de_re):
+                g = -g
+            curva(-raio if de_re else raio, _inteiro(g), vel)
+        if abs(b) >= 0.3 or a > 0:
+            passos[-1] = passos[-1][:4] + ("ir_para(%g, %g, arco)" % (x, y),)
+            return True
     r = -math.degrees(math.atan2(dy, dx))
     if de_re:
         r += 180.0
@@ -403,8 +420,8 @@ def ir_para(x, y, vel=NORMAL, de_re=False):
     return True
 
 
-def voltar_base(vel=RAPIDO, de_re=False):
-    ir_para(0, 0, vel, de_re)
+def voltar_base(vel=RAPIDO, de_re=False, arco=False):
+    ir_para(0, 0, vel, de_re, arco)
     passos[-1] = passos[-1][:4] + ("voltar_base()",)
     return True
 

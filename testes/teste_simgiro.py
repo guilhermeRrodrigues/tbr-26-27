@@ -1184,6 +1184,22 @@ def teste_curvas_emendadas_terminam_no_rumo(atraso):
     assert abs(_norm(m.theta - th0 - 90)) < 1.5, m.theta - th0
 
 
+@pytest.mark.parametrize("de_re", [True, False])
+def teste_voltar_base_em_arco(de_re):
+    # Um arco só, tangente ao rumo atual, que passa pela origem (m213, 26/11).
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    x0, y0 = m.x, m.y
+    assert t.andar(13 if de_re else -13)
+    assert t.virar_para(90)
+    assert t.andar(20 if de_re else -20)
+    assert t.virar_para(0)
+    assert t.voltar_base(de_re=de_re, arco=True)
+    assert math.hypot(m.x - x0, m.y - y0) < 20, (m.x - x0, m.y - y0)
+    x, y, _ = t.posicao()
+    assert math.hypot(x, y) < 1.5, (x, y)
+
+
 def teste_anexo_por_segundos_ate_travar():
     # Fim de curso a 200 graus, a 400 graus/s: bate em 0,5 s. Sem ate_travar o
     # movimento gasta os 2 s inteiros; com ele, acaba logo depois de bater.

@@ -1186,15 +1186,38 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
 
 
 @_cronometrado("ir_para")
-def ir_para(x, y, vel=NORMAL, de_re=False):
+def ir_para(x, y, vel=NORMAL, de_re=False, arco=False):
     """Vira para o ponto (x, y) em cm e anda até ele (pela odometria). O rumo
-    do giro é arredondado para o grau inteiro."""
+    do giro é arredondado para o grau inteiro.
+
+    arco=True: em vez de girar parado e andar, vai num ARCO só, que sai no
+    rumo em que o robô está e passa pelo ponto (de_re=True: o arco é de ré).
+    O robô chega no ponto, mas em outro rumo (o que o arco der)."""
     _atualizar_pose()
     dx = x - _x
     dy = y - _y
     dist = sqrt(dx * dx + dy * dy)
     if dist < 0.5:
         return True
+    if arco:
+        # No referencial do robô: a = quanto o ponto está à frente, b = à
+        # direita. O círculo tangente ao rumo que passa pelo ponto tem raio
+        # (a² + b²) / 2|b| e gira 2·atan2(|b|, a no sentido em que anda).
+        h = (_alvo - _base) * pi / 180.0
+        a = dx * cos(h) - dy * sin(h)
+        b = -dx * sin(h) - dy * cos(h)
+        if de_re:
+            a = -a
+        if abs(b) < 0.3:
+            if a > 0:
+                return _andar("ir_para", _alvo, -dist if de_re else dist, vel, True, "livre")
+            _aviso("ir_para(arco): o ponto esta bem atras do sentido de andar; vai girando")
+        else:
+            raio = dist * dist / (2.0 * abs(b))
+            g = 2.0 * atan2(abs(b), a) * 180.0 / pi
+            if (b < 0) != bool(de_re):
+                g = -g
+            return curva(-raio if de_re else raio, _inteiro(g), vel)
     rumo = -atan2(dy, dx) * 180.0 / pi
     if de_re:
         rumo += 180.0
@@ -1208,9 +1231,10 @@ def ir_para(x, y, vel=NORMAL, de_re=False):
 
 
 @_cronometrado("voltar_base")
-def voltar_base(vel=RAPIDO, de_re=False):
-    """Volta ao ponto de partida da saída (x=0, y=0)."""
-    return ir_para(0, 0, vel, de_re)
+def voltar_base(vel=RAPIDO, de_re=False, arco=False):
+    """Volta ao ponto de partida da saída (x=0, y=0). arco=True: num arco
+    só, sem girar parado (ver ir_para)."""
+    return ir_para(0, 0, vel, de_re, arco)
 
 
 def parar_tudo(segurar_anexos=False):
