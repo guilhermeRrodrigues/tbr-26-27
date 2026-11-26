@@ -103,10 +103,10 @@ def m9():
 # Os dois arcos não podem ser colados (reta 0): o robô não inverte o giro na
 # hora, e é na reta que ele faz isso. A reta vai na velocidade do arco
 # (M213_VEL) para entrar no segundo arco sem frear.
-# Pela geometria pura daria x=12,8: emendado, o segundo arco demora a pegar o
-# giro e o gêmeo cai em x=9,6 y=-20,8. Na mesa pode ficar entre os dois.
+# Mesa, 26/11 (duas corridas iguais): com a reta de 5,5 parou em x=9,4
+# y=-18,5, no rumo certo e 2,4 cm curto para o sul. Daí a reta de 7,9.
 M213_RAIO = 6.4      # cm
-M213_RETA = 5.5      # cm
+M213_RETA = 7.9      # cm
 M213_VEL = 220       # mm/s da reta entre os arcos
 
 
