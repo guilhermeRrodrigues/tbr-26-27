@@ -136,7 +136,12 @@ def m4_e_m8_precisa():
 # curva (na corrida 2 calhou de estar em -40,0 no fim). Por isso a curva para
 # a diagonal agora PARA no fim (o firmware segura o rumo -40) e a diagonal
 # parte de um rumo firme; custa ~0,5 s. O resto continua sem parar.
-M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
+# Corridas 5 e 6 (curva parando, RETA1 30,6): lado +0,1 e -0,1, rumo -41,2, e
+# as três caixas bateram nos ganchos sem enfiar (o robô travou no arco). No
+# vídeo os ganchos pegam na borda ESQUERDA das alças: as caixas chegam ~0,7 cm
+# à direita. Daí 0,7 cm a menos de reta (0,45 cm de lado, mais o que o rumo
+# de -41 já desloca o rack para a esquerda).
+M4C_RETA1 = 29.9     # cm em NORMAL até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, passando por baixo do arco
