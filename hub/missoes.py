@@ -128,7 +128,11 @@ def m4_e_m8_precisa():
 #       Ex.: lado +1,3 -> aumente 2 cm.
 #   Caixa caiu na primeira curva -> aumente M4C_R1 (e acerte o M4C_RETA1 pelo
 #       "m4 lado ida" da corrida seguinte).
-M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
+# Mesa, 26/11, segunda corrida (11,8 s, RETA1 30,6): passou no arco com lado
+# -0,3 e rumo -40,0, voltou à base, mas a caixa AZUL (a da direita) caiu, como
+# na versão precisa. No vídeo o gancho azul pega na borda esquerda da caixa:
+# teste com o robô 0,6 cm mais à ESQUERDA (0,9 cm a menos de reta).
+M4C_RETA1 = 29.7     # cm em NORMAL até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, passando por baixo do arco
