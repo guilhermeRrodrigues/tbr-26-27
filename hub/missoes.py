@@ -125,16 +125,14 @@ M213_SAI = 4         # cm
 
 
 def m213():
-    # O anexo sobe 1 s com o robô parado e segue LENTO (2 s) durante a ida:
-    # são 3 s de anexo de qualquer jeito, e a ida leva menos de 2 s.
+    # Ao iniciar, o braço sobe inteiro (1 s RAPIDO + 2 s LENTO) com o robô
+    # parado, e o robô fica esperando: só anda com um toque no botão central.
     anexo("anexo1", vel=RAPIDO, segundos=1)
-    anexo("anexo1", vel=LENTO, segundos=2, esperar=False)
+    anexo("anexo1", vel=LENTO, segundos=2)
+    esperar()
     curva(M213_RAIO, 90, parar=False)
     andar(M213_RETA, M213_VEL, parar=False)
     curva(M213_RAIO, -90)
-    # Garante que o giro LENTO de 2 s acabou: um anexo() novo corta o que
-    # estiver em curso.
-    esperar_anexos()
     # Desce para bater na gangorra, sai de cima dela andando para a frente com
     # o braço abaixado e só então sobe (parado, até perto do batente de cima).
     # Os ângulos são medidos a partir de onde o braço está agora (em cima).
