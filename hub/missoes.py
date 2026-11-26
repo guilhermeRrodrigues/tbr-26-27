@@ -93,7 +93,47 @@ def m9():
     esperar(1000)
     andar(segundos=-0.9, vel=MAXIMO)
 
+# A ida da m213 num movimento só: arco de 90 para o sul, uma reta curta e arco
+# de 90 de volta ao rumo 0, emendados sem parar (~1,8 s no gêmeo, contra 4,5 a
+# 6,5 s de andar/girar/andar/girar/andar). O alvo é o mesmo ponto da versão em
+# passos (x=9,3 y=-21 no log), já no rumo 0. Ajuste na mesa:
+#   parou curto/passado para o SUL  (y) -> mexa só no M213_RETA;
+#   parou curto/passado para o LESTE (x) -> mexa no M213_RAIO (cada 1 cm de
+#   raio dá ~2 cm em x E em y: compense o y tirando 2 cm da reta).
+# Os dois arcos não podem ser colados (reta 0): o robô não inverte o giro na
+# hora, e é na reta que ele faz isso. A reta vai na velocidade do arco
+# (M213_VEL) para entrar no segundo arco sem frear.
+# Pela geometria pura daria x=12,8: emendado, o segundo arco demora a pegar o
+# giro e o gêmeo cai em x=9,6 y=-20,8. Na mesa pode ficar entre os dois.
+M213_RAIO = 6.4      # cm
+M213_RETA = 5.5      # cm
+M213_VEL = 220       # mm/s da reta entre os arcos
+
+
 def m213():
+    # O anexo sobe 1 s com o robô parado e segue LENTO (2 s) durante a ida:
+    # são 3 s de anexo de qualquer jeito, e a ida leva menos de 2 s.
+    anexo("anexo1", vel=RAPIDO, segundos=1)
+    anexo("anexo1", vel=LENTO, segundos=2, esperar=False)
+    curva(M213_RAIO, 90, parar=False)
+    andar(M213_RETA, M213_VEL, parar=False)
+    curva(M213_RAIO, -90)
+    # Garante que o giro LENTO de 2 s acabou: um anexo() novo corta o que
+    # estiver em curso.
+    esperar_anexos()
+    # Os 2 s viram teto: acaba quando o braço bate no fim de curso (o @A do
+    # log mostra quanto levou). Cortou cedo demais? Tire o ate_travar.
+    anexo("anexo1", vel=RAPIDO, segundos=-2, ate_travar=True)
+    # Recolhe durante a volta.
+    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
+    # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
+    # fim da saída).
+    modo_giro(RELAMPAGO)
+    voltar_base(de_re=True)
+
+
+def m213_passos():
+    # A versão anterior (anda, gira, anda, gira, anda), guardada de reserva.
     # O anexo já sobe (1 s) enquanto o robô anda e gira; o esperar_anexos()
     # garante o 1 s inteiro antes de lançar o trecho LENTO.
     anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
