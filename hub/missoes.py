@@ -116,6 +116,12 @@ M213_VEL = 220       # mm/s da reta entre os arcos
 M213_DESCE = 165
 # A subida, ainda parado, para a esta folga do batente de cima (não força nele).
 M213_FOLGA = 15
+# Subir o braço no lugar enganchava na ponta da gangorra e virava ela de volta
+# (já era assim na versão original). Com o braço ainda abaixado, o robô anda
+# isto para a FRENTE: o braço sai pela ponta (a do boneco) e só então sobe.
+# De ré não serve: o braço correria por cima da gangorra até a outra ponta.
+# Ainda enganchou? Aumente. Arrastou a gangorra junto? Diminua o M213_DESCE.
+M213_SAI = 4         # cm
 
 
 def m213():
@@ -129,12 +135,13 @@ def m213():
     # Garante que o giro LENTO de 2 s acabou: um anexo() novo corta o que
     # estiver em curso.
     esperar_anexos()
-    # Desce só o bastante para bater na gangorra e volta para perto do batente
-    # de cima ainda parado, para sair de perto dela antes de o robô se mexer.
+    # Desce para bater na gangorra, sai de cima dela andando para a frente com
+    # o braço abaixado e só então sobe (parado, até perto do batente de cima).
     # Os ângulos são medidos a partir de onde o braço está agora (em cima).
     cima = angulo_anexo("anexo1")
     anexo_ir_para("anexo1", cima - M213_DESCE, RAPIDO)
     print("m213 braco: em cima %d, embaixo %d" % (cima, angulo_anexo("anexo1")))
+    andar(M213_SAI)
     anexo_ir_para("anexo1", cima - M213_FOLGA, RAPIDO)
     # O resto do recolher (até o batente de cima) vai durante a volta.
     anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
