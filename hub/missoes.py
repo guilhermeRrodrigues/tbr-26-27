@@ -136,12 +136,17 @@ def m4_e_m8_precisa():
 # curva (na corrida 2 calhou de estar em -40,0 no fim). Por isso a curva para
 # a diagonal agora PARA no fim (o firmware segura o rumo -40) e a diagonal
 # parte de um rumo firme; custa ~0,5 s. O resto continua sem parar.
-# Corridas 5 e 6 (curva parando, RETA1 30,6): lado +0,1 e -0,1, rumo -41,2, e
-# as três caixas bateram nos ganchos sem enfiar (o robô travou no arco). No
-# vídeo os ganchos pegam na borda ESQUERDA das alças: as caixas chegam ~0,7 cm
-# à direita. Daí 0,7 cm a menos de reta (0,45 cm de lado, mais o que o rumo
-# de -41 já desloca o rack para a esquerda).
-M4C_RETA1 = 29.9     # cm em NORMAL até o começo da primeira curva
+# Corridas 5 a 7 (curva parando; RETA1 30,6 e 29,9): lado entre -0,1 e +0,4,
+# rumo -41, e as caixas bateram nos ganchos sem enfiar (o robô travou no
+# arco). O "m4 lado" não separa a corrida que passou (-0,3) das que travaram:
+# o erro que decide não aparece na odometria. Suspeita: a posição de largada
+# (o log mostra o robô recolocado com +0,7, +2,3 e -4,6 graus de diferença, e
+# 1 grau na largada vale 1,2 cm no arco). Antes de mexer em centímetro, MEDIR:
+# com M4C_MEDE maior que zero o robô para esse tanto de cm depois de entrar no
+# trecho LENTO, antes dos ganchos, e espera um toque no botão central para
+# continuar. Meça com a régua quanto cada gancho está fora do centro da alça.
+M4C_MEDE = 8         # cm; 0 = não para (corrida normal)
+M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, passando por baixo do arco
@@ -165,7 +170,10 @@ def m4_e_m8():
     curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG, -40, parar=False)
     _m4_lado("ida")
-    andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
+    if M4C_MEDE:
+        andar_no_rumo(M4C_MEDE, -40, LENTO)
+        esperar()
+    andar_no_rumo(M4C_ARCO - M4C_MEDE, -40, LENTO, parar=False)
     _m4_lado("ida2")
     curva(M4C_R2, 40, parar=False)
     andar(M4C_M8, parar=False)
