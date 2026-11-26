@@ -1163,6 +1163,27 @@ def teste_anexo_por_segundos():
         t.anexo("anexo2")
 
 
+@pytest.mark.parametrize("atraso", [0, 60, 120])
+def teste_curvas_emendadas_terminam_no_rumo(atraso):
+    # Mesa, 26/11 (m213): curva(parar=False) + andar(parar=False) + curva.
+    # O comando seguinte a uma curva emendada parte do rumo em que o robô
+    # está; se ele chega atrasado (aqui, `atraso` ms a 200 graus/s), o erro
+    # ficava até o fim (parou a 21 graus do rumo e o HOLD segurava o erro).
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    th0 = m.theta
+    assert t.curva(6.4, 90, parar=False)
+    m.avancar(atraso)
+    assert t.andar(5.5, 220, parar=False)
+    assert t.curva(6.4, -90)
+    assert abs(_norm(m.theta - th0)) < 1.5, m.theta - th0
+    assert abs(t.rumo()) < 1.5
+    # A referência do firmware ficou cravada no alvo: o giro seguinte acerta.
+    assert t.virar_para(90)
+    m.avancar(300)
+    assert abs(_norm(m.theta - th0 - 90)) < 1.5, m.theta - th0
+
+
 def teste_anexo_por_segundos_ate_travar():
     # Fim de curso a 200 graus, a 400 graus/s: bate em 0,5 s. Sem ate_travar o
     # movimento gasta os 2 s inteiros; com ele, acaba logo depois de bater.

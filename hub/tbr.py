@@ -186,6 +186,12 @@ _base = 0
 _alvo = 0                   # rumo desejado, inteiro, no referencial do db
 _segura = False             # o DriveBase está segurando o rumo _alvo (HOLD)
 _passando = False           # o último movimento terminou com parar=False
+# Uma CURVA com parar=False deixa a referência de rumo do firmware solta: o
+# próximo comando parte do rumo em que o robô ESTÁ quando chega, não do alvo
+# da curva (medido em 26/11: 25 graus adiante numa curva de 90). Enquanto
+# estiver solta, o comando emendado calcula o giro pelo rumo medido, e o fim
+# da emenda (ou o próximo movimento parado) crava o rumo com um giro absoluto.
+_ref_solta = False
 _mesa = None                # StopWatch da referência da mesa (None = sem)
 _x = 0.0
 _y = 0.0
@@ -412,7 +418,7 @@ def _parar_onde_esta():
 
 
 def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, preso=False,
-             passa=0):
+             passa=0, passa_rumo=None):
     """Espera o DriveBase terminar: a vigia única de todo movimento nativo.
 
     alvo:      rumo (referencial do db) de um GIRO: liga o pouso, a medida de
@@ -435,6 +441,9 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                "ok" ao passar de `fim`. O db.done() do firmware também exige o
                RUMO a position_tolerance (1 grau no PRECISO), e com o rumo fora
                disso o robô seguia sem frear até o teto (saída 4, 14/11).
+    passa_rumo: curva com parar=False: (rumo final, sentido +1/-1). Sai "ok"
+               também quando o rumo MEDIDO chega nele: o rumo costuma chegar
+               antes da distância, e esperar a distância era seguir girando.
     → (motivo, ms, passou). motivo: "ok", "encostou", "teto", "travado",
     "invertido". Nos três últimos as rodas ficam soltas.
     """
@@ -498,6 +507,8 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                 return "ok", t, 0.0
             if passa and fim is not None and (db.distance() - fim) * passa >= 0:
                 return "ok", t, 0.0
+            if passa_rumo is not None and (db.angle() - passa_rumo[0]) * passa_rumo[1] >= 0:
+                return "ok", t, 0.0
             if t > teorico + 300 and abs(st[1]) < 5 and abs(st[3]) < 2:
                 if parado is None:
                     parado = t
@@ -558,8 +569,12 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     travar_ms: para se o rumo não andar 1 grau nesse tempo (virar_ate_travar).
     → motivo de _esperar().
     """
-    global _alvo, _segura, _passando
+    global _alvo, _segura, _passando, _ref_solta
     _passando = False
+    if _ref_solta:
+        # Referência solta (curva emendada): só o giro absoluto crava o rumo.
+        rel = None
+        _ref_solta = False
     perfil, taxa, acel = _perfil_vel(vel)
     _aplicar_perfil(perfil)
     _ajustar(None, None, taxa, acel)
@@ -603,7 +618,15 @@ def _firmar():
     # Antes de um movimento relativo, o DriveBase tem de segurar o rumo _alvo.
     # Depois de um coast (início da saída, laço de sensor, abortar), um giro
     # absoluto curto devolve o robô a ele; já alinhado, não gasta nada.
-    if _segura:
+    if _segura and not _ref_solta:
+        return True
+    return _virar(_alvo, NORMAL) == "ok"
+
+
+def _cravar():
+    # Fim de uma emenda que passou por curva: o firmware segura o rumo em que
+    # o robô chegou, não o _alvo. Um giro absoluto curto acerta os dois.
+    if not _ref_solta:
         return True
     return _virar(_alvo, NORMAL) == "ok"
 
@@ -659,8 +682,11 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
         # Já andando (parar=False): não gira no lugar. Se o rumo pedido for
         # outro, muda em ARCO ao longo da reta.
         alvo = _perto(alvo, _alvo)
+        # Depois de uma curva emendada (_ref_solta) a reta segue no rumo em
+        # que o robô chegou; a diferença é acertada pela curva seguinte, que
+        # mede o rumo, ou pelo giro que crava o fim da emenda.
         giro = alvo - _alvo
-    elif not (_segura and _perto(alvo, _alvo) == _alvo):
+    elif _ref_solta or not (_segura and _perto(alvo, _alvo) == _alvo):
         if _virar(alvo, NORMAL, rel=_perto(alvo, _alvo) - _alvo) != "ok":
             return _nao_andou(nome)
     _aplicar_perfil(_modo)
@@ -697,6 +723,8 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
           % (_modo, cm, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0, tipo))
     _passando = not parar and motivo == "ok"
+    if parar and motivo == "ok" and not _cravar():
+        return False
     return motivo == "ok"
 
 
@@ -709,7 +737,7 @@ def _andar_tempo(segundos, vel, parar, alvo=None, acel=config.ACEL_RETA, forca=N
     if alvo is None:
         if not _emendado() and not _firmar():
             return _nao_andou("reta por tempo")
-    elif not _emendado() and not (_segura and _perto(alvo, _alvo) == _alvo):
+    elif not _emendado() and (_ref_solta or not (_segura and _perto(alvo, _alvo) == _alvo)):
         if _virar(alvo, NORMAL, rel=_perto(alvo, _alvo) - _alvo) != "ok":
             return _nao_andou("reta por tempo")
     _aplicar_perfil(_modo)
@@ -807,7 +835,7 @@ def andar_com_forca(cm=None, rumo=None, forca=100, ms=config.FORCA_TRAVOU_MS, se
         raise ValueError("andar_com_forca: falta cm (ou segundos=)%s" % _DICA)
     _numero("andar_com_forca", "cm", cm)
     alvo = _alvo if rumo is None else _rumo_db("andar_com_forca", rumo)
-    if not _emendado() and not (_segura and _perto(alvo, _alvo) == _alvo):
+    if not _emendado() and (_ref_solta or not (_segura and _perto(alvo, _alvo) == _alvo)):
         if _virar(alvo, NORMAL, rel=_perto(alvo, _alvo) - _alvo) != "ok":
             return _nao_andou("andar_com_forca")
     mm = _inteiro(cm * 10)
@@ -1106,13 +1134,18 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
     """Anda em arco de raio `raio_cm` (negativo = de ré), mudando o rumo em
     `graus` (+ = horário). parar=False emenda no próximo movimento sem frear:
     andar/curva/andar com parar=False vira um caminho contínuo."""
-    global _alvo, _segura, _passando
+    global _alvo, _segura, _passando, _ref_solta
     _conferir_reta("curva", raio_cm, vel, parar)
     _numero("curva", "graus", graus)
     g = _inteiro(graus)
     if abs(graus - g) > 0.01:
         _aviso("curva: %s graus arredondado para %d" % (graus, g))
-    if not _emendado() and not _firmar():
+    final = _alvo + g
+    if _emendado():
+        if _ref_solta:
+            # Emendada depois de outra curva: gira o que FALTA até o rumo final.
+            g = final - _inteiro(db.angle())
+    elif not _firmar():
         return _nao_andou("curva")
     r = _inteiro(raio_cm * 10)
     perfil = _perfis[_modo]
@@ -1126,14 +1159,17 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
         db.curve(r, -g, then=then, wait=False)
     else:
         db.curve(r, g, then=then, wait=False)
-    _alvo = _alvo + g
+    _alvo = final
     _segura = True
     comp = abs(r) * abs(g) * pi / 180.0
     teto = _teto(comp / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7])
     fim = d0 + (comp if r >= 0 else -comp)
     motivo, ms, _ = _esperar(teto, progresso=config.STALL_ABORTA_MS,
                              minimo=config.PROGRESSO_MIN_MM, fim=fim,
-                             passa=0 if parar else (1 if r >= 0 else -1))
+                             passa=0 if parar else (1 if r >= 0 else -1),
+                             passa_rumo=None if parar else (final, 1 if g >= 0 else -1))
+    if not parar:
+        _ref_solta = True
     if motivo == "encostou":
         _soltar_rodas()
     if motivo != "ok":
@@ -1144,6 +1180,8 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
           % (_modo, comp / 10.0, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0))
     _passando = not parar and motivo == "ok"
+    if parar and motivo == "ok" and not _cravar():
+        return False
     return motivo == "ok"
 
 
