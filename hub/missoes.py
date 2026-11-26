@@ -108,11 +108,14 @@ def m9():
 M213_RAIO = 6.4      # cm
 M213_RETA = 7.9      # cm
 M213_VEL = 220       # mm/s da reta entre os arcos
-# Quanto o braço DESCE para bater na gangorra (graus de motor). Descer até
-# travar (uns 280 graus) ia até o chão, levantava o robô, e na subida o braço
-# pegava a gangorra por baixo e desfazia a missão. Não bateu na gangorra?
-# Aumente. Encostou no chão? Diminua. O log imprime o ângulo do braço.
-M213_DESCE = 220
+# Quanto o braço DESCE para bater na gangorra, em graus de motor a partir de
+# onde ele está em cima (encostado no batente pelo giro LENTO da ida).
+# Mesa, 26/11: ele trava entre 193 e 208 graus abaixo disso (chão/gangorra no
+# fim do curso), e pedir mais que isso custava de 1,8 a 3,5 s parado forçando.
+# Não bateu na gangorra? Aumente (até uns 185). Ainda força embaixo? Diminua.
+M213_DESCE = 165
+# A subida, ainda parado, para a esta folga do batente de cima (não força nele).
+M213_FOLGA = 15
 
 
 def m213():
@@ -126,12 +129,13 @@ def m213():
     # Garante que o giro LENTO de 2 s acabou: um anexo() novo corta o que
     # estiver em curso.
     esperar_anexos()
-    # Desce só o bastante para bater na gangorra e sobe o mesmo tanto ainda
-    # parado, para sair de perto dela antes de o robô se mexer.
-    print("m213 braco em cima: %d" % angulo_anexo("anexo1"))
-    anexo("anexo1", -M213_DESCE, RAPIDO)
-    print("m213 braco embaixo: %d" % angulo_anexo("anexo1"))
-    anexo("anexo1", M213_DESCE, RAPIDO)
+    # Desce só o bastante para bater na gangorra e volta para perto do batente
+    # de cima ainda parado, para sair de perto dela antes de o robô se mexer.
+    # Os ângulos são medidos a partir de onde o braço está agora (em cima).
+    cima = angulo_anexo("anexo1")
+    anexo_ir_para("anexo1", cima - M213_DESCE, RAPIDO)
+    print("m213 braco: em cima %d, embaixo %d" % (cima, angulo_anexo("anexo1")))
+    anexo_ir_para("anexo1", cima - M213_FOLGA, RAPIDO)
     # O resto do recolher (até o batente de cima) vai durante a volta.
     anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
     # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
