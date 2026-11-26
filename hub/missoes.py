@@ -53,7 +53,42 @@ def coleta2():
 CURVA_RAIO = 12      # cm; a reta é 56 - R e a descida depois da curva é 24 - R
 
 
+# A m4_e_m8 passa por baixo do arco na diagonal (rumo -40): os ganchos tiram as
+# 3 caixas do rack. Depois vira para o rumo 0 e entrega os funcionários na M8.
+# O que manda aqui é passar no arco sempre na mesma linha, não o tempo.
+# Mesa, 26/11 (~20 corridas da versão em passos): a 400 mm/s a reta 1 acabava
+# com 1 a 3 graus de erro e até 4 cm de lado, o giro sem ré em NORMAL acabava
+# com até 3 graus, e o robô chegava no arco ainda corrigindo o rumo: bateu no
+# pé do arco em 13 corridas, ora de um lado, ora do outro. Por isso tudo até o
+# arco vai em NORMAL, os giros em LENTO e a passagem pelo arco em LENTO.
+# Ajuste na mesa (uma coisa por corrida):
+#   bateu no pé do arco / caixas fora do gancho, de um lado -> mexa SÓ no
+#   M4_RETA1: cada 1 cm desloca a linha da diagonal 0,64 cm de lado no arco
+#   (mais reta = a diagonal passa mais a leste/sul).
+#   Antes de mexer, confira no log: erro da reta 1 e do giro abaixo de 1 grau.
+#   Passou disso, o problema é a largada (gabarito) ou a bateria, não o cm.
+M4_RETA1 = 37.7      # cm em NORMAL, do ponto de partida até o primeiro giro
+M4_DIAG = 29         # cm em NORMAL, na diagonal antes do arco
+M4_ARCO = 28         # cm em LENTO, passando por baixo do arco
+M4_M8 = 25.5         # cm em NORMAL até perto da M8 (os 10 finais vão em LENTO)
+
+
 def m4_e_m8():
+    andar_no_rumo(M4_RETA1, 0)
+    virar_para(-40, LENTO, sem_re=True)
+    # A freada emendada de 300 para 150 mm/s gasta ~4 cm: o robô já está em
+    # LENTO quando chega nos pés do arco.
+    andar_no_rumo(M4_DIAG, -40, parar=False)
+    andar_no_rumo(M4_ARCO, -40, LENTO)
+    virar_para(0, LENTO, sem_re=True)
+    andar(M4_M8, parar=False)
+    andar_no_rumo(10, 3)
+    andar(-30, RAPIDO)
+    voltar_base(de_re=True)
+
+
+def m4_e_m8_passos():
+    # A versão anterior (tudo em RAPIDO/NORMAL), guardada de reserva.
     andar_no_rumo(37.70, 0, RAPIDO)
     virar_para(-40, LENTO, sem_re=True)
     andar_no_rumo(29, -40, RAPIDO)
