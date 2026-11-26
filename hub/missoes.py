@@ -128,11 +128,15 @@ def m4_e_m8_precisa():
 #       Ex.: lado +1,3 -> aumente 2 cm.
 #   Caixa caiu na primeira curva -> aumente M4C_R1 (e acerte o M4C_RETA1 pelo
 #       "m4 lado ida" da corrida seguinte).
-# Mesa, 26/11, segunda corrida (11,8 s, RETA1 30,6): passou no arco com lado
-# -0,3 e rumo -40,0, voltou à base, mas a caixa AZUL (a da direita) caiu, como
-# na versão precisa. No vídeo o gancho azul pega na borda esquerda da caixa:
-# teste com o robô 0,6 cm mais à ESQUERDA (0,9 cm a menos de reta).
-M4C_RETA1 = 29.7     # cm em NORMAL até o começo da primeira curva
+# Mesa, 26/11, corridas 2 a 4. A 2 (RETA1 30,6) passou no arco com lado -0,3
+# e rumo -40,0 e voltou à base em 11,8 s; só a caixa azul caiu. Nas 3 e 4
+# (RETA1 29,7, um teste de 0,6 cm à esquerda) o robô travou no arco: a reta
+# emendada depois da curva chegou no arco com o rumo em -43 (3 graus torto) e
+# 1 a 1,4 cm à esquerda. O rumo balança nessa reta quando ela é emendada na
+# curva (na corrida 2 calhou de estar em -40,0 no fim). Por isso a curva para
+# a diagonal agora PARA no fim (o firmware segura o rumo -40) e a diagonal
+# parte de um rumo firme; custa ~0,5 s. O resto continua sem parar.
+M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, passando por baixo do arco
@@ -153,7 +157,7 @@ def _m4_lado(onde):
 
 def m4_e_m8():
     andar_no_rumo(M4C_RETA1, 0, parar=False)
-    curva(M4C_R1, -40, parar=False)
+    curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG, -40, parar=False)
     _m4_lado("ida")
     andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
