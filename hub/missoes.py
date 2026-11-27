@@ -16,41 +16,51 @@
 from tbr import *
 
 
+# Coleta 1 sem giros parados: reta, curva de 90 para o sul e descida até a
+# carga (o alvo das corridas boas da versão andar/virar/andar: x=57 y=-23,4
+# rumo 90 no log). A volta é um arco só de ré até a base (sobe ~10 cm ao norte
+# da linha). A versão antiga (~15,5 s) está no git, antes do commit desta.
+# A reta em RAPIDO entra embalada na curva, que sai ~3 cm a leste e ~4 cm curta
+# do desenho (gêmeo): por isso a reta é 41,2 e não 56 - 12, e a descida 16,3.
+# Ajuste (pela linha T da chegada, "andar(4)"):
+#   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
+C1_RETA = 41.2       # cm em RAPIDO até a curva
+C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
+C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
+C1_FECHA = 4         # cm finais com o anexo2 já fechando
+
+
 def coleta1():
-    andar(56, RAPIDO)
-    virar_para(90)
-    andar(24)
-    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=67, teto_ms=1500)
-    andar(-25, RAPIDO)
-    # A volta, com a missão feita: giros RELAMPAGO (o menu volta ao PRECISO no
-    # fim da saída). Algum @G da volta passou de 6 graus ou deu "travado"?
-    # Apague esta linha.
+    andar(C1_RETA, RAPIDO, parar=False)
+    curva(C1_RAIO, 90)
+    andar(C1_DESCE - C1_FECHA, parar=False)
+    # O anexo2 começa a fechar nos últimos cm; o robô só sai depois de fechado.
+    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=67, teto_ms=1500, esperar=False)
+    andar(C1_FECHA)
+    esperar_anexos()
     modo_giro(RELAMPAGO)
-    virar_para(0)
-    andar(-15)
-    virar_para(-90)
-    voltar_base()
-    parar_tudo()
-    esperar(2500)
-    
+    voltar_base(de_re=True, arco=True)
+    # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
+    # parar_tudo + esperar(2500)).
+    soltar_anexo("anexo2")
 
 
+# Coleta 2: o anexo2 com força 42 nunca travava e gastava o teto inteiro de
+# 1,5 s (girava de 475 a 560 graus). Agora gira um ângulo fixo.
+# Ajuste: a carga não ficou presa no vídeo -> C2_GIRO maior (o @A do log diz se
+# chegou; "travado" = bateu antes). Ré de 40 ia 20 cm além da largada.
+C2_FECHA = 4         # cm finais da chegada com o anexo2 já fechando
+C2_GIRO = 480        # graus de motor do anexo2 (sentido anti-horário)
+C2_RE = 22           # cm de ré: a largada + 2 de folga
 
 
 def coleta2():
-    andar(20)
-    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=42, teto_ms=1500)
-    andar(-40, RAPIDO)
-    parar_tudo()
-    esperar(2500)
-    
-
-
-
-
-# O mesmo alvo da saída 1, (56, -24) com rumo 90, sem parar para girar:
-# reta pela linha da saída 1 (longe da caixa da M5) emendada numa curva para o sul.
-CURVA_RAIO = 12      # cm; a reta é 56 - R e a descida depois da curva é 24 - R
+    andar(20 - C2_FECHA, RAPIDO, parar=False)
+    anexo("anexo2", -C2_GIRO, forca=42, esperar=False)
+    andar(C2_FECHA)
+    esperar_anexos()
+    andar(-C2_RE, RAPIDO)
+    soltar_anexo("anexo2")
 
 
 # M3 (m4_e_m8), versão definitiva. Passa por baixo do arco na diagonal (rumo
