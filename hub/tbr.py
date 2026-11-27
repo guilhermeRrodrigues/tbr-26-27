@@ -152,6 +152,7 @@ class _Anexo:
         self.torque_max = motor.control.limits()[2] if motor is not None else 0
         self.forca = 100
         self.segurando = False  # parado em hold pelo parar_tudo (fim de saída)
+        self.solto = False      # soltar_anexo(): fica solto até a próxima saída
 
 
 _sensores = {}              # nome -> ColorSensor (só os conectados)
@@ -1244,11 +1245,15 @@ def parar_tudo(segurar_anexos=False):
     _soltar_rodas()
     for a in _anexos:
         if a.motor is not None:
-            if segurar_anexos:
+            if segurar_anexos and not a.solto:
                 a.motor.hold()
             else:
                 a.motor.stop()
+        # Um anexo solto (soltar_anexo) fica marcado para segurar: o
+        # zerar_anexos da próxima saída o trava onde a equipe deixou.
         a.segurando = segurar_anexos
+        if segurar_anexos:
+            a.solto = False
         a.tarefa = None
 
 
@@ -1795,12 +1800,23 @@ def angulo_anexo(qual):
     return _pegar_anexo(qual).motor.angle()
 
 
+def soltar_anexo(qual):
+    """Solta o anexo agora (motor livre) e o deixa solto depois da saída,
+    para a equipe ajeitá-lo à mão sem esperar(). A próxima saída o segura
+    onde ele estiver (no zerar_anexos da largada)."""
+    a = _pegar_anexo(qual)
+    a.tarefa = None
+    a.motor.stop()
+    a.solto = True
+
+
 def zerar_anexos():
     """A posição atual de todos os anexos vira o ângulo 0 (o menu chama no
     início de cada saída)."""
     for a in _anexos:
         if a.motor is not None:
             a.motor.reset_angle(0)
+            a.solto = False
             if a.segurando and a.tarefa is None:
                 a.motor.hold()          # o reset pode desfazer o hold: segura de novo
 

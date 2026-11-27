@@ -617,6 +617,10 @@ def angulo_anexo(qual):
     return _anexos[_pegar_anexo(qual)]
 
 
+def soltar_anexo(qual):
+    _pegar_anexo(qual)
+
+
 def zerar_anexos():
     for nome in _anexos:
         _anexos[nome] = 0.0

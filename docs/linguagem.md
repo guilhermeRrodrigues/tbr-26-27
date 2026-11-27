@@ -119,6 +119,7 @@ Os anexos são declarados em `ANEXOS` no `config.py` e chamados **pelo nome**: `
 | `anexo_recolher(qual, sentido=HORARIO, forca=30, teto_ms=ANEXO_RECOLHER_TETO_MS, esperar=True)` | Leva o anexo até o batente (`sentido` = lado do batente) e faz dali o ângulo 0. Use depois de forçar o braço: engrenagem que pula dente faz o motor girar sem o braço, e o 0 antigo fica errado. Se o batente aparecer a mais de `ANEXO_RECOLHER_AVISO` (30°) do 0, o log avisa. |
 | `angulo_anexo(qual)` | Ângulo atual (graus de motor, 0 = onde foi zerado). |
 | `esperar_anexos(teto_ms=5000)` | Espera os anexos lançados com `esperar=False`. Devolve `False` se algum travou ou estourou o tempo. |
+| `soltar_anexo(qual)` | Solta o anexo na hora e o deixa solto depois da saída (o menu não o segura), para a equipe ajeitá-lo à mão. A próxima saída o segura onde ele estiver. Troca o `parar_tudo()` + `esperar(2500)` no fim de uma saída. |
 | `zerar_anexos()` | A posição atual de todos vira o 0 (o menu chama no início de cada saída). |
 
 - `sentido` é `HORARIO` ou `ANTI_HORARIO`.

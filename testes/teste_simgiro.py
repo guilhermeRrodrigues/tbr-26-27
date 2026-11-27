@@ -1002,6 +1002,22 @@ def teste_anexo_segura_depois_da_saida_e_solta_depois_de_erro():
     assert all(a.motor.modo == "coast" for a in robo.tbr._anexos if a.motor is not None)
 
 
+def teste_soltar_anexo_fica_solto_ate_a_proxima_saida():
+    def tabela(t):
+        def coleta():
+            t.anexo("anexo1", 90)
+            t.anexo("anexo2", 90)
+            t.soltar_anexo("anexo2")
+        return (("X", coleta),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060)])
+    a1, a2 = robo.tbr._anexos[0], robo.tbr._anexos[1]
+    assert a1.motor.modo == "hold"
+    assert a2.motor.modo == "coast"             # o menu não segurou o solto
+    robo.tbr.zerar_anexos()                     # largada da próxima saída
+    assert a2.motor.modo == "hold" and not a2.solto
+
+
 def teste_letras_so_rodam_com_o_central_segurado():
     B = pybricks_falso.Button
     segurar = 1000
