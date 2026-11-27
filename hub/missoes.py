@@ -29,7 +29,7 @@ C1_RETA = 44.2       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_SOBE = 10         # cm de ré reta depois de pegar as caixas, antes do arco
+C1_SOBE = 20         # cm de ré reta depois de pegar as caixas, antes do arco
 #   (cada cm a mais aqui sobe o arco de volta ~1 cm ao norte da linha)
 C1_FIM_RE = 20       # cm de ré na base, já no rumo -90
 
