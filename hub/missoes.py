@@ -29,7 +29,9 @@ C1_RETA = 44.2       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_FIM_RE = 20       # cm de ré na base, já no rumo 90
+C1_SOBE = 10         # cm de ré reta depois de pegar as caixas, antes do arco
+#   (cada cm a mais aqui sobe o arco de volta ~1 cm ao norte da linha)
+C1_FIM_RE = 20       # cm de ré na base, já no rumo -90
 
 
 def coleta1():
@@ -41,9 +43,11 @@ def coleta1():
     andar(C1_FECHA)
     esperar_anexos()
     modo_giro(RELAMPAGO)
+    # Ré reta antes do arco: sai das caixas antes de começar a curvar.
+    andar(-C1_SOBE, RAPIDO)
     voltar_base(de_re=True, arco=True)
-    # Na base: termina no rumo 90 e entra C1_FIM_RE de ré.
-    virar_para(90)
+    # Na base: termina no rumo -90 e entra C1_FIM_RE de ré.
+    virar_para(-90)
     andar(-C1_FIM_RE, RAPIDO)
     # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
     # parar_tudo + esperar(2500)).
