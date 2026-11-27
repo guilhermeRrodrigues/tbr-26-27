@@ -22,10 +22,11 @@ from tbr import *
 # da linha). A versão antiga (~15,5 s) está no git, antes do commit desta.
 # Na mesa a curva sai quase no desenho (x ~ reta + raio); o gêmeo errava ~3 cm.
 # Mesa, 27/11: com reta 41,2 chegou em x=54 y=-27,2 e faltou pouco para as 3
-# caixas (pedido: mais para leste). Daí a reta 44,2, e depois 45,7 (x=57 ainda curto).
+# caixas (pedido: mais para leste). Reta 44,2 chegou em x=57 (ainda curto);
+# 45,7 em x=59,1 (passou). Daí 45,0.
 # Ajuste (pela linha T da chegada, "andar(4)"):
 #   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
-C1_RETA = 45.7       # cm em RAPIDO até a curva
+C1_RETA = 45.0       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
@@ -33,7 +34,6 @@ C1_SOBE = 32         # cm de ré reta depois de pegar as caixas, antes do arco
 #   O arco de volta pega o bloco da M5 com a frente (anexo2 abaixado). Cada cm
 #   a mais aqui leva a frente ~0,8 cm a LESTE na altura do bloco (e sobe o arco).
 #   Mesa, 27/11: com 27 o bloco ficou a leste da frente.
-C1_FIM_RE = 20       # cm de ré na base, já no rumo -90
 
 
 def coleta1():
@@ -48,9 +48,8 @@ def coleta1():
     # Ré reta antes do arco: sai das caixas antes de começar a curvar.
     andar(-C1_SOBE, RAPIDO)
     voltar_base(de_re=True, arco=True)
-    # Na base: termina no rumo -90 e entra C1_FIM_RE de ré.
+    # Na base: termina no rumo -90.
     virar_para(-90)
-    andar(-C1_FIM_RE, RAPIDO)
     # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
     # parar_tudo + esperar(2500)).
     soltar_anexo("anexo2")
