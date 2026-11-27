@@ -20,14 +20,16 @@ from tbr import *
 # carga (o alvo das corridas boas da versão andar/virar/andar: x=57 y=-23,4
 # rumo 90 no log). A volta é um arco só de ré até a base (sobe ~10 cm ao norte
 # da linha). A versão antiga (~15,5 s) está no git, antes do commit desta.
-# A reta em RAPIDO entra embalada na curva, que sai ~3 cm a leste e ~4 cm curta
-# do desenho (gêmeo): por isso a reta é 41,2 e não 56 - 12, e a descida 16,3.
+# Na mesa a curva sai quase no desenho (x ~ reta + raio); o gêmeo errava ~3 cm.
+# Mesa, 27/11: com reta 41,2 chegou em x=54 y=-27,2 e faltou pouco para as 3
+# caixas (pedido: mais para leste). Daí a reta 44,2.
 # Ajuste (pela linha T da chegada, "andar(4)"):
 #   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
-C1_RETA = 41.2       # cm em RAPIDO até a curva
+C1_RETA = 44.2       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
+C1_FIM_RE = 20       # cm de ré na base, já no rumo 90
 
 
 def coleta1():
@@ -40,6 +42,9 @@ def coleta1():
     esperar_anexos()
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True, arco=True)
+    # Na base: termina no rumo 90 e entra C1_FIM_RE de ré.
+    virar_para(90)
+    andar(-C1_FIM_RE, RAPIDO)
     # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
     # parar_tudo + esperar(2500)).
     soltar_anexo("anexo2")
