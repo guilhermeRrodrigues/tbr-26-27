@@ -145,7 +145,7 @@ def m4_e_m8_precisa():
 # com M4C_MEDE maior que zero o robô para esse tanto de cm depois de entrar no
 # trecho LENTO, antes dos ganchos, e espera um toque no botão central para
 # continuar. Meça com a régua quanto cada gancho está fora do centro da alça.
-M4C_MEDE = 8         # cm; 0 = não para (corrida normal)
+M4C_MEDE = 0         # cm; 0 = não para (corrida normal). Era 8: a parada dava salto de rumo de ~6 graus na reta seguinte
 M4C_RETA1 = 30.6     # cm em NORMAL até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
