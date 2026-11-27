@@ -22,10 +22,10 @@ from tbr import *
 # da linha). A versão antiga (~15,5 s) está no git, antes do commit desta.
 # Na mesa a curva sai quase no desenho (x ~ reta + raio); o gêmeo errava ~3 cm.
 # Mesa, 27/11: com reta 41,2 chegou em x=54 y=-27,2 e faltou pouco para as 3
-# caixas (pedido: mais para leste). Daí a reta 44,2.
+# caixas (pedido: mais para leste). Daí a reta 44,2, e depois 45,7 (x=57 ainda curto).
 # Ajuste (pela linha T da chegada, "andar(4)"):
 #   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
-C1_RETA = 44.2       # cm em RAPIDO até a curva
+C1_RETA = 45.7       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 16.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
