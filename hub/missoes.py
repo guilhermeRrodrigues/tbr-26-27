@@ -30,11 +30,15 @@ C1_RETA = 45.0       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 14.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_SOBE = 25         # cm de ré reta (para o norte) logo depois de pegar as caixas
+C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
 C1_RE = 30           # cm de ré no rumo 0 (para oeste), depois de virar para 0
-#   Volta: ré C1_SOBE, vira para 0, ré C1_RE, giro de 180 pelo norte (a frente,
-#   com o anexo2 abaixado, varre o lado do bloco da M5) e reta para a base.
-#   O arco de ré direto não tinha espaço para pegar o bloco (mesa, 27/11).
+C1_R_M5 = 8          # cm de raio do arco de ré que pega o bloco da M5
+#   Volta: ré C1_SOBE, vira para 0, ré C1_RE emendada num arco de ré de 180
+#   pelo norte (a frente, com o anexo2 abaixado, varre o bloco da M5): 120
+#   graus na velocidade normal e os 60 finais em LENTO, para não jogar o bloco.
+#   O arco termina ~2R ao sul, de frente para a base, e a reta fecha na base.
+#   No gêmeo, a ré embalada leva o robô ~13 cm mais a oeste antes de girar.
+#   O arco de ré direto até a base não tinha espaço para o bloco (27/11).
 
 
 def coleta1():
@@ -49,10 +53,12 @@ def coleta1():
     # Sai das caixas de ré antes de girar (girar encostado nelas as arrastava).
     andar(-C1_SOBE, RAPIDO)
     virar_para(0)
-    andar(-C1_RE, RAPIDO)
-    # De 0 para 180 anti-horário (passa pelo -90, norte). Pelo sul: girar(180).
-    girar(-180)
-    # De frente para a base: volta reta e rápida.
+    andar(-C1_RE, RAPIDO, parar=False)
+    # De 0 para 180 anti-horário (a frente passa pelo norte), sem parar,
+    # desacelerando: o fim do giro em LENTO.
+    curva(-C1_R_M5, -120, parar=False)
+    curva(-C1_R_M5, -60, LENTO)
+    # De frente para a base: volta reta e rápida (corrige o ponto).
     voltar_base()
     # Na base: termina no rumo -90.
     virar_para(-90)
