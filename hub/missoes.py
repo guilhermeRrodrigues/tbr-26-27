@@ -154,6 +154,14 @@ def m4_e_m8():
 M5_RETA = 101        # cm em RAPIDO até a M5
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
+# Volta pelo laço M6/M7 (28/11), contas com robô de 14 cm (eixo 6 da frente,
+# 14 da traseira) e vão de 24 cm entre a base da M6 e a mesa da M2.
+M5_ENTRA = 22        # cm no rumo 10 até o vão (T: x~152,7 y~-15,5)
+M5_PISTA = 32        # cm no rumo -40, rente à M6 (T: x~177,3 y~5,1)
+M5_DESCE = 26        # cm de ré no rumo -64, rente à M7 (T: x~166 y~-18)
+M5_CORREDOR = 46     # cm de ré no rumo 0, entre M6 e mesa (T: x~120 y~-18)
+# Ajuste: raspou na M6 -> rumo 10 da entrada maior; na mesa da M2 -> menor.
+# Barra da M6 perto demais na pista -> M5_ENTRA menor.
 
 
 def m5():
@@ -164,7 +172,7 @@ def m5():
     andar(-10, vel=MAXIMO)
     andar_no_rumo(35, 6)
     virar_para(70)
-    andar(5)
+    andar(6)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
@@ -173,16 +181,13 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-7)
-    virar_para(0, centro=True)
-    andar(15)
-    # Giro e reta no mesmo rumo: um ajuste de 2-3 graus antes da reta trava
-    # no RELAMPAGO e a reta não anda (log 28/11 18h02).
-    virar_para(-48, centro=True)
-    andar_no_rumo(45, -48)
-    virar_para(-90)
-    andar(-10)
-    virar_para(-120)
-    
+    # Laço: entra no vão M6/mesa da M2, sobe rente à M6, desce de ré rente à
+    # M7 e volta de ré pelo corredor (a reta direta cortaria a base da M6).
+    andar_no_rumo(M5_ENTRA, 10)
+    andar_no_rumo(M5_PISTA, -40)
+    andar_no_rumo(-M5_DESCE, -64)
+    andar_no_rumo(-M5_CORREDOR, 0)
+    voltar_base(de_re=True)
 
 
     
