@@ -28,7 +28,7 @@ SAIDAS = (
     ("Coleta 1", coleta1),
     ("Coleta 2", coleta2),
     ("M3", m4_e_m8),
-    ("M4 e M8", m5),
+    ("M5 e M2", m5),
     ("M5", m8_maker),
     ("M8", m213),
     ("M9", m9),

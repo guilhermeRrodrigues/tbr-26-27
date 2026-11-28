@@ -142,20 +142,28 @@ def m4_e_m8():
     voltar_base(de_re=True, arco=True)
 
 
+# Saída 4: M5 (reta de 102 e giro até travar) e M2 (anexo2 no rumo 70).
+# Log 26/11 (versão anterior, no git): 21,3 s. Tirado o virar_para(0) (o
+# andar_no_rumo(35, 6) já gira de -50 direto para 6), a reta de 102 em RAPIDO
+# e a volta de ré com o anexo2 ainda girando (de frente o giro era de ~119
+# graus; de ré, ~63). O arco de ré até a base subiria ~R=75 cm ao norte: não.
+# Alvos (linhas T): batente x~101,8 y~0,4; depois do andar(5), x~132,7
+# y~-16,6. Ajuste: x do batente fora -> M5_RETA.
+M5_RETA = 102        # cm em RAPIDO até a M5
+
+
 def m5():
     andar(5)
     andar(-5)
-    andar_no_rumo(102, 0)
+    andar_no_rumo(M5_RETA, 0, RAPIDO)
     virar_ate_travar(-50, ms=300, centro=True)
-    #andar(-7, vel=MAXIMO)
-    #andar(7, vel=MAXIMO)
     andar(-10, vel=MAXIMO)
-    virar_para(0)
     andar_no_rumo(35, 6)
     virar_para(70)
     andar(5)
-    anexo("anexo2", vel=RAPIDO, segundos=1)
-    voltar_base()
+    anexo("anexo2", vel=RAPIDO, segundos=1, esperar=False)
+    modo_giro(RELAMPAGO)
+    voltar_base(de_re=True)
 
     
 def m9():
