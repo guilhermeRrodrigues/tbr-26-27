@@ -95,7 +95,6 @@ def _nova_partida():
 ITENS.append(("N", "Nova partida", _nova_partida, False, None))
 for _letra_r, _nome_r, _funcao_r in rotinas_cal.ROTINAS:
     ITENS.append((_letra_r, _nome_r, _funcao_r, False, None))
-ITENS.append(("M", "Musica", musica.tocar_tema, False, None))
 
 
 def _soltar():
@@ -162,6 +161,7 @@ def _executar(item):
         if e_saida:
             if tbr.tempo_partida() == 0:
                 tbr.iniciar_partida()
+                musica.comecar()
             tbr.largar(nominal)
             tbr.zerar_anexos()
         funcao()
@@ -235,6 +235,7 @@ def menu():
             # Saída completa avança para a próxima saída (nunca para as rotinas).
             if completa and ITENS[i][3] and i + 1 < len(saidas.SAIDAS):
                 i += 1
+        musica.tick()
         wait(20)
 
 

@@ -362,9 +362,14 @@ def _manter():
     _vigiar_anexos()
 
 
+_gancho = None                          # musica.tick, ligado por musica.comecar()
+
+
 def _checar():
     # Chamado em TODO laço: abortar, manter a pose e vigiar os anexos.
     _manter()
+    if _gancho is not None:
+        _gancho()
     if Button.CENTER in hub.buttons.pressed():
         parar_tudo()
         raise SaidaAbortada()
