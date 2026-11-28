@@ -146,11 +146,12 @@ def m4_e_m8():
 # Log 26/11 (versão anterior, no git): 21,3 s. Tirado o virar_para(0) (o
 # andar_no_rumo(35, 6) já gira de -50 direto para 6), a reta de 102 em RAPIDO
 # e a volta de ré (de frente o giro era de ~119 graus; de ré, ~63), com o
-# anexo2 girando só na ré, nunca no giro. O arco de ré até a base subiria
-# ~R=75 cm ao norte: não.
-# Alvos (linhas T): batente x~99,3 y~0,4 (pedido: 2,5 cm antes do de 26/11);
-# depois do andar(5), x~130,2 y~-16,6. Ajuste: x do batente fora -> M5_RETA.
-M5_RETA = 99.5       # cm em RAPIDO até a M5 (era 102)
+# anexo2 girando parado antes dela. O arco de ré até a base subiria ~R=75 cm
+# ao norte: não.
+# Mesa, 28/11: 102 -> 99,5 (pedido), depois +1,5 -> 101.
+# Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
+# y~-16,6. Ajuste: x do batente fora -> M5_RETA.
+M5_RETA = 101        # cm em RAPIDO até a M5
 
 
 def m5():
@@ -162,16 +163,10 @@ def m5():
     andar_no_rumo(35, 6)
     virar_para(70)
     andar(5)
-    # Vira de ré para a base parado e só então gira o anexo2, durante a ré
-    # (não pode girar o anexo enquanto o robô vira). O rumo é o mesmo que o
-    # voltar_base(de_re=True) calcula, então ele só anda. A base fica a oeste,
-    # um pouco ao norte: rumo de ré = atan(-y/x), pela série (erro < 0,01 grau
-    # aqui; sem umath, que no PC é stub).
+    # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
+    # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
+    anexo("anexo2", vel=RAPIDO, segundos=1)
     modo_giro(RELAMPAGO)
-    x, y, r = posicao()
-    t = -y / x
-    virar_para(57.2958 * t * (1 - t * t / 3 + t * t * t * t / 5))
-    anexo("anexo2", vel=RAPIDO, segundos=1, esperar=False)
     voltar_base(de_re=True)
 
     
