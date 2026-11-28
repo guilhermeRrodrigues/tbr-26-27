@@ -153,7 +153,7 @@ def m4_e_m8():
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 101        # cm em RAPIDO até a M5
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
-M5_ANEXO = 2.0       # s de teto do anexo2 girando até travar na M2
+M5_ANEXO = 180       # graus de motor do anexo2 na M2 (horário), no máximo
 
 
 def m5():
@@ -168,10 +168,10 @@ def m5():
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
-    # -1 -> 40, freado pela carga). Agora gira até travar, com força total; o
-    # teto é M5_ANEXO. Sentido anti-horário (o horário era o errado, 28/11).
+    # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
+    # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
     a0 = angulo_anexo("anexo2")
-    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=100, teto_ms=int(M5_ANEXO * 1000))
+    anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     print("m5 anexo2: %d -> %d" % (a0, angulo_anexo("anexo2")))
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True)
