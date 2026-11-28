@@ -170,100 +170,23 @@ def m5():
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
     # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
     # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
-    a0 = angulo_anexo("anexo2")
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
-    print("m5 anexo2: %d -> %d" % (a0, angulo_anexo("anexo2")))
     modo_giro(RELAMPAGO)
-    voltar_base(de_re=True)
+    andar(-7)
+    virar_para(0, centro=True)
+    andar(15)
+    virar_para(-45, centro=True)
+    andar_no_rumo(45, -45)
+    virar_para(90)
+    andar(10)
+    virar_para(110)
+
 
     
 def m9():
     andar(segundos=5  , vel=MAXIMO)
     esperar(1000)
     andar(segundos=-0.9, vel=MAXIMO)
-
-# A ida da m213 num movimento só: arco de 90 para o sul, uma reta curta e arco
-# de 90 de volta ao rumo 0, emendados sem parar (~1,8 s no gêmeo, contra 4,5 a
-# 6,5 s de andar/girar/andar/girar/andar). O alvo é o mesmo ponto da versão em
-# passos (x=9,3 y=-21 no log), já no rumo 0. Ajuste na mesa:
-#   parou curto/passado para o SUL  (y) -> mexa só no M213_RETA;
-#   parou curto/passado para o LESTE (x) -> mexa no M213_RAIO (cada 1 cm de
-#   raio dá ~2 cm em x E em y: compense o y tirando 2 cm da reta).
-# Os dois arcos não podem ser colados (reta 0): o robô não inverte o giro na
-# hora, e é na reta que ele faz isso. A reta vai na velocidade do arco
-# (M213_VEL) para entrar no segundo arco sem frear.
-# Mesa, 26/11 (duas corridas iguais): com a reta de 5,5 parou em x=9,4
-# y=-18,5, no rumo certo e 2,4 cm curto para o sul. Daí a reta de 7,9.
-M213_RAIO = 6.4      # cm
-M213_RETA = 7.9      # cm
-M213_VEL = 220       # mm/s da reta entre os arcos
-# Quanto o braço DESCE para bater na gangorra, em graus de motor a partir de
-# onde ele está em cima (encostado no batente pelo giro LENTO da ida).
-# Mesa, 26/11: ele trava entre 193 e 208 graus abaixo disso (chão/gangorra no
-# fim do curso), e pedir mais que isso custava de 1,8 a 3,5 s parado forçando.
-# Não bateu na gangorra? Aumente (até uns 185). Ainda força embaixo? Diminua.
-M213_DESCE = 165
-# A subida, ainda parado, para a esta folga do batente de cima (não força nele).
-M213_FOLGA = 15
-# Subir o braço no lugar enganchava na ponta da gangorra e virava ela de volta
-# (já era assim na versão original). Com o braço ainda abaixado, o robô anda
-# isto para a FRENTE: o braço sai pela ponta (a do boneco) e só então sobe.
-# De ré não serve: o braço correria por cima da gangorra até a outra ponta.
-# Ainda enganchou? Aumente. Arrastou a gangorra junto? Diminua o M213_DESCE.
-M213_SAI = 4         # cm
-
-
-def m213():
-    # Ao iniciar, o braço sobe inteiro (1 s RAPIDO + 2 s LENTO) com o robô
-    # parado, e o robô fica esperando: só anda com um toque no botão central.
-    anexo("anexo1", vel=RAPIDO, segundos=1)
-    anexo("anexo1", vel=LENTO, segundos=2)
-    esperar()
-    curva(M213_RAIO, 90, parar=False)
-    andar(M213_RETA, M213_VEL, parar=False)
-    curva(M213_RAIO, -90)
-    # Desce para bater na gangorra, sai de cima dela andando para a frente com
-    # o braço abaixado e só então sobe (parado, até perto do batente de cima).
-    # Os ângulos são medidos a partir de onde o braço está agora (em cima).
-    cima = angulo_anexo("anexo1")
-    anexo_ir_para("anexo1", cima - M213_DESCE, RAPIDO)
-    print("m213 braco: em cima %d, embaixo %d" % (cima, angulo_anexo("anexo1")))
-    andar(M213_SAI)
-    anexo_ir_para("anexo1", cima - M213_FOLGA, RAPIDO)
-    # O resto do recolher (até o batente de cima) vai durante a volta.
-    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
-    # A volta num movimento só: um arco de ré que sai do rumo em que o robô
-    # está e passa pela origem, sem girar parado antes. O RELAMPAGO solta o
-    # limite de giro do arco (o menu volta ao PRECISO no fim da saída).
-    modo_giro(RELAMPAGO)
-    voltar_base(de_re=True, arco=True)
-
-
-def m213_passos():
-    # A versão anterior (anda, gira, anda, gira, anda), guardada de reserva.
-    # O anexo já sobe (1 s) enquanto o robô anda e gira; o esperar_anexos()
-    # garante o 1 s inteiro antes de lançar o trecho LENTO.
-    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
-    andar(5.5)
-    virar_para(90)
-    esperar_anexos()
-    anexo("anexo1", vel=LENTO, segundos=2, esperar=False)
-    andar(21)
-    virar_para(0)
-    andar(2.5)
-    # Garante que o giro LENTO de 2 s (lançado lá em cima) acabou: um anexo()
-    # novo corta o que estiver em curso. Hoje sobra tempo; isto só protege se
-    # o trecho andar/virar/andar ficar mais rápido.
-    esperar_anexos()
-    # Os 2 s viram teto: acaba quando o braço bate no fim de curso (o @A do
-    # log mostra quanto levou). Cortou cedo demais? Tire o ate_travar.
-    anexo("anexo1", vel=RAPIDO, segundos=-2, ate_travar=True)
-    # Recolhe durante a volta.
-    anexo("anexo1", vel=RAPIDO, segundos=1, esperar=False)
-    # A volta, com a missão feita: giro RELAMPAGO (o menu volta ao PRECISO no
-    # fim da saída).
-    modo_giro(RELAMPAGO)
-    voltar_base(de_re=True)
 
     
 
