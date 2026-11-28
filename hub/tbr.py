@@ -34,7 +34,7 @@
 # Nomes que começam com _ são internos e não são exportados pelo import *.
 
 from pybricks.hubs import PrimeHub
-from pybricks.pupdevices import Motor, ColorSensor
+from pybricks.pupdevices import Motor
 from pybricks.parameters import Button, Color, Stop
 from pybricks.robotics import DriveBase
 from pybricks.tools import wait, StopWatch
@@ -53,15 +53,6 @@ MAXIMO = "maximo"
 # Perfis do giro: virar_para(90, RELAMPAGO) ou modo_giro(RELAMPAGO).
 PRECISO = "preciso"
 RELAMPAGO = "relampago"
-
-PRETO = "preto"
-BRANCO = "branco"
-VERDE = "verde"
-BORDA = "borda"         # saiu do branco (moldura da base): ate_linha(BORDA)
-
-DIR = "dir"
-ESQ = "esq"
-QUALQUER = "qualquer"
 
 HORARIO = 1
 ANTI_HORARIO = -1
@@ -155,21 +146,10 @@ class _Anexo:
         self.solto = False      # soltar_anexo(): fica solto até a próxima saída
 
 
-_sensores = {}              # nome -> ColorSensor (só os conectados)
-_cal_cor = {}               # nome -> (preto, branco) bruto
 _anexos = []                # _Anexo, na ordem de config.ANEXOS
 
 
 def _montar():
-    for i in range(len(config.SENSORES)):
-        nome, porta = config.SENSORES[i]
-        s = _abrir(ColorSensor, porta, None, False, "sensor %s" % nome)
-        if s is not None:
-            _sensores[nome] = s
-        if i < len(cal["cor"]):
-            _cal_cor[nome] = cal["cor"][i]
-        else:
-            _cal_cor[nome] = (config.PRETO_PADRAO, config.BRANCO_PADRAO)
     for item in config.ANEXOS:
         nome, porta, sentido, tipo, graus_cm, curso = item
         m = _abrir(Motor, porta, sentido, False, "anexo %s" % nome)
@@ -1295,155 +1275,12 @@ def usar_giroscopio(ligado=True):
     _atualizar_pose()
 
 
-# ===================================================================================
-# LINHAS
-# ===================================================================================
-def _sensor(qual):
-    if qual in _sensores:
-        return _sensores[qual]
-    nomes = [s[0] for s in config.SENSORES]
-    if qual in nomes:
-        raise ValueError("sensor '%s' nao esta conectado (confira a porta em config.SENSORES)" % qual)
-    raise ValueError("sensor deve ser um de %s, veio %r" % (nomes, qual))
-
-
-def reflexao(sensor):
-    """Refletância NORMALIZADA pela calibração: 0 = preto, 100 = branco."""
-    bruto = _sensor(sensor).reflection()
-    preto, branco = _cal_cor[sensor]
-    return _clamp((bruto - preto) * 100.0 / (branco - preto), 0.0, 100.0)
-
-
-def reflexao_crua(sensor):
-    """Refletância bruta do sensor (0-100), sem calibração."""
-    return _sensor(sensor).reflection()
-
-
-def cor(sensor):
-    """Cor detectada (Color.BLACK, Color.WHITE, Color.GREEN, ... ou Color.NONE)."""
-    return _sensor(sensor).color()
-
-
-def _vendo(qual, cor_alvo):
-    if cor_alvo == VERDE:
-        return _sensor(qual).color() == Color.GREEN
-    r = reflexao(qual)
-    if cor_alvo == BORDA:
-        return r <= config.LIMIAR_BORDA
-    if cor_alvo == PRETO:
-        return r <= config.LIMIAR_PRETO
-    if cor_alvo == BRANCO:
-        return r >= config.LIMIAR_BRANCO
-    raise ValueError("cor deve ser PRETO, BRANCO, VERDE ou BORDA, veio %r" % (cor_alvo,))
-
-
-@_cronometrado("ate_linha")
-def ate_linha(cor_alvo=PRETO, sensor=QUALQUER, vel=LENTO, max_cm=50):
-    """Anda reto no rumo desejado (vel negativa = de ré) até um sensor ver
-    `cor_alvo`, e para no ponto em que viu. sensor: DIR, ESQ ou QUALQUER.
-    Devolve True se achou, False se andou `max_cm` sem achar."""
-    _numero("ate_linha", "vel", vel)
-    if abs(vel) < config.VEL_MIN:
-        raise ValueError("ate_linha: vel=%r mm/s e baixa demais%s" % (vel, _DICA))
-    if sensor == QUALQUER:
-        olhar = list(_sensores)
-        if not olhar:
-            raise ValueError("ate_linha: nenhum sensor de cor conectado")
-    else:
-        _sensor(sensor)
-        olhar = [sensor]
-    if not _emendado() and not _firmar():
-        return _nao_andou("ate_linha")
-    _aplicar_perfil(_modo)
-    _ajustar(vel, config.ACEL_RETA, None, None)
-    d0 = db.distance()
-    cron = StopWatch()
-    teto = _teto(max_cm * 10.0 / abs(vel) * 1000)
-    achou = False
-    # drive com guinada 0, partindo do rumo segurado: o firmware mantém o rumo.
-    db.drive(vel, 0)
-    while True:
-        _checar()
-        for s in olhar:
-            if _vendo(s, cor_alvo):
-                achou = True
-        if achou or abs(db.distance() - d0) >= max_cm * 10 or cron.time() > teto:
-            break
-        wait(config.PERIODO_MS)
-    _parar_na_referencia()
-    _atualizar_pose()
-    if not achou:
-        _aviso("ate_linha nao achou %s em %d cm" % (cor_alvo, max_cm))
-    _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,linha"
-          % (_modo, max_cm, _rumo_txt(_alvo), vel, cron.time(), (db.distance() - d0) / 10.0,
-             _alvo - db.angle(), 1 if achou else 0))
-    return achou
-
-
 def _parar_na_referencia():
-    # Fim de um laço de db.drive: segura onde a referência estava (volta ao
-    # ponto em que o sensor viu). O rumo segurado pode ter fração: firma depois.
+    # Fim de um laço de db.drive: segura onde a referência estava. O rumo
+    # segurado pode ter fração: firma depois.
     global _segura
     db.hold()
     _segura = False
-
-
-def _seguir(sensor, borda, vel, kp, kd, max_cm, parar_quando):
-    global _alvo
-    if kp is None:
-        kp = config.SEGUIR_KP
-    if kd is None:
-        kd = config.SEGUIR_KD
-    _sensor(sensor)
-    sinal = 1.0 if borda == ESQ else -1.0
-    if not _firmar():
-        return _nao_andou("seguir_linha")
-    _aplicar_perfil(_modo)
-    _ajustar(vel, config.ACEL_RETA, None, None)
-    d0 = db.distance()
-    erro_ant = reflexao(sensor) - 50.0
-    cron = StopWatch()
-    teto = _teto(max_cm * 10.0 / abs(vel) * 1000)
-    chegou = False
-    rumos = []                  # últimas leituras de rumo (média no fim)
-    while True:
-        _checar()
-        rumos.append(db.angle())
-        if len(rumos) > 20:
-            rumos.pop(0)
-        if parar_quando is not None and parar_quando():
-            chegou = True
-            break
-        if abs(db.distance() - d0) >= max_cm * 10:
-            chegou = parar_quando is None
-            break
-        if cron.time() > teto:
-            _aviso("seguir_linha estourou o tempo")
-            break
-        erro = reflexao(sensor) - 50.0
-        guinada = sinal * (kp * erro + kd * (erro - erro_ant))
-        erro_ant = erro
-        db.drive(vel, guinada)
-        wait(config.PERIODO_MS)
-    _parar_na_referencia()
-    _atualizar_pose()
-    # O rumo desejado passa a ser o da linha: a MÉDIA dos últimos ~200 ms.
-    _alvo = _inteiro(sum(rumos) / len(rumos))
-    _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,linha"
-          % (_modo, max_cm, _rumo_txt(_alvo), vel, cron.time(), (db.distance() - d0) / 10.0,
-             _alvo - db.angle(), 1 if chegou else 0))
-    return chegou
-
-
-@_cronometrado("seguir_linha")
-def seguir_linha(cm, sensor=DIR, borda=ESQ, vel=config.SEGUIR_VEL, kp=None, kd=None):
-    """Segue a BORDA de uma linha por `cm` centímetros.
-
-    sensor: qual sensor segue (DIR ou ESQ). borda: ESQ = borda esquerda da
-    linha preta (preto à direita do sensor), DIR = borda direita.
-    """
-    _conferir_reta("seguir_linha", cm, vel)
-    return _seguir(sensor, borda, vel, kp, kd, cm, None)
 
 
 # ===================================================================================

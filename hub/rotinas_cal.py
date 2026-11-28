@@ -1,9 +1,8 @@
 # Robô TBR 2026 — rotinas de calibração do menu (v3)
 # ==================================================
 # Cada rotina aparece no menu com uma letra:
-#   P  Portas   gira cada motor, confere o sinal do giro pelo giroscópio e mostra
-#               os sensores (reta de ré, você confere a olho)
-#   C  Cor      mede preto/branco de cada sensor passando sobre uma linha
+#   P  Portas   gira cada motor e confere o sinal do giro pelo giroscópio
+#               (reta de ré, você confere a olho)
 #   G  Giro     escala do giroscópio (heading_correction): 10 voltas À MÃO
 #               para cada lado contra o gabarito
 #   R  Reta     anda 50 cm; você mede e corrige o diâmetro da roda
@@ -22,7 +21,7 @@
 # Os valores são gravados no hub (calibracao.py, storage v3). R e B ENCERRAM o
 # programa depois de gravar: a geometria só vale no próximo início. Durante a
 # rotina: setas ◀ ▶ respondem, o central confirma. Ordem para um robô novo:
-# P, C, G, R, B, K e S.
+# P, G, R, B, K e S.
 #
 # Roda NO HUB. Dialeto do hub: formatação com %, sem f-strings, sem anotações.
 
@@ -32,8 +31,6 @@ from pybricks.tools import wait, StopWatch
 import calibracao
 import config
 import tbr
-# A rotina C mora em rotina_cor.py: a build de competição leva só ela.
-from rotina_cor import _soltar_botoes, _esperar_central, _ok, cor
 
 try:
     from urandom import randint
@@ -53,6 +50,29 @@ TESTE_ASSENTA_MS = 300              # depois do giro: assenta, e o rastro (@C) c
 RETA_CM = 50
 BITOLA_GRAUS = 1080                 # 3 voltas
 
+
+def _soltar_botoes():
+    while tbr.hub.buttons.pressed():
+        wait(10)
+
+
+def _esperar_central():
+    _soltar_botoes()
+    while Button.CENTER not in tbr.hub.buttons.pressed():
+        wait(10)
+    _soltar_botoes()
+
+
+def _ok(gravou):
+    if gravou:
+        tbr.hub.light.on(Color.GREEN)
+        tbr.hub.speaker.beep(900, 200)
+        print("Gravado. Reinicie o programa para usar os novos valores.")
+    else:
+        tbr.hub.light.on(Color.RED)
+        tbr.hub.speaker.beep(200, 400)
+        print("NAO gravado (valor fora da faixa ou falha no storage).")
+    wait(1000)
 
 def _gravar_geom(roda, bitola):
     # A geometria entra no DriveBase só quando ele nasce: gravou, encerra o
@@ -88,7 +108,7 @@ def _rumo_rodas():
 
 
 def portas():
-    """Gira cada motor, um por vez, confere o giro e mostra os sensores."""
+    """Gira cada motor, um por vez, e confere o giro."""
     print("=== Portas ===")
     print("Cada roda deve girar PARA A FRENTE; o robo deve andar 10 cm RETO e")
     print("PARA A FRENTE (se for de re, so o seu olho ve: confira).")
@@ -148,28 +168,6 @@ def portas():
         tbr.hub.speaker.beep(200, 600)
     wait(1500)
 
-    nomes = [n for n, _ in config.SENSORES if n in tbr._sensores]
-    if not nomes:
-        print("Nenhum sensor de cor conectado.")
-        return
-    print("Sensores %s: ◀ ▶ trocam, central sai" % nomes)
-    _soltar_botoes()
-    k = 0
-    cores = (Color.ORANGE, Color.BLUE, Color.CYAN, Color.VIOLET)
-    while True:
-        b = tbr.hub.buttons.pressed()
-        if Button.LEFT in b:
-            k = (k - 1) % len(nomes)
-            _soltar_botoes()
-        elif Button.RIGHT in b:
-            k = (k + 1) % len(nomes)
-            _soltar_botoes()
-        elif Button.CENTER in b:
-            break
-        tbr.hub.light.on(cores[k % len(cores)])
-        tbr.hub.display.number(min(tbr.reflexao_crua(nomes[k]), 99))
-        wait(100)
-    _soltar_botoes()
 
 
 def giro():
@@ -925,7 +923,6 @@ def show():
 # Entradas do menu: (letra, nome, função)
 ROTINAS = (
     ("P", "Portas", portas),
-    ("C", "Cor", cor),
     ("G", "Giro", giro),
     ("R", "Reta", reta),
     ("B", "Bitola", bitola),

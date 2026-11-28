@@ -10,7 +10,7 @@ Como no hub, os rumos são GRAUS INTEIROS (89.7 vira 90) e o robô "emendado"
 (parar=False) muda de rumo em arco andando, sem girar no lugar.
 
 Os tempos são ESTIMATIVAS grosseiras (velocidade + rampa de aceleração). O que
-depende da mesa (achar uma linha) usa o máximo pedido.
+depende da mesa usa o máximo pedido.
 """
 
 import math
@@ -25,13 +25,6 @@ RAPIDO = _C["VEL_RAPIDO"]
 MAXIMO = "maximo"
 PRECISO = "preciso"
 RELAMPAGO = "relampago"
-PRETO = "preto"
-BRANCO = "branco"
-VERDE = "verde"
-BORDA = "borda"
-DIR = "dir"
-ESQ = "esq"
-QUALQUER = "qualquer"
 HORARIO = 1
 ANTI_HORARIO = -1
 
@@ -39,7 +32,6 @@ ANTI_HORARIO = -1
 _ASSENTA_S = 0.12
 _DICA = " (vírgula em vez de ponto, ou argumentos trocados?)"
 _PERFIS = {PRECISO: tuple(_C["PERFIL_PRECISO"]), RELAMPAGO: tuple(_C["PERFIL_RELAMPAGO"])}
-_SENSORES = [s[0] for s in _C["SENSORES"]]
 _ANEXOS = {a[0]: a for a in _C["ANEXOS"]}
 
 
@@ -442,57 +434,6 @@ def modo_giro(perfil=PRECISO):
 def usar_giroscopio(ligado=True):
     # O simulador não modela o giroscópio: só registra o passo.
     _passo("usar_giroscopio(%s)" % ligado, 0.0)
-
-
-# --- Linhas ----------------------------------------------------------------------
-def _sensor(qual):
-    if qual not in _SENSORES:
-        raise ValueError("sensor deve ser um de %s, veio %r" % (_SENSORES, qual))
-
-
-def reflexao(sensor):
-    _sensor(sensor)
-    return 50.0
-
-
-def reflexao_crua(sensor):
-    _sensor(sensor)
-    return 50
-
-
-def cor(sensor):
-    _sensor(sensor)
-    return Color.NONE
-
-
-def ate_linha(cor_alvo=PRETO, sensor=QUALQUER, vel=LENTO, max_cm=50):
-    # Sem mapa da mesa: supõe que a linha aparece na metade do máximo.
-    global _emendado
-    _numero("ate_linha", "vel", vel)
-    if abs(vel) < _C["VEL_MIN"]:
-        raise ValueError("ate_linha: vel=%r mm/s é baixa demais%s" % (vel, _DICA))
-    if cor_alvo not in (PRETO, BRANCO, VERDE, BORDA):
-        raise ValueError("cor deve ser PRETO, BRANCO, VERDE ou BORDA, veio %r" % (cor_alvo,))
-    if sensor == QUALQUER:
-        if not _SENSORES:
-            raise ValueError("ate_linha: nenhum sensor de cor em config.SENSORES")
-    else:
-        _sensor(sensor)
-    cm = max_cm / 2.0 * (1 if vel > 0 else -1)
-    _arco(cm, 0)
-    _emendado = False
-    _passo("ate_linha(max %g) ~%g cm" % (max_cm, abs(cm)), _t_reta(cm, vel))
-    return True
-
-
-def seguir_linha(cm, sensor=DIR, borda=ESQ, vel=_C["SEGUIR_VEL"], kp=None, kd=None):
-    global _emendado
-    _conferir_reta("seguir_linha", cm, vel)
-    _sensor(sensor)
-    _arco(cm, 0)
-    _emendado = False
-    _passo("seguir_linha(%g)" % cm, _t_reta(cm, vel))
-    return True
 
 
 # --- Posição e rumo ---------------------------------------------------------------

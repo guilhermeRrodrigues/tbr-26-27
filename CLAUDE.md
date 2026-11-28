@@ -14,7 +14,7 @@ Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase 
    - O `tbr verificar` checa isso, porque o mpy-cross aceita f-string.
 4. **Mudou a API de `hub/tbr.py`? Atualize `ferramentas/tbr_falso.py`**, com os mesmos nomes e parâmetros. O `testes/teste_api.py` falha se divergirem.
 5. **Use `db.reset(distance=, angle=)`, nunca `hub.imu.reset_heading()`.** Com `use_gyro`, este levanta `OSError` desde o Pybricks 3.6.
-6. Portas, sentidos, geometria, velocidades e tetos vivem só em `hub/config.py`. Os sensores e os anexos são declarados lá (`SENSORES`, `ANEXOS`) e chamados pelo nome.
+6. Portas, sentidos, geometria, velocidades e tetos vivem só em `hub/config.py`. Os anexos são declarados lá (`ANEXOS`) e chamados pelo nome.
 7. **O firmware trunca para inteiro** os argumentos de `turn`, `straight`, `curve`, `reset`, `settings`, `pid` e das tolerâncias. A linguagem arredonda antes. O gêmeo (`pybricks_falso.py`) trunca igual ao firmware.
 8. Testes são `teste_*.py`, rodados com `.venv/bin/pytest`.
 9. **Commits constantes.** Commite cada mudança coesa assim que ela passar nos testes (uma feature, um ajuste de saída, uma rodada de calibração), sem acumular dias de trabalho num commit só. Commite também antes de começar uma otimização ou refatoração grande, para poder voltar. Mensagens curtas em português, com o `Co-Authored-By` exigido.
@@ -23,14 +23,13 @@ Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase 
 
 | Caminho | Papel |
 |---|---|
-| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, linhas, posição, anexos por nome, telemetria `@`) |
-| `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P C G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas |
-| `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage v3 (MAGIC 0xCB, blocos com crc8: geom, cor, preciso, relampago). A v3 invalida a calibração do CoopBot: no robô novo, refaça P, C, G, R, B e K |
-| `hub/rotina_cor.py` | A rotina C (cor), separada para ir também na build de competição |
+| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, posição, anexos por nome, telemetria `@`) |
+| `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas |
+| `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage v3 (MAGIC 0xCB, blocos com crc8: geom, cor reservado, preciso, relampago). A v3 invalida a calibração do CoopBot: no robô novo, refaça P, G, R, B e K |
 | `hub/missoes.py` / `hub/saidas.py` | Código do usuário (hoje, esqueleto vazio) |
 | `hub/maker.py` | Programa do 2º hub (Dispositivo Maker): espera `avisar_maker()` por BLE e solta o Bloco (motor da trava na porta B). `tbr rodar --maker` (os dois hubs) ou `--so-maker` |
 | `ferramentas/cli.py` | `tbr verificar / gravar / rodar / simular / analisar`; `rodar` grava o console em `logs/` |
-| `ferramentas/envio.py` | Envio BLE no próprio processo (uma varredura, sem recompilar, ⏱ por etapa) e build `--competicao` (troca `rotinas_cal` por um stub só com a rotina C). Sem `--nome`, com mais de um hub à vista, `cli._varrer` pergunta qual é o robô |
+| `ferramentas/envio.py` | Envio BLE no próprio processo (uma varredura, sem recompilar, ⏱ por etapa) e build `--competicao` (troca `rotinas_cal` por um stub sem rotinas). Sem `--nome`, com mais de um hub à vista, `cli._varrer` pergunta qual é o robô |
 | `ferramentas/analisar.py` | Tabelas dos logs (`@G @R @A @S @K @T @W`, o rastro `@C` da rotina T e o formato antigo) |
 | `ferramentas/tbr_falso.py` / `simular.py` | Dublê e simulador |
 | `ferramentas/simgiro/` | Gêmeo digital: `tbr.py` real + física + Monte Carlo (`python -m ferramentas.simgiro`) |
@@ -43,10 +42,10 @@ O robô novo está em montagem, e o `hub/config.py` já descreve ele:
 
 - 2 motores grandes, rodas de 60 mm e bitola estimada de ~112 mm;
 - rodas em B (direita) e F (esquerda, invertida);
-- sem sensor de cor por enquanto (C e D livres);
+- sem sensor de cor (removido da linguagem em 28/11 para liberar espaço; C e D livres);
 - anexos `anexo1` em A e `anexo2` em E.
 
-Trocou o hardware? Mude só o `config.py` e rode as rotinas P, C, G, R, B (e K).
+Trocou o hardware? Mude só o `config.py` e rode as rotinas P, G, R, B (e K).
 
 - O `heading_correction` persiste no hub via `imu.settings` e não fica no storage.
 - A calibração 3D do IMU (`import _imu_calibrate`) é feita uma vez por hub e por firmware.

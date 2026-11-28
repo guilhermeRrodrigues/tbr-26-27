@@ -69,12 +69,6 @@ except ImportError:
 print("DIAG build: %s" % getattr(rotinas_cal, "BUILD", "completa"))
 print("DIAG calibracao gravada: %s" % (", ".join(tbr.cal_gravada) or "NADA (padroes do config.py)"))
 print("DIAG roda=%.2f bitola=%.2f (gravada %.2f)" % (tbr.cal["roda"], tbr.config.BITOLA_MM, tbr.cal["bitola"]))
-for _nome, _porta in config.SENSORES:
-    if _nome in tbr._sensores:
-        print("DIAG sensor %s (porta %s) preto=%d branco=%d"
-              % (_nome, tbr._letra(_porta), tbr._cal_cor[_nome][0], tbr._cal_cor[_nome][1]))
-    else:
-        print("DIAG sensor %s (porta %s) AUSENTE" % (_nome, tbr._letra(_porta)))
 for _a in tbr._anexos:
     print("DIAG anexo %s (porta %s) %s" % (_a.nome, tbr._letra(_a.porta),
                                            "ok" if _a.motor is not None else "AUSENTE"))
@@ -214,8 +208,7 @@ def _avisos_de_boot():
         _avisar("giroscopio sem a rotina G (heading_correction de fabrica)", "G")
     if not tbr.cal_gravada:
         _avisar("sem calibracao gravada, usando os padroes do config.py")
-    faltando = [n for n, _ in config.SENSORES if n not in tbr._sensores]
-    faltando += [a.nome for a in tbr._anexos if a.motor is None]
+    faltando = [a.nome for a in tbr._anexos if a.motor is None]
     if faltando:
         _avisar("portas vazias: %s" % ", ".join(faltando), "?")
     bat = _bateria()

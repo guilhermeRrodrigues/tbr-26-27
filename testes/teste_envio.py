@@ -15,7 +15,7 @@ def teste_ler_e_montar_blob_ida_e_volta():
     modulos = envio.ler_blob(blob)
     nomes = [n for n, _ in modulos]
     assert nomes[0] == "__main__"
-    assert {"tbr", "config", "rotinas_cal", "rotina_cor", "saidas"} <= set(nomes)
+    assert {"tbr", "config", "rotinas_cal", "saidas"} <= set(nomes)
     assert envio.montar_blob(modulos) == blob
 
 
@@ -29,8 +29,7 @@ def teste_build_competicao_troca_so_rotinas_cal():
             assert antes[nome] == depois[nome]
     assert len(depois["rotinas_cal"]) < 300
     assert len(blob) - len(novo) > 10000
-    # a rotina C continua no blob para o stub importar
-    assert "rotina_cor" in depois and b"rotina_cor" in depois["rotinas_cal"]
+    assert "rotina_cor" not in depois
 
 
 def teste_etapa_imprime_tempo():

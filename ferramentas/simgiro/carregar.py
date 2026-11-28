@@ -39,7 +39,7 @@ def _executar(nome, extras=None):
 
 # Arquivos do hub que importam outros arquivos do hub (além de config,
 # calibracao e tbr, que o boot já instala).
-DEPENDENCIAS = {"rotinas_cal": ("rotina_cor",)}
+DEPENDENCIAS = {}
 
 
 class Robo:
@@ -102,6 +102,4 @@ def novo_robo(p=None, semente=None, config=None, mundo=None):
         modulos["tbr"] = tbr
     finally:
         _restaurar(salvo)
-    for nome, s in tbr._sensores.items():
-        s.lado = nome
     return Robo(mundo, cfg, tbr, modulos)

@@ -4,8 +4,8 @@
 # nunca usam números de porta ou de geometria: elas falam com o tbr.py.
 #
 # Robô novo da Final Nacional (em montagem): 2 motores grandes, rodas de 60 mm,
-# sem sensor de cor e dois anexos. Bitola ainda estimada. Trocou o hardware?
-# Mude só este arquivo e rode as rotinas P, C, G, R, B e K do menu.
+# sem sensor de cor (removido da linguagem) e dois anexos. Bitola ainda
+# estimada. Trocou o hardware? Mude só este arquivo e rode P, G, R, B e K.
 #
 # Roda NO HUB (MicroPython/Pybricks). Dialeto do hub: formatação com %, sem
 # f-strings, sem anotações de tipo.
@@ -24,14 +24,6 @@ PORTA_RODA_DIR = Port.B
 PORTA_RODA_ESQ = Port.F
 SENTIDO_RODA_DIR = Direction.CLOCKWISE
 SENTIDO_RODA_ESQ = Direction.COUNTERCLOCKWISE
-
-# --- Sensores de cor (0, 1 ou 2) ------------------------------------------------
-# (nome, porta). Os nomes DIR ("dir") e ESQ ("esq") são os que as missões usam.
-# Porta vazia só gera um aviso no boot; a função que precisar do sensor é que dá
-# erro, com o nome dele. Robô novo: por enquanto SEM sensor (C e D livres); para
-# pôr um, ("dir", Port.C) ("dir" é o padrão de seguir_linha). As funções de dois sensores (alinhar_na_linha/base,
-# seguir_linha_ate_cruzamento) saíram da linguagem com o CoopBot.
-SENSORES = ()
 
 # --- Anexos (0 a 4) -------------------------------------------------------------
 # (nome, porta, sentido, tipo, graus_por_cm, curso_cm)
@@ -175,17 +167,6 @@ LARGADA_REF_MAX_S = 600     # referência da mesa mais velha que isto não vale
 LARGADA_MIRA = True
 LARGADA_MIRA_OK = 0.5
 LARGADA_MIRA_PERTO = 2.0
-
-# --- Linhas -----------------------------------------------------------------------
-PRETO_PADRAO = 10           # refletância bruta até a rotina C
-BRANCO_PADRAO = 90
-# Limiares normalizados (0 preto .. 100 branco).
-LIMIAR_PRETO = 25
-LIMIAR_BRANCO = 75
-LIMIAR_BORDA = 60           # ate_linha(BORDA): saiu do branco da base
-SEGUIR_KP = 1.2             # graus/s de guinada por ponto de erro
-SEGUIR_KD = 6.0
-SEGUIR_VEL = 200            # mm/s
 
 # --- andar_com_forca: a reta mais forte e mais rápida -----------------------------
 VEL_FORCA = 450             # mm/s

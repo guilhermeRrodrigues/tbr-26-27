@@ -4,7 +4,7 @@ Sistema para programar o robô da equipe (CoopBot, SPIKE Prime + firmware [Pybri
 
 - **`hub/tbr.py`:** a linguagem, funções em português sobre o Pybricks com giroscópio, linha e anexos. Referência em [`docs/linguagem.md`](docs/linguagem.md).
 - **`hub/main.py`:** o menu do hub, que escolhe a saída, roda e avança sozinho para a próxima.
-- **`hub/rotinas_cal.py`:** calibração pelo menu (portas, cor, giroscópio, reta, bitola).
+- **`hub/rotinas_cal.py`:** calibração pelo menu (portas, giroscópio, reta, bitola).
 - **`hub/missoes.py` e `hub/saidas.py`:** onde as missões são escritas.
 - **`tbr`:** linha de comando do PC para verificar, gravar, rodar e simular.
 

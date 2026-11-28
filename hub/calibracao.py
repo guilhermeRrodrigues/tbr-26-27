@@ -7,7 +7,8 @@
 #
 #   cabeçalho  MAGIC, VERSAO
 #   geom       roda, bitola (mm)                         rotinas R e B
-#   cor        n, (preto, branco) x 2                     rotina C
+#   (cor)      reservado: era o sensor de cor (removido); fica para não
+#              mudar os offsets e o crc8 dos blocos seguintes
 #   preciso    os 9 campos de config.CAMPOS_PERFIL       rotina K
 #   relampago  idem                                       rotina K
 #
@@ -22,7 +23,7 @@ import config
 
 MAGIC = 0xCB
 # v3: robô novo da Final. A calibração v2 do CoopBot (roda 56, bitola ~100,
-# perfis K dele) deixa de valer: refaça P, C, G, R, B e K.
+# perfis K dele) deixa de valer: refaça P, G, R, B e K.
 VERSAO = 3
 CABECALHO = "<BB"
 # (nome, offset, formato). O byte depois de cada bloco é o crc8 dele.
@@ -56,13 +57,9 @@ def _bloco(nome):
 
 def padrao():
     """Valores do config.py, sem nada gravado."""
-    cor = []
-    for _ in config.SENSORES:
-        cor.append((config.PRETO_PADRAO, config.BRANCO_PADRAO))
     return {
         "roda": config.RODA_MM,
         "bitola": config.BITOLA_MM,
-        "cor": cor,
         "preciso": tuple(config.PERFIL_PRECISO),
         "relampago": tuple(config.PERFIL_RELAMPAGO),
     }
@@ -72,13 +69,6 @@ def _valido(nome, v):
     if nome == "geom":
         return (config.RODA_MIN <= v[0] <= config.RODA_MAX
                 and config.BITOLA_MIN <= v[1] <= config.BITOLA_MAX)
-    if nome == "cor":
-        if v[0] != len(config.SENSORES) or v[0] > 2:
-            return False
-        for i in range(v[0]):
-            if not 0 <= v[1 + 2 * i] < v[2 + 2 * i] <= 100:
-                return False
-        return True
     # perfil
     return (0 < v[0] <= 2000 and v[1] <= 2000 and v[2] <= 2000 and 1 <= v[4]
             and 1 <= v[5] <= 10 and 1 <= v[6] and 10 <= v[7] <= 2000 and 100 <= v[8] <= 20000)
@@ -109,6 +99,8 @@ def carregar(hub):
     if cab[0] != MAGIC or cab[1] != VERSAO:
         return cal, gravados
     for nome, _, _ in BLOCOS:
+        if nome == "cor":
+            continue
         v = _ler_bloco(hub, nome)
         if v is None:
             continue
@@ -116,8 +108,6 @@ def carregar(hub):
         if nome == "geom":
             cal["roda"] = v[0]
             cal["bitola"] = v[1]
-        elif nome == "cor":
-            cal["cor"] = [(v[1 + 2 * i], v[2 + 2 * i]) for i in range(v[0])]
         else:
             cal[nome] = tuple(v)
     return cal, gravados
@@ -126,17 +116,12 @@ def carregar(hub):
 def salvar(hub, nome, valores):
     """Grava um bloco e confere lendo de volta. → True se gravou.
 
-    geom: (roda, bitola); cor: [(preto, branco), ...] na ordem de
-    config.SENSORES; preciso/relampago: os 9 campos de config.CAMPOS_PERFIL.
+    geom: (roda, bitola); preciso/relampago: os 9 campos de
+    config.CAMPOS_PERFIL.
     """
     if nome == "cor":
-        v = [len(valores)]
-        for k in range(2):
-            par = valores[k] if k < len(valores) else (0, 0)
-            v.append(int(par[0]))
-            v.append(int(par[1]))
-        valores = v
-    elif nome != "geom":
+        return False
+    if nome != "geom":
         valores = [int(x) for x in valores]
     i, off, fmt = _bloco(nome)
     if not _valido(nome, tuple(valores)):

@@ -6,8 +6,7 @@ varredura do `tbr` é usado direto, o blob é o que o `verificar` já compilou e
 cada etapa é cronometrada (⏱).
 
 Build de competição: `trocar_modulo` remonta o blob multi-arquivo trocando
-`rotinas_cal` por um módulo mínimo que só oferece a rotina C (cor, de
-`rotina_cor.py`), ~15 KB a menos no envio.
+`rotinas_cal` por um módulo mínimo sem rotinas, ~15 KB a menos no envio.
 """
 
 import asyncio
@@ -16,11 +15,9 @@ import struct
 import time
 
 # Módulo que substitui rotinas_cal na build de competição. O main.py só usa
-# ROTINAS; BUILD aparece no DIAG do boot. Fica a rotina C: a luz do pavilhão
-# muda o preto e o branco. rotina_cor já está no blob (rotinas_cal a importa).
-STUB_ROTINAS = ('from rotina_cor import cor\n'
-                'ROTINAS = (("C", "Cor", cor),)\n'
-                'BUILD = "competicao (so a rotina C)"\n')
+# ROTINAS; BUILD aparece no DIAG do boot. Sem sensor de cor, não sobra rotina.
+STUB_ROTINAS = ('ROTINAS = ()\n'
+                'BUILD = "competicao (sem rotinas)"\n')
 
 
 # --- cronômetro ----------------------------------------------------------------------

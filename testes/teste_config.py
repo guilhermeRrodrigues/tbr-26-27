@@ -21,22 +21,19 @@ def _cal():
 
 
 def teste_hubconfig_le_portas_dentro_de_tuplas():
-    assert C["SENSORES"] == ()
     assert C["ANEXOS"][0][:3] == ("anexo1", "Port.A", "Direction.CLOCKWISE")
 
 
 def teste_portas_nao_se_repetem():
     portas = [C["PORTA_RODA_DIR"], C["PORTA_RODA_ESQ"]]
-    portas += [p for _, p in C["SENSORES"]]
     portas += [a[1] for a in C["ANEXOS"]]
     assert all(p.startswith("Port.") for p in portas), portas
     assert len(set(portas)) == len(portas), portas
     assert len(portas) <= 6
 
 
-def teste_sensores_e_anexos_bem_declarados():
-    nomes = [n for n, _ in C["SENSORES"]]
-    assert len(nomes) <= 2 and set(nomes) <= {"dir", "esq"}, nomes
+def teste_anexos_bem_declarados():
+    assert "SENSORES" not in C
     assert len(C["ANEXOS"]) <= 4
     vistos = set()
     for nome, porta, sentido, tipo, graus_cm, curso in C["ANEXOS"]:
@@ -99,12 +96,6 @@ def teste_pouso_e_largada():
     assert 0 <= C["GIRO_SEM_RE_FOLGA_MM"] <= 30    # 0 = a roda de dentro parada
     assert 0 < C["LARGADA_MIRA_OK"] < C["LARGADA_MIRA_PERTO"] < C["LARGADA_MAX_DESVIO"]
     assert C["LARGADA_PASSO"] in (45, 90)
-
-
-def teste_limiares_de_linha():
-    assert 0 < C["LIMIAR_PRETO"] < 50 < C["LIMIAR_BRANCO"] < 100
-    assert C["LIMIAR_PRETO"] < C["LIMIAR_BORDA"] < C["LIMIAR_BRANCO"]
-    assert C["PRETO_PADRAO"] < C["BRANCO_PADRAO"]
 
 
 def teste_sacudir():

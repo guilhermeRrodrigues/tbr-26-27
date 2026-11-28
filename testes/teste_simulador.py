@@ -242,11 +242,6 @@ def teste_anexo_em_paralelo_nao_gasta_tempo():
     assert t.tempo() == 0
 
 
-def teste_sensor_com_nome_errado():
-    with pytest.raises(ValueError, match="sensor deve ser"):
-        t.reflexao("meio")
-
-
 def teste_virar_para_sem_re_avanca_o_arco():
     # Giro sem ré para o rumo 90: arco de raio meia bitola + folga, para a
     # frente e para a direita (y negativo = sul).

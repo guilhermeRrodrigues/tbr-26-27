@@ -21,7 +21,6 @@ from ferramentas.simgiro.mundo import Mundo, Parametros
 
 # O robô novo tem um sensor só; os testes das funções de dois sensores montam
 # um par (a linguagem continua suportando).
-DOIS_SENSORES = {"SENSORES": (("dir", pybricks_falso.Port.C), ("esq", pybricks_falso.Port.D))}
 
 
 def _juntar(nome, n, config=None, semente0=5000, **kw):
@@ -570,19 +569,16 @@ def teste_rumo_fracionario_arredonda_e_avisa():
 # ----------------------------------------------------------------------
 def teste_porta_vazia_so_avisa():
     m = Mundo(Parametros(), 1)
-    m.portas_vazias = {"Port.A", "Port.D"}      # anexo1 e o sensor esq
-    robo = novo_robo(mundo=m, config=DOIS_SENSORES)
+    m.portas_vazias = {"Port.A"}                # anexo1
+    robo = novo_robo(mundo=m)
     t = robo.tbr
     assert any("AVISO" in l[1] and "porta A" in l[1] for l in m.log)
-    assert "esq" not in t._sensores and "dir" in t._sensores
     m.avancar(1500)
     t.zerar_rumo()
     assert t.girar(90)                          # o robô anda normalmente
     with pytest.raises(ValueError, match="nao esta conectado"):
         t.anexo("anexo1", 10)
     assert t.anexo("anexo2", 10)
-    with pytest.raises(ValueError, match="nao esta conectado"):
-        t.reflexao("esq")
 
 
 def teste_calibracao_grava_e_le_cada_bloco():
@@ -621,7 +617,7 @@ def teste_primeira_gravacao_v2_apaga_a_v1():
 def teste_rotinas_cal_carregam():
     robo = novo_robo(Parametros(), semente=1)
     rot = robo.carregar("rotinas_cal")
-    assert [r[0] for r in rot.ROTINAS] == ["P", "C", "G", "R", "B", "A", "D", "T", "Z", "K", "S"]
+    assert [r[0] for r in rot.ROTINAS] == ["P", "G", "R", "B", "A", "D", "T", "Z", "K", "S"]
 
 
 # ----------------------------------------------------------------------
@@ -730,20 +726,9 @@ def _gravado(robo):
     ({"roda_esq_invertida": True}, "GIRO ESTRANHO"),
 ])
 def teste_rotina_portas(defeito, esperado):
-    robo, log = _rodar_rotina("P", [("central sai", "central")], config=DOIS_SENSORES, **defeito)
+    robo, log = _rodar_rotina("P", [], **defeito)
     vereditos = [l for l in log if l.upper().startswith("GIRO ")]
     assert len(vereditos) == 1 and vereditos[0].startswith(esperado), log
-
-
-def teste_rotina_cor_grava_preto_e_branco():
-    robo, log = _rodar_rotina("C", [("Central para comecar", "central")], config=DOIS_SENSORES,
-                              faixas=[(100.0, 125.0, 8.0)])
-    valores, gravados = _gravado(robo)
-    assert "cor" in gravados, log[-6:]
-    for nome, _ in robo.config.SENSORES:
-        preto, branco = valores["cor"][nome] if isinstance(valores["cor"], dict) \
-            else dict(zip([n for n, _ in robo.config.SENSORES], valores["cor"]))[nome]
-        assert preto <= 12 and branco >= 86, (nome, preto, branco)
 
 
 def teste_rotina_giro_acha_o_heading_correction():

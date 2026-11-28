@@ -14,7 +14,7 @@ Tudo vem de `from tbr import *` (arquivo `hub/tbr.py`). Unidades: **cm**, **grau
 Os movimentos devolvem `True` (terminou) ou `False` (travou ou estourou o tempo). Nas retas e curvas, "travou" também é **andar sem sair do lugar**: menos de `PROGRESSO_MIN_MM` (1 cm) em `STALL_ABORTA_MS` (0,7 s), como quando o robô empurra algo encostado que cede um pouco e as rodas não chegam a parar. Ninguém é obrigado a olhar o retorno, mas dá para reagir:
 
 ```python
-if not ate_linha(max_cm=40):
+if not andar(40):
     voltar_base()
     return
 ```
@@ -63,22 +63,9 @@ Quando um giro termina (`POUSO_*` no `config.py`):
 - **Preso:** além de 2° **antes** do alvo, sem andar 0,2° em 0,8 s (`POUSO_LONGE_*`), ou seja, encostado em algo. O giro desiste, solta as rodas, avisa `giro para X: travado` e devolve `False`. Antes ele esperava o teto inteiro, 3 s ou mais.
 - **Movimento depois de um giro que falhou:** `andar`, `andar_ate_travar`, `curva` e os outros primeiro voltam ao rumo desejado. Se esse giro também falha, o movimento **não anda**, avisa `andar NAO andou: o giro antes dele falhou` e devolve `False`.
 
-## Linhas (um sensor de cor: `dir`)
+## Sem sensor de cor
 
-| Comando | O que faz |
-|---|---|
-| `ate_linha(cor_alvo=PRETO, sensor=QUALQUER, vel=LENTO, max_cm=50)` | Anda no rumo desejado até o sensor ver `PRETO`/`BRANCO`/`VERDE`/`BORDA` (saiu do branco da base, limiar `LIMIAR_BORDA`) e para no ponto em que viu. Com `vel` negativa, procura de ré. Devolve `True` se achou. |
-| `seguir_linha(cm, sensor=DIR, borda=ESQ, vel=200, kp=None, kd=None)` | Segue a borda da linha por `cm` (controle PD). |
-| `reflexao(sensor)` | 0 (preto) a 100 (branco), normalizada pela calibração. |
-| `reflexao_crua(sensor)` / `cor(sensor)` | Leitura bruta / `Color.BLACK`, `Color.GREEN`... |
-
-**Bordas:**
-- `borda=ESQ` segue a borda esquerda da faixa preta, com o preto à direita do sensor.
-- As linhas do tapete TBR são faixas preta + branca lado a lado. A borda entre as duas tem o melhor contraste.
-
-**Depois de `seguir_linha`**, o rumo desejado passa a ser o da linha.
-
-O robô novo tem **um sensor só**. As funções de dois sensores do CoopBot (`alinhar_na_linha`, `alinhar_na_base` e `seguir_linha_ate_cruzamento`) saíram da linguagem. Para corrigir o rumo, use o gabarito na largada ou um `andar_ate_travar` numa parede.
+O sensor de cor saiu da linguagem para liberar espaço no hub (28/11): não há `ate_linha`, `seguir_linha`, `reflexao`, `cor` nem a rotina C. O código antigo está no git, antes do commit que o removeu. Para corrigir o rumo, use o gabarito na largada ou um `andar_ate_travar` numa parede.
 
 ## Posição
 
@@ -127,7 +114,7 @@ Os anexos são declarados em `ANEXOS` no `config.py` e chamados **pelo nome**: `
 
 ### Anexo enquanto o robô se mexe
 
-Todo comando de anexo aceita `esperar=False`: devolve na hora e o anexo se mexe **junto** com o próximo comando (andar, girar, curva, seguir linha, sacudir, esperar...). Ele continua vigiado: se travar ou estourar o tempo, para e segura sozinho, sem parar o robô.
+Todo comando de anexo aceita `esperar=False`: devolve na hora e o anexo se mexe **junto** com o próximo comando (andar, girar, curva, sacudir, esperar...). Ele continua vigiado: se travar ou estourar o tempo, para e segura sozinho, sem parar o robô.
 
 ```python
 anexo("anexo1", -90, esperar=False)   # baixa o braço...
@@ -169,8 +156,8 @@ Só o comando de fora aparece: um `ir_para()` vira uma linha só, mesmo chamando
 ```python
 # hub/saidas.py
 def saida_exemplo():
-    ate_linha(PRETO, max_cm=30)
-    seguir_linha(60, DIR, ESQ)
+    andar(30)
+    virar_para(90)
     anexo("anexo1", -90)
     voltar_base()
 
