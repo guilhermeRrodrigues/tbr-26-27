@@ -39,6 +39,7 @@ import config
 import tbr
 import saidas
 import rotinas_cal
+import musica
 
 # Assinatura impressa no boot: no `tbr rodar` ela confirma qual programa subiu.
 print("%s menu" % config.NOME_PROGRAMA)
@@ -100,6 +101,7 @@ def _nova_partida():
 ITENS.append(("N", "Nova partida", _nova_partida, False, None))
 for _letra_r, _nome_r, _funcao_r in rotinas_cal.ROTINAS:
     ITENS.append((_letra_r, _nome_r, _funcao_r, False, None))
+ITENS.append(("M", "Musica", musica.tocar_tema, False, None))
 
 
 def _soltar():
