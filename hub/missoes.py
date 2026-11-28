@@ -30,8 +30,9 @@ C1_RETA = 45.0       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 14.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_RE = 35           # cm de ré no rumo 0 (para oeste) depois de pegar as caixas
-#   Volta: vira para 0 nas caixas, ré C1_RE, giro de 180 pelo norte (a frente,
+C1_SOBE = 10         # cm de ré reta (para o norte) logo depois de pegar as caixas
+C1_RE = 30           # cm de ré no rumo 0 (para oeste), depois de virar para 0
+#   Volta: ré C1_SOBE, vira para 0, ré C1_RE, giro de 180 pelo norte (a frente,
 #   com o anexo2 abaixado, varre o lado do bloco da M5) e reta para a base.
 #   O arco de ré direto não tinha espaço para pegar o bloco (mesa, 27/11).
 
@@ -45,6 +46,8 @@ def coleta1():
     andar(C1_FECHA)
     esperar_anexos()
     modo_giro(RELAMPAGO)
+    # Sai das caixas de ré antes de girar (girar encostado nelas as arrastava).
+    andar(-C1_SOBE, RAPIDO)
     virar_para(0)
     andar(-C1_RE, RAPIDO)
     # De 0 para 180 anti-horário (passa pelo -90, norte). Pelo sul: girar(180).
