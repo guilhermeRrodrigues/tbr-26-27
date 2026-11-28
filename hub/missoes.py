@@ -154,11 +154,8 @@ def m4_e_m8():
 M5_RETA = 101        # cm em RAPIDO até a M5
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
-# Volta pelo laço M6/M7 (28/11), contas com robô de 14 cm (eixo 6 da frente,
-# 14 da traseira) e vão de 24 cm entre a base da M6 e a mesa da M2.
-# Mesa, 28/11 18h53: passou a ~6 cm da M6 e bateu nos pilares da mesa da M2
-# (giro para -40, corredor em y=-21 e giro do voltar_base): pista 3,5 cm
-# mais perto da M6, corredor mais ao norte e até x~100, a oeste da mesa.
+# Laço M6/M7. 18h53: a 6 cm da M6 e batia nos pilares da M2 -> pista 3,5
+# mais perto da M6, corredor mais ao norte e até a oeste da mesa.
 M5_ENTRA = 19.3      # cm no rumo 5 até o vão (T: x~150,7 y~-11,7)
 M5_PISTA = 32        # cm no rumo -40, a ~2,5 cm da M6 (T: x~175,2 y~8,9)
 M5_DESCE = 26.5      # cm de ré no rumo -70, rente à M7 (T: x~166 y~-16)
@@ -184,8 +181,6 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-7)
-    # Laço: entra no vão M6/mesa da M2, sobe rente à M6, desce de ré rente à
-    # M7 e volta de ré pelo corredor (a reta direta cortaria a base da M6).
     andar_no_rumo(M5_ENTRA, 5)
     andar_no_rumo(M5_PISTA, -40)
     andar_no_rumo(-M5_DESCE, -70)
