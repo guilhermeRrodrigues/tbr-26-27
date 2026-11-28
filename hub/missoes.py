@@ -152,6 +152,7 @@ def m4_e_m8():
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 101        # cm em RAPIDO até a M5
+M5_ANEXO = 1.6       # s (teto) do anexo2 em RAPIDO na M2: ~640 graus de motor
 
 
 def m5():
@@ -165,7 +166,11 @@ def m5():
     andar(5)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
-    anexo("anexo2", vel=RAPIDO, segundos=1)
+    # 1 s (~400 graus) não bastou na mesa (28/11); a coleta 2 fecha 480. Os
+    # M5_ANEXO s são teto: se bater no fim de curso antes, para ali.
+    a0 = angulo_anexo("anexo2")
+    anexo("anexo2", vel=RAPIDO, segundos=M5_ANEXO, ate_travar=True)
+    print("m5 anexo2: %d -> %d" % (a0, angulo_anexo("anexo2")))
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True)
 
