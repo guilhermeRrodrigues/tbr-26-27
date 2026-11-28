@@ -30,10 +30,10 @@ C1_RETA = 45.0       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 14.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_SOBE = 28         # cm de ré reta depois de pegar as caixas, antes do giro
-#   O giro de 270 (de 90 por 0 até 180, sem parar) varre o bloco da M5 com a
-#   frente (anexo2 abaixado); C1_SOBE decide onde o robô gira. O arco de ré
-#   direto não tinha espaço para pegar o bloco (mesa, 27/11).
+C1_RE = 30           # cm de ré no rumo 0 (para oeste) depois de pegar as caixas
+#   Volta: vira para 0 nas caixas, ré C1_RE, giro de 180 pelo norte (a frente,
+#   com o anexo2 abaixado, varre o lado do bloco da M5) e reta para a base.
+#   O arco de ré direto não tinha espaço para pegar o bloco (mesa, 27/11).
 
 
 def coleta1():
@@ -45,10 +45,10 @@ def coleta1():
     andar(C1_FECHA)
     esperar_anexos()
     modo_giro(RELAMPAGO)
-    # Ré reta: sai das caixas até onde o giro pega o bloco da M5.
-    andar(-C1_SOBE, RAPIDO)
-    # Um giro só de 90 para 0 e de 0 para 180 (anti-horário, sem parar no 0).
-    girar(-270)
+    virar_para(0)
+    andar(-C1_RE, RAPIDO)
+    # De 0 para 180 anti-horário (passa pelo -90, norte). Pelo sul: girar(180).
+    girar(-180)
     # De frente para a base: volta reta e rápida.
     voltar_base()
     # Na base: termina no rumo -90.
