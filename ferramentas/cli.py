@@ -341,10 +341,17 @@ def _pybricksdev(args, rodar, blobs):
 
 
 def _preparar(args):
-    """verificar + (com --competicao) a build sem rotinas_cal. → blobs ou None."""
+    """verificar + a build do envio: sem --musica, sem a melodia; com --competicao,
+    sem rotinas_cal. → blobs ou None."""
     blobs = verificar()
     if not blobs:
         return None
+    if not getattr(args, "musica", False):
+        from ferramentas import envio
+        antes = len(blobs["robo"])
+        blobs["robo"] = envio.sem_musica(blobs["robo"])
+        print("Sem a musica (use --musica para incluir): %d bytes (era %d)."
+              % (len(blobs["robo"]), antes))
     if getattr(args, "competicao", False):
         if args.usb or args.so_maker:
             print("ERRO: --competicao é só para o robô por Bluetooth (sem --usb/--so-maker).")
@@ -398,6 +405,8 @@ def main(argv=None):
                         help="só o hub do Maker (%s), com maker.py" % NOME_MAKER)
         sp.add_argument("--competicao", action="store_true",
                         help="build enxuta, sem as rotinas de calibração (envio mais rápido)")
+        sp.add_argument("--musica", action="store_true",
+                        help="inclui a melodia do buzzer (tema de Mario); sem a flag não vai ao hub")
         if nome == "rodar":
             sp.add_argument("--sem-log", action="store_true",
                             help="não grava o console em logs/AAAA-MM-DD/")

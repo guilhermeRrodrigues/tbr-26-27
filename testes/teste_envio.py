@@ -32,6 +32,18 @@ def teste_build_competicao_troca_so_rotinas_cal():
     assert "rotina_cor" not in depois
 
 
+def teste_sem_musica_troca_so_o_modulo_musica():
+    blob = _blobs()["robo"]
+    novo = envio.sem_musica(blob)
+    antes, depois = dict(envio.ler_blob(blob)), dict(envio.ler_blob(novo))
+    assert list(antes) == list(depois)
+    for nome in antes:
+        if nome != "musica":
+            assert antes[nome] == depois[nome]
+    assert len(depois["musica"]) < len(antes["musica"])
+    assert len(blob) - len(novo) > 100
+
+
 def teste_etapa_imprime_tempo():
     linhas = []
     with envio.etapa("envio", saida=linhas.append) as info:

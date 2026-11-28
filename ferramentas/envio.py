@@ -19,6 +19,14 @@ import time
 STUB_ROTINAS = ('ROTINAS = ()\n'
                 'BUILD = "competicao (sem rotinas)"\n')
 
+# Módulo que substitui musica na build sem --musica: a melodia não vai ao hub.
+# O main.py só chama comecar() e tick(); as duas não fazem nada aqui.
+STUB_MUSICA = ('def comecar():\n'
+               '    pass\n'
+               '\n'
+               'def tick():\n'
+               '    pass\n')
+
 
 # --- cronômetro ----------------------------------------------------------------------
 @contextlib.contextmanager
@@ -79,6 +87,11 @@ def trocar_modulo(blob, nome, mpy_novo):
 
 def build_competicao(blob):
     return trocar_modulo(blob, "rotinas_cal", compilar_stub("rotinas_cal", STUB_ROTINAS))
+
+
+def sem_musica(blob):
+    """Sem a flag --musica: o módulo musica vai como stub (a melodia não é enviada)."""
+    return trocar_modulo(blob, "musica", compilar_stub("musica", STUB_MUSICA))
 
 
 # --- envio ---------------------------------------------------------------------------
