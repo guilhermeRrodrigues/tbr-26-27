@@ -31,7 +31,7 @@ C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 14.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
 C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
-C1_RE = 30           # cm de ré no rumo 0 (para oeste), depois de virar para 0
+C1_RE = 25           # cm de ré no rumo 0 (para oeste), depois de virar para 0
 C1_R_M5 = 8          # cm de raio do arco de ré que pega o bloco da M5
 #   Volta: ré C1_SOBE, vira para 0, ré C1_RE emendada num arco de ré de 180
 #   pelo norte (a frente, com o anexo2 abaixado, varre o bloco da M5): 120
