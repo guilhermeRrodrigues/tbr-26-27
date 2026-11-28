@@ -156,11 +156,11 @@ M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7. 18h53: a 6 cm da M6 e batia nos pilares da M2 -> pista 3,5
 # mais perto da M6, corredor mais ao norte e até a oeste da mesa.
-M5_ENTRA = 19.3      # cm no rumo 5 até o vão (T: x~150,7 y~-11,7)
-M5_PISTA = 32        # cm no rumo -40, a ~2,5 cm da M6 (T: x~175,2 y~8,9)
-M5_DESCE = 26.5      # cm de ré no rumo -70, rente à M7 (T: x~166 y~-16)
+M5_ENTRA = 18.3      # cm no rumo 1 até o vão (T: x~149,7 y~-10,6)
+M5_PISTA = 32        # cm no rumo -40, a ~1 cm da M6 (T: x~174,2 y~10,0)
+M5_DESCE = 27.3      # cm de ré no rumo -72, rente à M7 (T: x~166 y~-16)
 M5_CORREDOR = 66     # cm de ré no rumo 0, entre M6 e mesa (T: x~100 y~-16)
-# Ajuste: raspou na M6 -> rumo 5 da entrada maior; na mesa da M2 -> menor.
+# Ajuste: raspou na M6 -> rumo 1 da entrada maior; na mesa da M2 -> menor.
 # Barra da M6 perto demais na pista -> M5_ENTRA menor.
 
 
@@ -181,9 +181,9 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-7)
-    andar_no_rumo(M5_ENTRA, 5)
+    andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA, -40)
-    andar_no_rumo(-M5_DESCE, -70)
+    andar_no_rumo(-M5_DESCE, -72)
     andar_no_rumo(-M5_CORREDOR, 0)
     voltar_base(de_re=True)
 
