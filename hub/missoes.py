@@ -153,7 +153,7 @@ def m4_e_m8():
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 101        # cm em RAPIDO até a M5
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
-M5_ANEXO = 180       # graus de motor do anexo2 na M2 (horário), no máximo
+M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 
 
 def m5():
@@ -175,11 +175,14 @@ def m5():
     andar(-7)
     virar_para(0, centro=True)
     andar(15)
-    virar_para(-45, centro=True)
-    andar_no_rumo(45, -45)
-    virar_para(90)
-    andar(10)
-    virar_para(110)
+    # Giro e reta no mesmo rumo: um ajuste de 2-3 graus antes da reta trava
+    # no RELAMPAGO e a reta não anda (log 28/11 18h02).
+    virar_para(-48, centro=True)
+    andar_no_rumo(45, -48)
+    virar_para(-90)
+    andar(-10)
+    virar_para(-120)
+    
 
 
     
@@ -188,7 +191,6 @@ def m9():
     esperar(1000)
     andar(segundos=-0.9, vel=MAXIMO)
 
-    
 
 
    
