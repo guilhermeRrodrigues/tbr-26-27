@@ -169,9 +169,9 @@ def m5():
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
     # -1 -> 40, freado pela carga). Agora gira até travar, com força total; o
-    # teto é M5_ANEXO. O ângulo sai no log.
+    # teto é M5_ANEXO. Sentido anti-horário (o horário era o errado, 28/11).
     a0 = angulo_anexo("anexo2")
-    anexo_ate_travar("anexo2", HORARIO, forca=100, teto_ms=int(M5_ANEXO * 1000))
+    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=100, teto_ms=int(M5_ANEXO * 1000))
     print("m5 anexo2: %d -> %d" % (a0, angulo_anexo("anexo2")))
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True)
