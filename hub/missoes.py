@@ -151,23 +151,23 @@ def m4_e_m8():
 # Mesa, 28/11: 102 -> 99,5 (pedido), depois +1,5 -> 101.
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
-M5_RETA = 102        # cm em RAPIDO até a M5 (02/12: +1, bloco 1 cm à frente)
+M5_RETA = 101        # cm em RAPIDO até a M5 (02/12: 102 -> 101)
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
-M5_ATE_M2 = 34       # cm no rumo 6 até a M2 (-1 para compensar o +1 da M5)
+M5_ATE_M2 = 35       # cm no rumo 6 até a M2 (M5_RETA + isto = 136)
 M5_NA_M2 = 4.5       # cm até a M2 no rumo 70 (02/12: 1,5 cm mais para trás)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
-# Laço M6/M7, M6 com folga de -5 (empurra 5 cm). Alvos (linhas T):
-M5_ENTRA = 15.3      # cm no rumo -10 até o vão (x~145,9 y~-6,0)
-M5_PISTA = 32        # cm no rumo -40, 5 cm DENTRO da M6 (x~170,4 y~14,6)
+# Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
+M5_ENTRA = 16.1      # cm no rumo -6 até o vão (x~146,8 y~-7,1)
+M5_PISTA = 32        # cm no rumo -40, 3,5 cm DENTRO da M6 (x~171,3 y~13,5)
 # Volta sem giro parado (02/12: o voltar_base girava em cima da M4, o
 # corredor em y=-19 raspava na mesa da M2 e tudo levava 9,5 s). Na mesa a
 # curva de ré emendada faz a conta certa (28/11: 107,8;-15,1 contra 107,6;-14,4).
-M5_DESCE = 16        # cm de ré no rumo -85 (x~169 y~-1,3)
-M5_R_CORR = 15       # cm de raio da curva de ré para o corredor (x~154 y~-15)
-M5_CORREDOR = 20     # cm de ré no rumo 0, entre M6 e mesa da M2 (x~134 y~-15)
+M5_DESCE = 15        # cm de ré no rumo -85 (x~170 y~-1,4)
+M5_R_CORR = 15       # cm de raio da curva de ré para o corredor (x~155 y~-15)
+M5_CORREDOR = 20     # cm de ré no rumo 0, entre M6 e mesa da M2 (x~135 y~-15)
 M5_R_S = 25          # cm de raio das duas curvas do S até a linha da ida
-M5_S = 16.7          # cm de ré no rumo 30, no meio do S (fim do S: x~94,6 y~0)
-M5_FINAL = 94.5      # cm de ré em RAPIDO no rumo 0 até a base
+M5_S = 16.7          # cm de ré no rumo 30, no meio do S (fim do S: x~95,6 y~0)
+M5_FINAL = 95.6      # cm de ré em RAPIDO no rumo 0 até a base
 # Ajuste: fim do S fora de y~0 -> M5_S (1 cm aqui = 0,5 cm em y).
 
 
@@ -188,7 +188,7 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-7)
-    andar_no_rumo(M5_ENTRA, -10)
+    andar_no_rumo(M5_ENTRA, -6)
     andar_no_rumo(M5_PISTA, -40)
     andar_no_rumo(-M5_DESCE, -85, parar=False)
     curva(-M5_R_CORR, 85, parar=False)
