@@ -158,17 +158,20 @@ M5_NA_M2 = 4.5       # cm até a M2 no rumo 70 (02/12: 1,5 cm mais para trás)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA = 16.1      # cm no rumo -6 até o vão (x~146,8 y~-7,1)
-M5_PISTA = 32        # cm no rumo -40, 3,5 cm DENTRO da M6 (x~171,3 y~13,5)
-# Volta sem giro parado (02/12: o voltar_base girava em cima da M4, o
-# corredor em y=-19 raspava na mesa da M2 e tudo levava 9,5 s). Na mesa a
-# curva de ré emendada faz a conta certa (28/11: 107,8;-15,1 contra 107,6;-14,4).
-M5_DESCE = 15        # cm de ré no rumo -85 (x~170 y~-1,4)
-M5_R_CORR = 15       # cm de raio da curva de ré para o corredor (x~155 y~-15)
-M5_CORREDOR = 20     # cm de ré no rumo 0, entre M6 e mesa da M2 (x~135 y~-15)
-M5_R_S = 25          # cm de raio das duas curvas do S até a linha da ida
-M5_S = 16.7          # cm de ré no rumo 30, no meio do S (fim do S: x~95,6 y~0)
-M5_FINAL = 95.6      # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: fim do S fora de y~0 -> M5_S (1 cm aqui = 0,5 cm em y).
+M5_PISTA = 41.5      # cm no rumo -40 empurrando o carrinho da M6 (02/12: +9,5;
+#                      x~178,6 y~19,7)
+# Volta sem giro parado (02/12 15h58: o corredor em y~-17 derrubava os blocos
+# da M2 e a última curva do S girava a frente em cima do bloco da M5 em x~100).
+# Agora o corredor vai em y~-11,5 (a faixa da ida entre M5 e M2) e o S fica
+# todo entre x~115 e x~75. Na mesa a reta emendada antes da curva passa ~3 cm.
+M5_DESCE = 21        # cm de ré no rumo -80 (a reta emendada passa ~3 cm)
+M5_R_CORR = 8        # cm de raio da curva de ré para o corredor (x~170 y~-11,5)
+M5_CORREDOR = 51.4   # cm de ré no rumo 0 até o S (x~119 y~-11,5)
+M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
+M5_S = 24.9          # cm de ré no rumo 20 no meio do S (fim: x~78 y~0)
+M5_FINAL = 78        # cm de ré em RAPIDO no rumo 0 até a base
+# Ajuste: fim do S fora de y~0 -> M5_S (1 cm aqui = 0,34 cm em y); corredor
+# fora de y~-11,5 -> M5_DESCE (1 cm = 1 cm).
 
 
 def m5():
@@ -190,12 +193,12 @@ def m5():
     andar(-7)
     andar_no_rumo(M5_ENTRA, -6)
     andar_no_rumo(M5_PISTA, -40)
-    andar_no_rumo(-M5_DESCE, -85, parar=False)
-    curva(-M5_R_CORR, 85, parar=False)
+    andar_no_rumo(-M5_DESCE, -80, parar=False)
+    curva(-M5_R_CORR, 80)       # para no fim: crava o rumo 0 (raio curto)
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
-    curva(-M5_R_S, 30, parar=False)
-    andar_no_rumo(-M5_S, 30, parar=False)
-    curva(-M5_R_S, -30, parar=False)
+    curva(-M5_R_S, 20, parar=False)
+    andar_no_rumo(-M5_S, 20, parar=False)
+    curva(-M5_R_S, -20, parar=False)
     andar_no_rumo(-M5_FINAL, 0, RAPIDO)
 
 
