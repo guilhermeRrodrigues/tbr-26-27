@@ -158,8 +158,9 @@ M5_NA_M2 = 4.5       # cm até a M2 no rumo 70 (02/12: 1,5 cm mais para trás)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA = 16.1      # cm no rumo -6 até o vão (x~146,8 y~-7,1)
-M5_PISTA = 41.5      # cm no rumo -40 empurrando o carrinho da M6 (02/12: +9,5;
-#                      x~178,6 y~19,7)
+M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
+M5_PISTA_RUMO = -43  # rumo da 2ª metade: o carrinho saía da área verde pela
+#                      direita (02/12). Mais negativo = mais para a esquerda.
 # Volta sem giro parado (02/12 15h58: o corredor em y~-17 derrubava os blocos
 # da M2 e a última curva do S girava a frente em cima do bloco da M5 em x~100).
 # Agora o corredor vai em y~-11,5 (a faixa da ida entre M5 e M2) e o S fica
@@ -192,7 +193,8 @@ def m5():
     modo_giro(RELAMPAGO)
     andar(-7)
     andar_no_rumo(M5_ENTRA, -6)
-    andar_no_rumo(M5_PISTA, -40)
+    andar_no_rumo(M5_PISTA / 2, -40, parar=False)
+    andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     andar_no_rumo(-M5_DESCE, -80, parar=False)
     curva(-M5_R_CORR, 80)       # para no fim: crava o rumo 0 (raio curto)
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
