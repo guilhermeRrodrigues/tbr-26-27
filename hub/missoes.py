@@ -176,15 +176,17 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 # em diagonal até a peça mole ficar antes de A, e frente passando de A a B e
 # seguindo até o corredor; lá gira para o rumo 0 e volta de ré em y~-8,3
 # (16h09 e 18h49: livre da M2 e do bloco da M5; em y~-5,8 batia na M5).
+M5_FOTO = True       # corrida de foto (02/12): para depois do giro na M7
 M5_RECUO = 22.2      # cm de ré no rumo -88 até o giro (x~177,4 y~-3,7)
 M5_M7_RUMO = 130     # rumo do braço da M7
 M5_M7_RE = 17.4      # cm de ré no rumo 130 até antes da ponta A (x~188,6 y~9,6)
 M5_M7 = 23.4         # cm de frente: passa de A a B e vai ao corredor
 #                      (x~173,5 y~-8,3)
-M5_CORREDOR = 54.5   # cm de ré no rumo 0 até o S (x~119 y~-8,3)
+M5_CORREDOR = 60.5   # cm de ré no rumo 0 até o S (x~113 y~-8,3; 6 cm mais a oeste:
+#                      18h53 e 18h59 o lado esquerdo batia na quina do bloco da M5)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
-M5_S = 21            # cm de ré no rumo 20 no meio do S (fim: x~82 y~0)
-M5_FINAL = 82        # cm de ré em RAPIDO no rumo 0 até a base
+M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~81 y~0)
+M5_FINAL = 81        # cm de ré em RAPIDO no rumo 0 até a base
 # Ajuste: carroceria encostando no braço -> M5_RECUO maior (1 cm afasta ~0,7
 # cm); peça mole só com a ponta no braço -> M5_RECUO menor; traseira perto do
 # carrinho na ré -> M5_M7_RE e M5_M7 menores, os dois o mesmo tanto; corredor
@@ -216,6 +218,8 @@ def m5():
     andar_no_rumo(-M5_RECUO, -88)
     virar_para(20)                  # giro horário em dois tempos: direto, o
     virar_para(M5_M7_RUMO)          # caminho curto levaria a traseira à M7
+    if M5_FOTO:
+        return
     andar(-M5_M7_RE)                # ré paralela ao braço, até antes de A
     andar(M5_M7)                    # a peça mole passa sobre o braço, de A a B
     virar_para(0)
