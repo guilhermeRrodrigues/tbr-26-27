@@ -153,7 +153,10 @@ def m4_e_m8():
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 101        # cm em RAPIDO até a M5 (02/12: 102 -> 101)
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
-M5_ATE_M2 = 35       # cm no rumo 6 até a M2 (M5_RETA + isto = 136)
+M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
+M5_AVANCO = 1        # cm para a frente no meio do giro da M5
+M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
+M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
 M5_NA_M2 = 2.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
@@ -179,9 +182,11 @@ def m5():
     andar(5)
     andar(-5)
     andar_no_rumo(M5_RETA, 0, RAPIDO)
+    virar_para(M5_MEIO)
+    andar(M5_AVANCO)
     virar_ate_travar(M5_GIRO, ms=300, centro=True)
-    andar(-10, vel=MAXIMO)
-    andar_no_rumo(M5_ATE_M2, 6)
+    andar(-M5_RE, vel=MAXIMO)
+    andar_no_rumo(M5_ATE_M2, 11)
     virar_para(70)
     andar(M5_NA_M2)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
