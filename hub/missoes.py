@@ -184,26 +184,30 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #     braço, 19h24), sem ré;
 #   - giro para o rumo 20 lá longe, ré em diagonal subindo até y~-8,5 e
 #     corredor de ré no rumo 0 (16h09 e 18h49: livre da M2).
-M5_SAI_M6 = 13       # cm de ré reta saindo do carrinho (x~169,5 y~10)
-M5_GANCHO_RUMO = 24  # rumo da reta até o arco
-M5_GANCHO = 10.8     # cm dessa reta (x~180 y~5,5)
-M5_R_M7 = 3          # cm de raio do arco que alinha com o braço (fim: x~180,5 y~1)
+M5_SAI_M6 = 13       # cm de ré reta saindo do carrinho (x~169 y~10)
+M5_GANCHO_X = 181.5  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+#                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
+#                      e a peça mole não alcançou
+M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
+#                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7
-M5_M7 = 23.5         # cm de frente pela linha: a peça mole passa da ponta B com
-#                      ~9 cm; o resto afasta a M7 antes do giro (x~165 y~-17)
-M5_SOBE_RUMO = 20    # rumo da ré em diagonal
-M5_SOBE = 24.9       # cm dessa ré (x~142 y~-8,5)
-M5_CORREDOR = 33     # cm de ré no rumo 0 até o S (x~109 y~-8,5). Em x=100 o robô
-#                      passa em y~-7,5: 18h53 e 18h59 passou em y~0 e y~-4 e o
+M5_M7 = 22           # cm de frente pela linha: a peça mole passa da ponta B com
+#                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
+M5_SOBE_RUMO = 40    # rumo da ré em diagonal. Com 20 (19h33) a quina traseira
+#                      direita ia a y~-20 e batia na M2; com 40 fica em y~-13
+M5_SOBE = 11.5       # cm dessa ré (x~158 y~-8,9)
+M5_CORREDOR = 51.5   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
+#                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
 #                      lado esquerdo bateu na quina do bloco da M5
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~77 y~0)
 M5_FINAL = 74        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste (olhe a linha T do arco, que deve parar em x~180,5 y~1):
-#   carroceria perto demais do braço  -> M5_GANCHO menor (1 cm afasta ~1 cm);
-#   peça mole só com a ponta no braço -> M5_GANCHO maior;
-#   peça mole cai já depois da ponta A -> M5_SAI_M6 menor (1 cm = 1 cm);
-#   corredor fora de y~-8,5 -> M5_SOBE (1 cm = 0,34 cm em y).
+# Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
+#   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
+#   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
+#   peça mole cai já depois da ponta A -> M5_GANCHO_Y maior;
+#   corredor fora de y~-9 -> M5_SOBE (1 cm = 0,64 cm em y).
 
 
 def m5():
@@ -229,9 +233,8 @@ def m5():
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     andar(-M5_SAI_M6)               # ré reta: não arrasta o carrinho
-    virar_para(M5_GANCHO_RUMO)      # giro único, longe da M7
-    andar(M5_GANCHO)
-    curva(M5_R_M7, M5_M7_RUMO - M5_GANCHO_RUMO)   # entra na linha do braço
+    ir_para(M5_GANCHO_X, M5_GANCHO_Y)   # giro único, longe da M7, e reta
+    curva(M5_R_M7, M5_M7_RUMO - round(rumo()))    # entra na linha do braço
     andar(M5_M7)                    # a peça mole passa de A a B; segue em frente
     virar_para(M5_SOBE_RUMO)        # já longe da M7
     andar(-M5_SOBE)                 # ré em diagonal até a altura do corredor
