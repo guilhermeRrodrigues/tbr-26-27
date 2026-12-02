@@ -157,7 +157,7 @@ M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente no meio do giro da M5
 M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
 M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
-M5_NA_M2 = 1.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5)
+M5_NA_M2 = 0         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA_X = 147.0   # entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
@@ -206,7 +206,12 @@ M5_CORREDOR = 51.5   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o rob
 #                      lado esquerdo bateu na quina do bloco da M5
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~77 y~0)
-M5_FINAL = 74        # cm de ré em RAPIDO no rumo 0 até a base
+M5_FINAL_S = 1.55    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
+#                      base -> aumente (0,1 s = 4,5 cm)
+M5_SOBE2 = 25        # cm do corredor no rumo M5_SOBE2_RUMO: de ré, sobe ~1,7 cm
+M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
+#                      corredor em y~-10,4 a -11,2 tocava a M2). Ainda toca ->
+#                      rumo 5 ou 6; perto demais do bloco da M5 no S -> 3
 # Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
@@ -222,9 +227,10 @@ def m5():
     andar(M5_AVANCO)
     virar_ate_travar(M5_GIRO, ms=300, centro=True)
     andar(-M5_RE, vel=MAXIMO)
-    andar_no_rumo(M5_ATE_M2, 11)
+    andar_no_rumo(M5_ATE_M2, 11, RAPIDO)
     virar_para(70)
-    andar(M5_NA_M2)
+    if M5_NA_M2:
+        andar(M5_NA_M2)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
@@ -236,17 +242,21 @@ def m5():
     ir_para(M5_ENTRA_X, M5_ENTRA_Y)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar(-M5_SAI_M6)               # ré reta: não arrasta o carrinho
+    andar(-M5_SAI_M6, RAPIDO)       # ré reta: não arrasta o carrinho
     ir_para(M5_GANCHO_X, M5_GANCHO_Y)   # giro único, longe da M7, e reta
     curva(M5_R_M7, M5_M7_RUMO - round(rumo()))    # entra na linha do braço
     andar(M5_M7)                    # a peça mole passa de A a B; segue em frente
     virar_para(M5_SOBE_RUMO)        # já longe da M7
     andar(-M5_SOBE)                 # ré em diagonal até a altura do corredor
-    andar_no_rumo(-M5_CORREDOR, 0, parar=False)
+    # Corredor: a 1ª parte sobe (rumo M5_SOBE2_RUMO) para passar longe da M2.
+    andar_no_rumo(-M5_SOBE2, M5_SOBE2_RUMO, RAPIDO, parar=False)
+    andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), 0, RAPIDO, parar=False)
     curva(-M5_R_S, 20, parar=False)
     andar_no_rumo(-M5_S, 20, parar=False)
     curva(-M5_R_S, -20, parar=False)
-    andar_no_rumo(-M5_FINAL, 0, RAPIDO)
+    # Por tempo: a reta por cm terminava com um giro de 1 s para acertar o
+    # rumo já dentro da base (o S chega 3 a 4 graus fora).
+    andar(segundos=-M5_FINAL_S, vel=MAXIMO)
 
 
     
