@@ -160,7 +160,11 @@ M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
 M5_NA_M2 = 1.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
+M5_ENTRA_X = 147.0   # entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
+#                      corridas; acontece quando o giro da M5 trava no bloco) e
+#                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
+#                      Critério no log: erro do andar_no_rumo(.., -40) < 2.
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
@@ -229,7 +233,7 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
-    andar_no_rumo(M5_ENTRA, 1)
+    ir_para(M5_ENTRA_X, M5_ENTRA_Y)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     andar(-M5_SAI_M6)               # ré reta: não arrasta o carrinho
