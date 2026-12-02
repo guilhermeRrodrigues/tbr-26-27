@@ -176,7 +176,7 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 # diagonal até o corredor em y~-7 (a volta das 18h39, que funcionou).
 M5_RECUO = 12.2      # cm de ré no rumo -86 até o giro (x~177 y~5,6)
 M5_M7_RUMO = 82      # rumo da descida (giro horário: a traseira passa a oeste)
-M5_M7 = 13           # cm de frente (x~178,8 y~-7,3); a mesma distância de ré
+M5_M7 = 17           # cm de frente (x~179,4 y~-11,2; 13 era pouco); a ré é igual
 M5_DIAG = 16.5       # cm de ré no rumo -40 até a curva do corredor (emendada,
 #                      passa ~2 cm: x~162 y~-6)
 M5_R_CORR = 10       # cm de raio da curva de ré para o corredor (x~156 y~-8,4)
