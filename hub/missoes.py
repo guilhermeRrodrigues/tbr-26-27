@@ -171,6 +171,7 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 # Ré curta, giro parado ANTES da M7, descida reta de frente com a lateral
 # esquerda levando a alavanca de norte para sul, e volta direto de ré em arco
 # até o corredor (y~-10); depois o S entre x~119 e x~78.
+M5_MEDIR = True      # corrida de medição (02/12): para ao lado da M7 e não volta
 M5_RECUO = 9         # cm de ré no rumo -66 até o giro (x~174,5 y~9)
 M5_M7_RUMO = 96      # rumo da descida de frente, lado esquerdo na M7
 M5_M7 = 25           # cm de frente; a roda esquerda para ao lado da alavanca
@@ -210,6 +211,8 @@ def m5():
     andar_no_rumo(-M5_RECUO, -66)
     virar_para(M5_M7_RUMO)          # giro parado, horário, antes da M7
     andar(M5_M7)                    # desce reto, lado esquerdo na M7
+    if M5_MEDIR:
+        return
     curva(-M5_R_CORR, -M5_M7_RUMO)  # volta de ré até o rumo 0
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
     curva(-M5_R_S, 20, parar=False)
