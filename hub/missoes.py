@@ -164,18 +164,19 @@ M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
-# Volta sem giro parado (02/12 15h58: o corredor em y~-17 derrubava os blocos
-# da M2 e a última curva do S girava a frente em cima do bloco da M5 em x~100).
-# Agora o corredor vai em y~-11,5 (a faixa da ida entre M5 e M2) e o S fica
-# todo entre x~115 e x~75. Na mesa a reta emendada antes da curva passa ~3 cm.
-M5_DESCE = 21        # cm de ré no rumo -80 (a reta emendada passa ~3 cm)
-M5_R_CORR = 8        # cm de raio da curva de ré para o corredor (x~170 y~-11,5)
-M5_CORREDOR = 51.4   # cm de ré no rumo 0 até o S (x~119 y~-11,5)
+# Volta (02/12 16h40: o lado ESQUERDO tem que passar rente à M7). Ré curta, meia-
+# volta horária e descida de frente na M7; depois um arco de ré até o corredor
+# em y~-11,5 (faixa da ida entre M5 e M2) e o S entre x~119 e x~78.
+M5_RECUO = 21        # cm de ré no rumo -78 até a meia-volta (x~174 y~-0,7)
+M5_M7 = 25           # cm de frente no rumo 90, lado esquerdo rente à M7 (y~-25,7)
+M5_R_CORR = 14.2     # cm de raio do arco de ré para o corredor (x~160 y~-11,5)
+M5_CORREDOR = 40.8   # cm de ré no rumo 0 até o S (x~119 y~-11,5)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 24.9          # cm de ré no rumo 20 no meio do S (fim: x~78 y~0)
 M5_FINAL = 78        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: fim do S fora de y~0 -> M5_S (1 cm aqui = 0,34 cm em y); corredor
-# fora de y~-11,5 -> M5_DESCE (1 cm = 1 cm).
+# Ajuste: lado esquerdo longe da M7 -> rumo -78 do recuo mais perto de -80
+# (cada grau ~0,4 cm para leste); fim do S fora de y~0 -> M5_S (1 cm = 0,34 cm
+# em y); corredor fora de y~-11,5 -> M5_R_CORR (1 cm = 1 cm).
 
 
 def m5():
@@ -200,8 +201,10 @@ def m5():
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar_no_rumo(-M5_DESCE, -80, parar=False)
-    curva(-M5_R_CORR, 80)       # para no fim: crava o rumo 0 (raio curto)
+    andar_no_rumo(-M5_RECUO, -78)
+    virar_para(90)                  # meia-volta horária
+    andar(M5_M7)                    # desce de frente, esquerdo rente à M7
+    curva(-M5_R_CORR, -90)          # ré subindo para oeste até o rumo 0
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
     curva(-M5_R_S, 20, parar=False)
     andar_no_rumo(-M5_S, 20, parar=False)
