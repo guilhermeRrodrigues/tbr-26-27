@@ -151,22 +151,24 @@ def m4_e_m8():
 # Mesa, 28/11: 102 -> 99,5 (pedido), depois +1,5 -> 101.
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
-M5_RETA = 101        # cm em RAPIDO até a M5
+M5_RETA = 102        # cm em RAPIDO até a M5 (02/12: +1, bloco 1 cm à frente)
 M5_GIRO = -55        # rumo do giro até travar com o bloco da M5 (era -50)
+M5_ATE_M2 = 34       # cm no rumo 6 até a M2 (-1 para compensar o +1 da M5)
+M5_NA_M2 = 4.5       # cm até a M2 no rumo 70 (02/12: 1,5 cm mais para trás)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
-# Laço M6/M7. 18h53: a 6 cm da M6 e batia nos pilares da M2 -> pista 3,5
-# mais perto da M6, corredor mais ao norte e até a oeste da mesa.
-M5_ENTRA = 16.5      # cm no rumo -6 até o vão (T: x~147,8 y~-8,3)
-M5_PISTA = 32        # cm no rumo -40, 2 cm DENTRO da M6 (T: x~172,3 y~12,3)
-M5_DESCE = 29.0      # cm de ré no rumo -77, rente à M7 (T: x~166 y~-16)
-M5_CORREDOR = 45     # cm de ré no rumo 0, entre M6 e mesa (emendado)
-# 19h17: a reta de x~100 até a base batia na frente da M2 (parou em x=53
-# y=-11): ré na diagonal até a linha da ida (y~0) e só então a base.
-M5_R_DIAG = 20       # cm de raio da curva de ré de 0 para 39 (19h27: o giro
-#                      parado para 39 travava e a diagonal não andava)
-M5_DIAG = 32         # cm de ré no rumo 39 (T: x~76,5 y~-2; gêmeo)
-# Ajuste: raspou na M6 -> rumo -6 da entrada maior; na mesa da M2 -> menor.
-# Barra da M6 perto demais na pista -> M5_ENTRA menor.
+# Laço M6/M7, M6 com folga de -5 (empurra 5 cm). Alvos (linhas T):
+M5_ENTRA = 15.3      # cm no rumo -10 até o vão (x~145,9 y~-6,0)
+M5_PISTA = 32        # cm no rumo -40, 5 cm DENTRO da M6 (x~170,4 y~14,6)
+# Volta sem giro parado (02/12: o voltar_base girava em cima da M4, o
+# corredor em y=-19 raspava na mesa da M2 e tudo levava 9,5 s). Na mesa a
+# curva de ré emendada faz a conta certa (28/11: 107,8;-15,1 contra 107,6;-14,4).
+M5_DESCE = 16        # cm de ré no rumo -85 (x~169 y~-1,3)
+M5_R_CORR = 15       # cm de raio da curva de ré para o corredor (x~154 y~-15)
+M5_CORREDOR = 20     # cm de ré no rumo 0, entre M6 e mesa da M2 (x~134 y~-15)
+M5_R_S = 25          # cm de raio das duas curvas do S até a linha da ida
+M5_S = 16.7          # cm de ré no rumo 30, no meio do S (fim do S: x~94,6 y~0)
+M5_FINAL = 94.5      # cm de ré em RAPIDO no rumo 0 até a base
+# Ajuste: fim do S fora de y~0 -> M5_S (1 cm aqui = 0,5 cm em y).
 
 
 def m5():
@@ -175,9 +177,9 @@ def m5():
     andar_no_rumo(M5_RETA, 0, RAPIDO)
     virar_ate_travar(M5_GIRO, ms=300, centro=True)
     andar(-10, vel=MAXIMO)
-    andar_no_rumo(35, 6)
+    andar_no_rumo(M5_ATE_M2, 6)
     virar_para(70)
-    andar(6)
+    andar(M5_NA_M2)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
@@ -186,13 +188,15 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-7)
-    andar_no_rumo(M5_ENTRA, -6)
+    andar_no_rumo(M5_ENTRA, -10)
     andar_no_rumo(M5_PISTA, -40)
-    andar_no_rumo(-M5_DESCE, -77)
+    andar_no_rumo(-M5_DESCE, -85, parar=False)
+    curva(-M5_R_CORR, 85, parar=False)
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
-    curva(-M5_R_DIAG, 39, parar=False)
-    andar_no_rumo(-M5_DIAG, 39)
-    voltar_base(de_re=True)
+    curva(-M5_R_S, 30, parar=False)
+    andar_no_rumo(-M5_S, 30, parar=False)
+    curva(-M5_R_S, -30, parar=False)
+    andar_no_rumo(-M5_FINAL, 0, RAPIDO)
 
 
     
