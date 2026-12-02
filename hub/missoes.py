@@ -164,22 +164,25 @@ M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
-# Volta (02/12 18h: o lado ESQUERDO empurra a alavanca da ponta sul da M7, a
-# no máximo 4,5 cm). Ré, giro parado, descida RETA de frente e volta direto de
-# ré em arco até o corredor (y~-10); depois o S entre x~119 e x~78.
-# 17h15: o gancho de ré batia a lateral na M7 e o fim da descida batia na M2.
-# 17h46: a curva de frente no fim da descida batia na M7 e perdia tempo.
-M5_RECUO = 15.3      # cm de ré no rumo -86 até o giro (x~177,1 y~1,9)
-M5_M7_RUMO = 105     # rumo da descida de frente, lado esquerdo na M7
-M5_M7 = 19           # cm de frente até a ponta sul da M7 (x~172,2 y~-16,4)
-M5_R_CORR = 5        # cm de raio do arco de ré para o corredor (x~167,4 y~-10)
-M5_CORREDOR = 48.4   # cm de ré no rumo 0 até o S (x~119 y~-10)
+# Volta (02/12 18h30). A alavanca da M7 fica a 10 cm da borda leste e 70 cm da
+# borda norte (trena): no tapete, x~185 y~-23. Pelas batidas, a odometria nesse
+# canto está ~4 cm a oeste e ~7 cm ao norte do robô real, então para o robô a
+# alavanca fica em x~181 y~-16 e a ponta norte da M7 em y~-11.
+# Ré curta, giro parado ANTES da M7, descida reta de frente com a lateral
+# esquerda levando a alavanca de norte para sul, e volta direto de ré em arco
+# até o corredor (y~-10); depois o S entre x~119 e x~78.
+M5_RECUO = 9         # cm de ré no rumo -66 até o giro (x~174,5 y~9)
+M5_M7_RUMO = 96      # rumo da descida de frente, lado esquerdo na M7
+M5_M7 = 25           # cm de frente; a roda esquerda para ao lado da alavanca
+#                      (x~171,9 y~-16), a ~2,5 cm dela
+M5_R_CORR = 5.4      # cm de raio do arco de ré para o corredor (x~166,5 y~-10)
+M5_CORREDOR = 47.5   # cm de ré no rumo 0 até o S (x~119 y~-10)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 24.9          # cm de ré no rumo 20 no meio do S (fim: x~78 y~0)
 M5_FINAL = 78        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: lado esquerdo longe da M7 -> M5_M7_RUMO menor (1 grau ~0,3 cm para
-# leste no fim); não chega à ponta sul -> M5_M7 maior; bate na M2 -> M5_M7
-# menor; corredor fora de y~-10 -> M5_R_CORR.
+# Ajuste: gira em cima da M7 -> M5_RECUO menor; lado esquerdo longe da
+# alavanca -> M5_M7_RUMO menor (1 grau ~0,4 cm para leste no fim); não leva a
+# alavanca até o fim -> M5_M7 maior; perto da M2 -> M5_M7 menor.
 
 
 def m5():
@@ -204,8 +207,8 @@ def m5():
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar_no_rumo(-M5_RECUO, -86)
-    virar_para(M5_M7_RUMO)          # giro parado, anti-horário
+    andar_no_rumo(-M5_RECUO, -66)
+    virar_para(M5_M7_RUMO)          # giro parado, horário, antes da M7
     andar(M5_M7)                    # desce reto, lado esquerdo na M7
     curva(-M5_R_CORR, -M5_M7_RUMO)  # volta de ré até o rumo 0
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
