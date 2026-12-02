@@ -164,22 +164,22 @@ M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
-# Volta (02/12 17h: o lado ESQUERDO tem que passar rente à M7). Ré, gancho de
-# ré para leste (arco fechado de 178 graus, sem giro parado) e descida de
-# FRENTE em diagonal na M7; depois um arco de ré até o corredor em y~-11
-# (faixa da ida entre M5 e M2) e o S entre x~119 e x~78.
-M5_RECUO = 20        # cm de ré no rumo -70 até o gancho (x~171,6 y~1)
-M5_R_GANCHO = 4      # cm de raio do gancho de ré (fim: x~179 y~-1,9 rumo 112)
-M5_M7_RUMO = 112     # rumo da descida de frente, lado esquerdo na M7
-M5_M7 = 21.7         # cm de frente até o lado da M7 (x~170,9 y~-22)
-M5_R_CORR = 8        # cm de raio do arco de ré para o corredor (x~163,5 y~-11)
-M5_CORREDOR = 44.5   # cm de ré no rumo 0 até o S (x~119 y~-11)
+# Volta (02/12 17h30: o lado ESQUERDO empurra a alavanca da ponta sul da M7,
+# a no máximo 4,5 cm). Ré, giro parado e descida de FRENTE, chegando paralelo
+# à M7; depois um arco de ré até o corredor em y~-10 e o S entre x~119 e x~78.
+# 17h15: o gancho de ré batia a lateral na M7 e o fim da descida batia na M2.
+M5_RECUO = 16        # cm de ré no rumo -77 até o giro (x~174,9 y~2,5)
+M5_DESCE = 10        # cm de frente no rumo 80 depois do giro (x~176,7 y~-7,4)
+M5_R_M7 = 12         # cm de raio da curva até o rumo 128, paralelo à M7
+#                      (fim: x~174,3 y~-16,8, lado esquerdo a ~1 cm da M7)
+M5_R_CORR = 4        # cm de raio do arco de ré para o corredor (x~171 y~-10,3)
+M5_CORREDOR = 52.1   # cm de ré no rumo 0 até o S (x~119 y~-10,3)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 24.9          # cm de ré no rumo 20 no meio do S (fim: x~78 y~0)
 M5_FINAL = 78        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: lado esquerdo longe da M7 -> M5_RECUO menor (gancho e descida sobem
-# para nordeste); batendo na M7 -> M5_RECUO maior; corredor fora de y~-11 ->
-# M5_R_CORR; fim do S fora de y~0 -> M5_S (1 cm = 0,34 cm em y).
+# Ajuste: lado esquerdo longe da M7 -> M5_RECUO menor ou rumo 80 da descida
+# menor (vai mais para leste); não chega à ponta sul -> M5_DESCE maior;
+# bate na M2 -> M5_DESCE menor; corredor fora de y~-10 -> M5_R_CORR.
 
 
 def m5():
@@ -204,10 +204,11 @@ def m5():
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar_no_rumo(-M5_RECUO, -70)   # para: emendada, o gancho sai torto
-    curva(-M5_R_GANCHO, M5_M7_RUMO - 290)   # gancho de ré, -178 graus
-    andar_no_rumo(M5_M7, M5_M7_RUMO)        # de frente, esquerdo na M7
-    curva(-M5_R_CORR, -M5_M7_RUMO)          # ré até o rumo 0
+    andar_no_rumo(-M5_RECUO, -77)
+    virar_para(80)                  # giro parado, horário (traseira a oeste)
+    andar(M5_DESCE)
+    curva(M5_R_M7, 48)              # de frente até o rumo 128, rente à M7
+    curva(-M5_R_CORR, -128)         # ré até o rumo 0
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
     curva(-M5_R_S, 20, parar=False)
     andar_no_rumo(-M5_S, 20, parar=False)
