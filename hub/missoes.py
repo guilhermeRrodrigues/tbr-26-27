@@ -157,7 +157,7 @@ M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente no meio do giro da M5
 M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
 M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
-M5_NA_M2 = 2.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5)
+M5_NA_M2 = 1.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
@@ -228,7 +228,7 @@ def m5():
     # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
-    andar(-7)
+    andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
