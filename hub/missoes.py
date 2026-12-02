@@ -164,26 +164,28 @@ M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
-# Volta (02/12 18h30). A alavanca da M7 fica a 10 cm da borda leste e 70 cm da
-# borda norte (trena): no tapete, x~185 y~-23. Pelas batidas, a odometria nesse
-# canto está ~4 cm a oeste e ~7 cm ao norte do robô real, então para o robô a
-# alavanca fica em x~181 y~-16 e a ponta norte da M7 em y~-11.
-# Ré curta, giro parado ANTES da M7, descida reta de frente com a lateral
-# esquerda levando a alavanca de norte para sul, e volta direto de ré em arco
-# até o corredor (y~-10); depois o S entre x~119 e x~78.
-M5_MEDIR = True      # corrida de medição (02/12): para ao lado da M7 e não volta
-M5_RECUO = 9         # cm de ré no rumo -66 até o giro (x~174,5 y~9)
-M5_M7_RUMO = 96      # rumo da descida de frente, lado esquerdo na M7
-M5_M7 = 25           # cm de frente; a roda esquerda para ao lado da alavanca
-#                      (x~171,9 y~-16), a ~2,5 cm dela
-M5_R_CORR = 5.4      # cm de raio do arco de ré para o corredor (x~166,5 y~-10)
-M5_CORREDOR = 47.5   # cm de ré no rumo 0 até o S (x~119 y~-10)
+# M7 e volta (02/12 18h40, depois da corrida de medição das 18h32). Com o robô
+# parado em x~173,3 y~-15,8 rumo 95, a alavanca estava 10 cm para fora da
+# lateral esquerda e 13 cm atrás da roda: para o robô ela fica em x~192 y~-4,5.
+# A peça mole da frente esquerda só empurra com a lateral a ~4 cm da alavanca.
+# Ré, giro parado longe da M7, descida de frente passando a 4 cm da alavanca,
+# ré pelo MESMO caminho (nenhum giro ao lado da M7: o arco de ré batia nela e a
+# tirava do lugar), giro parado de novo e ré em diagonal até o corredor em
+# y~-8,4 (16h09: livre da M2; em y~-12,8 derrubava os blocos).
+M5_RECUO = 12.2      # cm de ré no rumo -82 até o giro (x~176,5 y~6)
+M5_M7_RUMO = 72      # rumo da descida; a alavanca fica a 4 cm da lateral
+M5_M7 = 18.2         # cm de frente (x~182 y~-11,3); a mesma distância de ré
+M5_DIAG = 16.5       # cm de ré no rumo -40 até a curva do corredor (emendada,
+#                      passa ~2 cm: x~162 y~-6)
+M5_R_CORR = 10       # cm de raio da curva de ré para o corredor (x~156 y~-8,4)
+M5_CORREDOR = 38     # cm de ré no rumo 0 até o S (x~119 y~-8,4)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
-M5_S = 24.9          # cm de ré no rumo 20 no meio do S (fim: x~78 y~0)
-M5_FINAL = 78        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: gira em cima da M7 -> M5_RECUO menor; lado esquerdo longe da
-# alavanca -> M5_M7_RUMO menor (1 grau ~0,4 cm para leste no fim); não leva a
-# alavanca até o fim -> M5_M7 maior; perto da M2 -> M5_M7 menor.
+M5_S = 21            # cm de ré no rumo 20 no meio do S (fim: x~82 y~0)
+M5_FINAL = 82        # cm de ré em RAPIDO no rumo 0 até a base
+# Ajuste: lateral longe da alavanca -> M5_M7_RUMO menor (1 grau ~0,3 cm para
+# leste na alavanca); carroceria batendo na M7 -> maior; a peça mole não passa
+# da alavanca -> M5_M7 maior; corredor fora de y~-8,4 -> M5_DIAG (1 cm = 0,64
+# cm em y); fim do S fora de y~0 -> M5_S (1 cm = 0,34 cm em y).
 
 
 def m5():
@@ -208,12 +210,13 @@ def m5():
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar_no_rumo(-M5_RECUO, -66)
-    virar_para(M5_M7_RUMO)          # giro parado, horário, antes da M7
-    andar(M5_M7)                    # desce reto, lado esquerdo na M7
-    if M5_MEDIR:
-        return
-    curva(-M5_R_CORR, -M5_M7_RUMO)  # volta de ré até o rumo 0
+    andar_no_rumo(-M5_RECUO, -82)
+    virar_para(M5_M7_RUMO)          # giro parado, horário, longe da M7
+    andar(M5_M7)                    # a peça mole leva a alavanca para o sul
+    andar(-M5_M7)                   # ré pelo mesmo caminho
+    virar_para(-40)                 # giro parado, anti-horário
+    andar_no_rumo(-M5_DIAG, -40, parar=False)
+    curva(-M5_R_CORR, 40)           # para no fim: crava o rumo 0
     andar_no_rumo(-M5_CORREDOR, 0, parar=False)
     curva(-M5_R_S, 20, parar=False)
     andar_no_rumo(-M5_S, 20, parar=False)
