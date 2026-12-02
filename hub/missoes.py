@@ -164,17 +164,19 @@ M5_ENTRA = 16.7      # cm no rumo 1 até o vão (x~146,8 y~-7,1)
 M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
-# M7 e volta (02/12 18h40, depois da corrida de medição das 18h32). Com o robô
-# parado em x~173,3 y~-15,8 rumo 95, a alavanca estava 10 cm para fora da
-# lateral esquerda e 13 cm atrás da roda: para o robô ela fica em x~192 y~-4,5.
-# A peça mole da frente esquerda só empurra com a lateral a ~4 cm da alavanca.
-# Ré, giro parado longe da M7, descida de frente passando a 4 cm da alavanca,
-# ré pelo MESMO caminho (nenhum giro ao lado da M7: o arco de ré batia nela e a
-# tirava do lugar), giro parado de novo e ré em diagonal até o corredor em
-# y~-8,4 (16h09: livre da M2; em y~-12,8 derrubava os blocos).
-M5_RECUO = 12.2      # cm de ré no rumo -82 até o giro (x~176,5 y~6)
-M5_M7_RUMO = 72      # rumo da descida; a alavanca fica a 4 cm da lateral
-M5_M7 = 18.2         # cm de frente (x~182 y~-11,3); a mesma distância de ré
+# M7 e volta (02/12 19h). A M7 é uma gangorra: braço diagonal sobre a base
+# redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
+# mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
+# passar POR CIMA do braço, de A para B. Medição das 18h32 (robô parado em
+# x~173,3 y~-15,8 rumo 95, C a 10 cm da lateral e 13 cm atrás da roda) mais a
+# foto: para o robô, C~(192; -4,5), A~(196; 0) e B~(188,5; -8,5).
+# 18h39: descendo no rumo 72 a 4 cm de C a carroceria batia em B.
+# Agora desce quase para o sul, com a lateral a ~2 cm de B e C debaixo da peça
+# mole; ré pelo MESMO caminho (nenhum giro ao lado da M7), giro parado e ré em
+# diagonal até o corredor em y~-7 (a volta das 18h39, que funcionou).
+M5_RECUO = 12.2      # cm de ré no rumo -86 até o giro (x~177 y~5,6)
+M5_M7_RUMO = 82      # rumo da descida (giro horário: a traseira passa a oeste)
+M5_M7 = 13           # cm de frente (x~178,8 y~-7,3); a mesma distância de ré
 M5_DIAG = 16.5       # cm de ré no rumo -40 até a curva do corredor (emendada,
 #                      passa ~2 cm: x~162 y~-6)
 M5_R_CORR = 10       # cm de raio da curva de ré para o corredor (x~156 y~-8,4)
@@ -182,10 +184,10 @@ M5_CORREDOR = 38     # cm de ré no rumo 0 até o S (x~119 y~-8,4)
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 21            # cm de ré no rumo 20 no meio do S (fim: x~82 y~0)
 M5_FINAL = 82        # cm de ré em RAPIDO no rumo 0 até a base
-# Ajuste: lateral longe da alavanca -> M5_M7_RUMO menor (1 grau ~0,3 cm para
-# leste na alavanca); carroceria batendo na M7 -> maior; a peça mole não passa
-# da alavanca -> M5_M7 maior; corredor fora de y~-8,4 -> M5_DIAG (1 cm = 0,64
-# cm em y); fim do S fora de y~0 -> M5_S (1 cm = 0,34 cm em y).
+# Ajuste: carroceria batendo na ponta B -> M5_M7_RUMO maior (1 grau ~0,25 cm
+# para oeste em B); peça mole fraca sobre o braço -> M5_M7_RUMO menor; a peça
+# mole não passa de B -> M5_M7 maior; corredor fora de y~-7 -> M5_DIAG (1 cm =
+# 0,64 cm em y); fim do S fora de y~0 -> M5_S (1 cm = 0,34 cm em y).
 
 
 def m5():
@@ -210,9 +212,9 @@ def m5():
     andar_no_rumo(M5_ENTRA, 1)
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
-    andar_no_rumo(-M5_RECUO, -82)
+    andar_no_rumo(-M5_RECUO, -86)
     virar_para(M5_M7_RUMO)          # giro parado, horário, longe da M7
-    andar(M5_M7)                    # a peça mole leva a alavanca para o sul
+    andar(M5_M7)                    # a peça mole passa sobre o braço, de A a B
     andar(-M5_M7)                   # ré pelo mesmo caminho
     virar_para(-40)                 # giro parado, anti-horário
     andar_no_rumo(-M5_DIAG, -40, parar=False)
