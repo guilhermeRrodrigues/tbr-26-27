@@ -167,15 +167,17 @@ def m4_e_m8():
 # e y-0,64. Pelo mapa: gangorra de x~0 a 21 em y~-39 a -41,5; rampa de x~41 a
 # 50 em y~-29 a -51 (meio em y~-40); áreas dos blocos em x~68; parede oeste em
 # x~-14 e sul em y~-52. Esperado: medição em x~16 y~-22; vértice em x~2 y~-33.
-# Por isso M4N_MEDE = True: a ré PARA antes do vértice, longe da gangorra e
-# das paredes. Meça na régua, ao longo da diagonal, quanto a traseira ainda
-# pode recuar (define M4N_RE) e a folga até a parede oeste e a ponta oeste da
-# gangorra. Só depois M4N_MEDE = False.
-# Ajuste: vértice fora -> M4N_RE; ponto de encostar na rampa -> M4N_X / M4N_Y
-# (linha "m4n na rampa"); rampa curta ou longa -> M4N_EMPURRA.
-M4N_MEDE = True      # True = para antes do vértice para medir; False = inteira
-M4N_RE_MEDE = 86     # cm de ré na diagonal até a parada de medição
-M4N_RE = 104         # cm de ré na diagonal até o vértice
+# Mesa, 03/12 16h18 (ré reta de 86): parou em x~22 y~-30 (odometria), no rumo
+# -40, com a traseira a 6 cm da gangorra. Pedido: endireitar antes, para ficar
+# no rumo 0 a uns 3 cm da gangorra. Daí a curva de ré no fim: ela anda
+# 0,64 x raio para oeste e 0,23 x raio para o sul. Esperado: x~8 y~-36.
+# M4N_MEDE = True para no fim dessa curva, paralelo à gangorra, para conferir.
+# Ajuste: longe/perto da gangorra (norte/sul) -> M4N_RE (1 cm de ré = 0,64 cm
+# para o sul); ponto de encostar na rampa -> M4N_X / M4N_Y (linha "m4n na
+# rampa"); rampa curta ou longa -> M4N_EMPURRA.
+M4N_MEDE = True      # True = para no rumo 0 ao lado da gangorra; False = inteira
+M4N_RE = 88          # cm de ré na diagonal, até o começo da curva de ré
+M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
 M4N_X = 31.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -40.0        # (ir_para): no meio da rampa, com a frente quase nela
 M4N_EMPURRA = 19     # cm em LENTO no rumo 0, empurrando a rampa
@@ -183,14 +185,14 @@ M4N_EMPURRA = 19     # cm em LENTO no rumo 0, empurrando a rampa
 
 def m4_m1_m3():
     _m4_ate_m8()
-    if M4N_MEDE:
-        andar_no_rumo(-M4N_RE_MEDE, -40)
-        print("m4n mede", posicao())
-        return
-    # Ré reta parando: os ~100 cm dão espaço para corrigir o rumo da emenda.
+    # Ré reta parando (corrige o rumo da emenda) e curva de ré até o rumo 0,
+    # que também para: o rumo fica firme ao lado da gangorra.
     andar_no_rumo(-M4N_RE, -40)
-    print("m4n vertice", posicao())
-    # Gira ~55 graus e vai por cima da gangorra até a rampa, em LENTO.
+    curva(-M4N_R, 40)
+    print("m4n mede", posicao())
+    if M4N_MEDE:
+        return
+    # RASCUNHO, ainda não medido: vai até o meio da rampa, em LENTO.
     ir_para(M4N_X, M4N_Y, LENTO)
     print("m4n na rampa", posicao())
     andar_no_rumo(M4N_EMPURRA, 0, LENTO)
