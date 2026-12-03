@@ -32,4 +32,5 @@ SAIDAS = (
     ("M5", m8_maker),
     ("M9", m9),
     ("M3 mede", m4_mede),
+    ("M3 M1 rampa", m4_m1_m3),
 )

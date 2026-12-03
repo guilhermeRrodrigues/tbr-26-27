@@ -128,7 +128,9 @@ def _m4_lado(onde):
     print("m4 lado", onde, (x - 40.9) * 0.643 - (y - 1.7) * 0.766, r)
 
 
-def m4_e_m8():
+def _m4_ate_m8():
+    # Ida até a M8 e o começo da volta (ré reto e curva de ré para a diagonal),
+    # igual para a m4_e_m8 e para a m4_m1_m3.
     andar_no_rumo(M4C_RETA1, 0, parar=False)
     curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG, -40, parar=False)
@@ -143,10 +145,55 @@ def m4_e_m8():
     andar(-M4C_RE, parar=False)
     curva(-M4C_R3, -43, parar=False)
     _m4_lado("volta")
+
+
+def m4_e_m8():
+    _m4_ate_m8()
     andar_no_rumo(-M4C_VOLTA, -40, parar=False)
     # Depois do arco, um arco só de ré até a base, com o giro em RELAMPAGO.
     modo_giro(RELAMPAGO)
     voltar_base(de_re=True, arco=True)
+
+
+# M3 + M1 + rampa (03/12, TENTATIVA): a mesma ida da m4_e_m8, mas na volta, em
+# vez de ir para a base, o robô para depois do arco, vira para oeste, faz um U
+# de frente por dentro da base (que tem de estar LIVRE, sem gabarito), passa
+# rente à gangorra da M1 (a peça fixa baixa a ponta leste) e empurra a rampa
+# da M3 pelo meio até as 3 áreas dos blocos. Termina encostado na rampa.
+#
+# ATENÇÃO: os números daqui para baixo saíram do DESENHO do mapa (erro de uns
+# 4 cm), não da mesa. Pelo mapa: gangorra de x~0,5 a 21 em y~-39 a -42; rampa
+# de x~41 a 50 em y~-29 a -51 (meio em y~-40); áreas dos blocos em x~68.
+# Por isso M4N_MEDE = True: o robô PARA no fim do U (x~16 y~-26 rumo 0, pelo
+# desenho com o lado direito ~4 cm ao norte da gangorra) e fica lá. Meça na
+# régua: do lado direito do robô até a gangorra, da frente do robô até a rampa,
+# e quanto o meio da rampa está ao sul do meio do robô. Com isso se acertam
+# M4N_X / M4N_Y / M4N_EMPURRA, e só então M4N_MEDE = False.
+# Ajuste do U (linha T da curva): x fora -> M4N_OESTE; y fora -> M4N_R (o U
+# desce 2 x raio); encostando na parede oeste da base -> menos M4N_OESTE.
+M4N_MEDE = True      # True = para no fim do U para medir; False = corrida inteira
+M4N_VOLTA = 52       # cm de ré na diagonal, por baixo do arco, até parar (x~42 y~0)
+M4N_OESTE = 26       # cm de frente no rumo 180 até o começo do U (x~16)
+M4N_R = 13           # cm de raio do U de 180 graus (fim: x~16 y~-26 rumo 0)
+M4N_X = 30.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
+M4N_Y = -40.0        # (ir_para): no meio da rampa, com a frente quase nela
+M4N_EMPURRA = 19     # cm em LENTO no rumo 0, empurrando a rampa
+
+
+def m4_m1_m3():
+    _m4_ate_m8()
+    # Para depois do arco (em PRECISO, parando: o trecho novo é de precisão).
+    andar_no_rumo(-M4N_VOLTA, -40)
+    virar_para(180)
+    andar_no_rumo(M4N_OESTE, 180, parar=False)
+    curva(M4N_R, -180)
+    print("m4n fim do U", posicao())
+    if M4N_MEDE:
+        return
+    ir_para(M4N_X, M4N_Y)
+    print("m4n na rampa", posicao())
+    andar_no_rumo(M4N_EMPURRA, 0, LENTO)
+    print("m4n fim", posicao())
 
 
 # Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
