@@ -142,6 +142,24 @@ def m4_e_m8():
     voltar_base(de_re=True, arco=True)
 
 
+# Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
+# LENTO antes dos pés do arco e fica parada. Meça com a régua a folga do robô
+# (o ponto mais largo) até cada pé: desvio = (esquerda - direita) / 2, + = robô
+# à direita. A odometria ("m4 lado") não enxerga o erro da largada; a régua sim.
+#   M4M_PARA = 8   para logo antes dos pés (5 largadas, recolocando o robô).
+#   M4M_PARA = 27  para onde a m4_e_m8 começa a curva para a M8 (= M4C_ARCO).
+M4M_PARA = 8         # cm em LENTO depois da diagonal, até parar
+
+
+def m4_mede():
+    andar_no_rumo(M4C_RETA1, 0, parar=False)
+    curva(M4C_R1, -40)
+    andar_no_rumo(M4C_DIAG, -40, parar=False)
+    _m4_lado("ida")
+    andar_no_rumo(M4M_PARA, -40, LENTO)
+    _m4_lado("mede")
+
+
 # Saída 4: M5 (reta de 102 e giro até travar) e M2 (anexo2 no rumo 70).
 # Log 26/11 (versão anterior, no git): 21,3 s. Tirado o virar_para(0) (o
 # andar_no_rumo(35, 6) já gira de -50 direto para 6), a reta de 102 em RAPIDO
