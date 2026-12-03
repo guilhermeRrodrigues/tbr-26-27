@@ -175,16 +175,23 @@ def m4_e_m8():
 # gangorra (foto: centro ~2,5 cm ao norte do meio da faixa) e com a traseira
 # na borda oeste. Para o lado direito ficar a 3 cm da faixa faltam ~9,5 cm
 # para o norte: ré 88 -> 73 (também fica ~11,5 cm mais a leste; x~21 y~-23).
+# 16h27 (ré 70): parada boa (x~20 y~-22 rumo 0, ao norte da gangorra).
+# Resto até a rampa (ESTIMADO pela foto e pelo mapa, ainda sem medida da
+# mesa): na odometria a faixa da gangorra vai de x~11 a ~30 com o meio em
+# y~-35; a rampa deve começar em x~50, com o meio também em y~-35. O robô
+# anda M4N_LESTE ao lado da gangorra, desce em diagonal por cima da ponta
+# leste até (M4N_X, M4N_Y), vira para 0 e empurra.
 # M4N_MEDE = True para no fim dessa curva, paralelo à gangorra, para conferir.
 # Ajuste: longe/perto da gangorra (norte/sul) -> M4N_RE (1 cm de ré = 0,64 cm
 # para o sul); ponto de encostar na rampa -> M4N_X / M4N_Y (linha "m4n na
 # rampa"); rampa curta ou longa -> M4N_EMPURRA.
-M4N_MEDE = True      # True = para no rumo 0 ao lado da gangorra; False = inteira
+M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteira
 M4N_RE = 70          # cm de ré na diagonal, até o começo da curva de ré
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
-M4N_X = 31.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
-M4N_Y = -40.0        # (ir_para): no meio da rampa, com a frente quase nela
-M4N_EMPURRA = 19     # cm em LENTO no rumo 0, empurrando a rampa
+M4N_LESTE = 8        # cm de frente no rumo 0, ao lado da gangorra
+M4N_X = 42.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
+M4N_Y = -35.0        # (ir_para): no meio da rampa, com a frente ~5 cm antes dela
+M4N_EMPURRA = 23     # cm em LENTO no rumo 0: ~5 até encostar + ~18 empurrando
 
 
 def m4_m1_m3():
@@ -196,7 +203,7 @@ def m4_m1_m3():
     print("m4n mede", posicao())
     if M4N_MEDE:
         return
-    # RASCUNHO, ainda não medido: vai até o meio da rampa, em LENTO.
+    andar_no_rumo(M4N_LESTE, 0, LENTO)
     ir_para(M4N_X, M4N_Y, LENTO)
     print("m4n na rampa", posicao())
     andar_no_rumo(M4N_EMPURRA, 0, LENTO)
