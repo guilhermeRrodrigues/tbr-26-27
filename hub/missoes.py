@@ -181,6 +181,11 @@ def m4_e_m8():
 # y~-35; a rampa deve começar em x~50, com o meio também em y~-35. O robô
 # anda M4N_LESTE ao lado da gangorra, desce em diagonal por cima da ponta
 # leste até (M4N_X, M4N_Y), vira para 0 e empurra.
+# 16h29 (LESTE 8, X 42, EMPURRA 23): fez o desenho (diagonal no rumo 47 até
+# x=42,1 y=-35,2; fim em x=64,8), mas passou longe da gangorra e só terminou
+# a diagonal já em cima da rampa (no meio dela: o y está certo). Daí a
+# diagonal 8 cm mais a oeste: LESTE 8 -> 0 e X 42 -> 34, com o mesmo fim
+# (EMPURRA 23 -> 31).
 # M4N_MEDE = True para no fim dessa curva, paralelo à gangorra, para conferir.
 # Ajuste: longe/perto da gangorra (norte/sul) -> M4N_RE (1 cm de ré = 0,64 cm
 # para o sul); ponto de encostar na rampa -> M4N_X / M4N_Y (linha "m4n na
@@ -188,10 +193,10 @@ def m4_e_m8():
 M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteira
 M4N_RE = 70          # cm de ré na diagonal, até o começo da curva de ré
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
-M4N_LESTE = 8        # cm de frente no rumo 0, ao lado da gangorra
-M4N_X = 42.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
-M4N_Y = -35.0        # (ir_para): no meio da rampa, com a frente ~5 cm antes dela
-M4N_EMPURRA = 23     # cm em LENTO no rumo 0: ~5 até encostar + ~18 empurrando
+M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
+M4N_X = 34.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
+M4N_Y = -35.0        # (ir_para): no meio da rampa, antes de encostar nela
+M4N_EMPURRA = 31     # cm em LENTO no rumo 0, até o fim do empurrão (x~65)
 
 
 def m4_m1_m3():
@@ -203,7 +208,8 @@ def m4_m1_m3():
     print("m4n mede", posicao())
     if M4N_MEDE:
         return
-    andar_no_rumo(M4N_LESTE, 0, LENTO)
+    if M4N_LESTE:
+        andar_no_rumo(M4N_LESTE, 0, LENTO)
     ir_para(M4N_X, M4N_Y, LENTO)
     print("m4n na rampa", posicao())
     andar_no_rumo(M4N_EMPURRA, 0, LENTO)
