@@ -99,26 +99,33 @@ def coleta2():
 # O log imprime "m4 lado" (cm à direita (+) ou à esquerda (-) da linha que
 # passa certo no arco, e o rumo) em ida, ida2 e volta.
 #
+# Medição de 03/12 ("M3 mede", 6 largadas, folga na régua até cada pé): a folga
+# total é ~1 cm (0,5 por lado) e o desvio foi +2,5 +1,5 +0,5 -2,5 +1,25 +1,25
+# (+ = à direita), com o "m4 lado" sempre perto de zero: a odometria NÃO vê o
+# erro da largada. Média +0,75 -> linha 0,75 cm à esquerda (RETA1 -1,2, DIAG
+# +0,9, RE +1,2). O espalhamento (5 cm) é muito maior que a folga: só as
+# constantes não garantem a passagem.
+#
 # Histórico (git): a versão com paradas nos giros e a versão em passos de
 # reserva foram tiradas do arquivo; estão nos commits 626a5dc e 14ce93a.
 # A parada de medição (M4C_MEDE, antes dos ganchos) dava salto de rumo de ~6
 # graus na reta seguinte, e por isso foi removida.
-M4C_RETA1 = 30.6     # cm em NORMAL, da largada até o começo da primeira curva
+M4C_RETA1 = 29.4     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
-M4C_DIAG = 23        # cm em NORMAL na diagonal, antes do arco
+M4C_DIAG = 23.9      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
 M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 29.5        # cm de ré reto na M8, até o começo da curva de volta
+M4C_RE = 30.7        # cm de ré reto na M8, até o começo da curva de volta
 M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 
 def _m4_lado(onde):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
-    # x=42,1 y=1,7 (log de 26/11). + = à direita de quem vai.
+    # x=40,9 y=1,7 (log de 26/11, 1,2 cm a oeste em 03/12). + = à direita.
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 42.1) * 0.643 - (y - 1.7) * 0.766, r)
+    print("m4 lado", onde, (x - 40.9) * 0.643 - (y - 1.7) * 0.766, r)
 
 
 def m4_e_m8():
