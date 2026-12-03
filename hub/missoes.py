@@ -180,7 +180,7 @@ def m4_e_m8():
 # para o sul); ponto de encostar na rampa -> M4N_X / M4N_Y (linha "m4n na
 # rampa"); rampa curta ou longa -> M4N_EMPURRA.
 M4N_MEDE = True      # True = para no rumo 0 ao lado da gangorra; False = inteira
-M4N_RE = 73          # cm de ré na diagonal, até o começo da curva de ré
+M4N_RE = 70          # cm de ré na diagonal, até o começo da curva de ré
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
 M4N_X = 31.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -40.0        # (ir_para): no meio da rampa, com a frente quase nela
