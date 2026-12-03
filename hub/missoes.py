@@ -110,13 +110,17 @@ def coleta2():
 # reserva foram tiradas do arquivo; estão nos commits 626a5dc e 14ce93a.
 # A parada de medição (M4C_MEDE, antes dos ganchos) dava salto de rumo de ~6
 # graus na reta seguinte, e por isso foi removida.
+# 03/12 16h40: o anexo da frente ficou 2,5 cm mais comprido. O robô para 2,5
+# cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
+# 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
+# mudar. Na saída nova, o ponto de encostar na rampa recua igual (M4N_X).
 M4C_RETA1 = 29.4     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23.9      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
-M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 30.7        # cm de ré reto na M8, até o começo da curva de volta
+M4C_M8 = 20.4        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
+M4C_RE = 28.2        # cm de ré reto na M8, até o começo da curva de volta
 M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
@@ -194,7 +198,7 @@ M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteir
 M4N_RE = 71          # cm de ré na diagonal, até o começo da curva de ré
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
 M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
-M4N_X = 34.0         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
+M4N_X = 31.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -35.0        # (ir_para): no meio da rampa, antes de encostar nela
 M4N_EMPURRA = 31     # cm em LENTO no rumo 0, até o fim do empurrão (x~65)
 
