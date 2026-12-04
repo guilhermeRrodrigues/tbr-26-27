@@ -26,9 +26,13 @@ from tbr import *
 # 45,7 em x=59,1 (passou). Daí 45,0.
 # Ajuste (pela linha T da chegada, "andar(4)"):
 #   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
+# 03/12: a largada mudou do meio da base para 6,5 cm mais ao sul (lado da M1,
+# M3 e M2), então a descida encurta igual: C1_DESCE 14,3 -> 7,8. O resto fica:
+# a ré C1_SOBE parte das caixas (mesmo lugar na mesa) e o voltar_base fecha na
+# largada nova.
 C1_RETA = 45.0       # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
-C1_DESCE = 14.3      # cm da curva até a carga (os últimos C1_FECHA já fechando)
+C1_DESCE = 7.8       # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
 C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
 C1_RE = 25           # cm de ré no rumo 0 (para oeste), depois de virar para 0
