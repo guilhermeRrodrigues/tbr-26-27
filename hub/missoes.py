@@ -116,27 +116,32 @@ def coleta2():
 # reserva foram tiradas do arquivo; estão nos commits 626a5dc e 14ce93a.
 # A parada de medição (M4C_MEDE, antes dos ganchos) dava salto de rumo de ~6
 # graus na reta seguinte, e por isso foi removida.
+# 04/12: o anexo ficou mais estreito (3 cm de folga por lado no arco) e na
+# mesa o robô passava mais à direita, sem medida. Linha 1 cm à esquerda, pela
+# mesma conta (RETA1 -1,6, DIAG +1,2, RE +1,6). Com a régua da "M3 mede" o
+# valor exato: desvio = (folga esquerda - folga direita) / 2.
 # 03/12 16h40: o anexo da frente ficou 2,5 cm mais comprido. O robô para 2,5
 # cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
 # 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
 # mudar. Na saída nova, o ponto de encostar na rampa recua igual (M4N_X).
-M4C_RETA1 = 29.4     # cm em NORMAL, da largada até o começo da primeira curva
+M4C_RETA1 = 27.8     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
-M4C_DIAG = 23.9      # cm em NORMAL na diagonal, antes do arco
+M4C_DIAG = 25.1      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
 M4C_M8 = 20.4        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 28.2        # cm de ré reto na M8, até o começo da curva de volta
+M4C_RE = 29.8        # cm de ré reto na M8, até o começo da curva de volta
 M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 
 def _m4_lado(onde, sul=0):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
-    # x=40,9 y=1,7 (log de 26/11, 1,2 cm a oeste em 03/12). + = à direita.
+    # x=39,3 y=1,7 (log de 26/11, 1,2 cm a oeste em 03/12 e mais 1,6 em 04/12).
+    # + = à direita.
     # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 40.9) * 0.643 - (y - 1.7 - sul) * 0.766, r)
+    print("m4 lado", onde, (x - 39.3) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
 def _m4_ate_m8(sul=0):
@@ -249,19 +254,19 @@ def m4_m1_m3():
 # Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
 # LENTO antes dos pés do arco e fica parada. Meça com a régua a folga do robô
 # (o ponto mais largo) até cada pé: desvio = (esquerda - direita) / 2, + = robô
-# à direita. A odometria ("m4 lado") não enxerga o erro da largada; a régua sim.
+# à direita. Larga no mesmo lugar da saída definitiva (M4N_SUL ao sul). A odometria ("m4 lado") não enxerga o erro da largada; a régua sim.
 #   M4M_PARA = 8   para logo antes dos pés (5 largadas, recolocando o robô).
 #   M4M_PARA = 27  para onde a m4_e_m8 começa a curva para a M8 (= M4C_ARCO).
 M4M_PARA = 8         # cm em LENTO depois da diagonal, até parar
 
 
 def m4_mede():
-    andar_no_rumo(M4C_RETA1, 0, parar=False)
+    andar_no_rumo(M4C_RETA1 - M4N_SUL * 1.192, 0, parar=False)
     curva(M4C_R1, -40)
-    andar_no_rumo(M4C_DIAG, -40, parar=False)
-    _m4_lado("ida")
+    andar_no_rumo(M4C_DIAG + M4N_SUL * 1.556, -40, parar=False)
+    _m4_lado("ida", M4N_SUL)
     andar_no_rumo(M4M_PARA, -40, LENTO)
-    _m4_lado("mede")
+    _m4_lado("mede", M4N_SUL)
 
 
 # Saída 4: M5 (reta de 102 e giro até travar) e M2 (anexo2 no rumo 70).
