@@ -30,9 +30,9 @@ from tbr import *
 # M3 e M2), então a descida encurta igual: C1_DESCE 14,3 -> 7,8. O resto fica:
 # a ré C1_SOBE parte das caixas (mesmo lugar na mesa) e o voltar_base fecha na
 # largada nova.
-C1_RETA = 45.0       # cm em RAPIDO até a curva
+C1_RETA = 47      # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
-C1_DESCE = 7.8       # cm da curva até a carga (os últimos C1_FECHA já fechando)
+C1_DESCE = 7.8      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
 C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
 C1_RE = 25           # cm de ré no rumo 0 (para oeste), depois de virar para 0
@@ -77,7 +77,7 @@ def coleta1():
 # chegou; "travado" = bateu antes). Ré de 40 ia 20 cm além da largada.
 C2_FECHA = 4         # cm finais da chegada com o anexo2 já fechando
 C2_GIRO = 480        # graus de motor do anexo2 (sentido anti-horário)
-C2_RE = 22           # cm de ré: a largada + 2 de folga
+C2_RE = 40           # cm de ré: a largada + 2 de folga
 
 
 def coleta2():
@@ -87,6 +87,7 @@ def coleta2():
     esperar_anexos()
     andar(-C2_RE, RAPIDO)
     soltar_anexo("anexo2")
+    andar(20)
 
 
 # M3 (m4_e_m8), versão definitiva. Passa por baixo do arco na diagonal (rumo
@@ -129,22 +130,27 @@ M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 
-def _m4_lado(onde):
+def _m4_lado(onde, sul=0):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
     # x=40,9 y=1,7 (log de 26/11, 1,2 cm a oeste em 03/12). + = à direita.
+    # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 40.9) * 0.643 - (y - 1.7) * 0.766, r)
+    print("m4 lado", onde, (x - 40.9) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
-def _m4_ate_m8():
+def _m4_ate_m8(sul=0):
     # Ida até a M8 e o começo da volta (ré reto e curva de ré para a diagonal),
     # igual para a m4_e_m8 e para a m4_m1_m3.
-    andar_no_rumo(M4C_RETA1, 0, parar=False)
+    # sul = cm que a largada fica ao sul da de sempre. Para cair na MESMA
+    # diagonal da mesa, a reta encurta sul/tan(40) e a diagonal alonga
+    # sul/sen(40); daí em diante o caminho na mesa é o mesmo (na odometria,
+    # tudo aparece `sul` cm mais ao norte).
+    andar_no_rumo(M4C_RETA1 - sul * 1.192, 0, parar=False)
     curva(M4C_R1, -40)
-    andar_no_rumo(M4C_DIAG, -40, parar=False)
-    _m4_lado("ida")
+    andar_no_rumo(M4C_DIAG + sul * 1.556, -40, parar=False)
+    _m4_lado("ida", sul)
     andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
-    _m4_lado("ida2")
+    _m4_lado("ida2", sul)
     curva(M4C_R2, 40, parar=False)
     andar(M4C_M8, parar=False)
     andar_no_rumo(10, 3)
@@ -152,7 +158,7 @@ def _m4_ate_m8():
     # de ré para a diagonal e a diagonal por baixo do arco, sem parar.
     andar(-M4C_RE, parar=False)
     curva(-M4C_R3, -43, parar=False)
-    _m4_lado("volta")
+    _m4_lado("volta", sul)
 
 
 def m4_e_m8():
@@ -205,10 +211,15 @@ M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
 M4N_X = 31.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -35.0        # (ir_para): no meio da rampa, antes de encostar nela
 M4N_EMPURRA = 31     # cm em LENTO no rumo 0, até o fim do empurrão (x~65)
+# 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
+# lado da M1/M3/M2). A ida compensa (reta 3,6 cm menor, diagonal 4,7 maior) e
+# o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
+# continuam na conta da largada antiga; os "m4n ..." do log saem com y + 3.
+M4N_SUL = 3.0        # cm da largada ao sul da antiga (0 = largada antiga)
 
 
 def m4_m1_m3():
-    _m4_ate_m8()
+    _m4_ate_m8(M4N_SUL)
     # Ré reta parando (corrige o rumo da emenda) e curva de ré até o rumo 0,
     # que também para: o rumo fica firme ao lado da gangorra.
     andar_no_rumo(-M4N_RE, -40)
@@ -218,7 +229,7 @@ def m4_m1_m3():
         return
     if M4N_LESTE:
         andar_no_rumo(M4N_LESTE, 0, LENTO)
-    ir_para(M4N_X, M4N_Y, LENTO)
+    ir_para(M4N_X, M4N_Y + M4N_SUL, LENTO)
     print("m4n na rampa", posicao())
     andar_no_rumo(M4N_EMPURRA, 0, LENTO)
     print("m4n fim", posicao())
@@ -312,6 +323,13 @@ M5_SOBE2 = 25        # cm do corredor no rumo M5_SOBE2_RUMO: de ré, sobe ~1,7 c
 M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
 #                      corredor em y~-10,4 a -11,2 tocava a M2). Ainda toca ->
 #                      rumo 5 ou 6; perto demais do bloco da M5 no S -> 3
+# 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
+# lado da M1/M3/M2). A reta até a M5 sai no rumo -2 até recuperar os 3 cm
+# (86 cm) e termina no rumo 0, no mesmo batente da mesa; os dois pontos do
+# ir_para sobem igual na odometria. Os y deste bloco (M5_ENTRA_Y, M5_GANCHO_Y,
+# alvos das linhas T) continuam na conta da largada antiga: no log, y + 3.
+# A ré final chega à base ~3 cm ao norte do ponto de largada novo.
+M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 # Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
@@ -322,7 +340,13 @@ M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
 def m5():
     andar(5)
     andar(-5)
-    andar_no_rumo(M5_RETA, 0, RAPIDO)
+    if M5_SUL:
+        # Sobe M5_SUL no rumo -2 (1 cm de lado a cada 28,65 cm) e alinha em 0.
+        sobe = M5_SUL * 28.65
+        andar_no_rumo(sobe, -2, RAPIDO, parar=False)
+        andar_no_rumo(M5_RETA - sobe, 0, RAPIDO)
+    else:
+        andar_no_rumo(M5_RETA, 0, RAPIDO)
     virar_para(M5_MEIO)
     andar(M5_AVANCO)
     virar_ate_travar(M5_GIRO, ms=300, centro=True)
@@ -339,11 +363,11 @@ def m5():
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
-    ir_para(M5_ENTRA_X, M5_ENTRA_Y)     # ponto fixo: não herda o erro da M5/M2
+    ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     andar(-M5_SAI_M6, RAPIDO)       # ré reta: não arrasta o carrinho
-    ir_para(M5_GANCHO_X, M5_GANCHO_Y)   # giro único, longe da M7, e reta
+    ir_para(M5_GANCHO_X, M5_GANCHO_Y + M5_SUL)   # giro único, longe da M7, e reta
     curva(M5_R_M7, M5_M7_RUMO - round(rumo()))    # entra na linha do braço
     andar(M5_M7)                    # a peça mole passa de A a B; segue em frente
     virar_para(M5_SOBE_RUMO)        # já longe da M7
