@@ -120,13 +120,18 @@ def coleta2():
 # mesa o robô passava mais à direita, sem medida. Linha 1 cm à esquerda, pela
 # mesma conta (RETA1 -1,6, DIAG +1,2, RE +1,6). Com a régua da "M3 mede" o
 # valor exato: desvio = (folga esquerda - folga direita) / 2.
+# 04/12, depois: passava muito à esquerda no arco -> linha 0,5 cm à direita
+# (metade da anterior): RETA1 27,8 -> 28,6 e DIAG 25,1 -> 24,5. O M4C_RE não
+# muda (a volta também anda 0,5 cm à direita, pelo mesmo arco); na saída 3 a
+# ré M4N_RE encurta 0,6 (80 -> 79,4) para a parada ao lado da gangorra ficar
+# no mesmo y (fica só ~0,8 cm mais a leste).
 # 03/12 16h40: o anexo da frente ficou 2,5 cm mais comprido. O robô para 2,5
 # cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
 # 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
 # mudar. Na saída nova, o ponto de encostar na rampa recua igual (M4N_X).
-M4C_RETA1 = 27.8     # cm em NORMAL, da largada até o começo da primeira curva
+M4C_RETA1 = 28.6     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
-M4C_DIAG = 25.1      # cm em NORMAL na diagonal, antes do arco
+M4C_DIAG = 24.5      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
 M4C_M8 = 20.4        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
@@ -137,11 +142,12 @@ M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 def _m4_lado(onde, sul=0):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
-    # x=39,3 y=1,7 (log de 26/11, 1,2 cm a oeste em 03/12 e mais 1,6 em 04/12).
+    # x=40,1 y=1,7 (log de 26/11; 03/12: 1,2 cm a oeste; 04/12: 1,6 a oeste e
+    # depois 0,8 a leste).
     # + = à direita.
     # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 39.3) * 0.643 - (y - 1.7 - sul) * 0.766, r)
+    print("m4 lado", onde, (x - 40.1) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
 def _m4_ate_m8(sul=0):
@@ -229,7 +235,7 @@ def m4_e_m8():
 # da ponta); rampa fora do meio -> M4N_Y (linha "m4n na rampa"); rampa curta
 # ou longa -> M4N_EMPURRA.
 M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteira
-M4N_RE = 80          # cm de ré na diagonal, até o começo da curva de ré
+M4N_RE = 79.4        # cm de ré na diagonal, até o começo da curva de ré
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
 M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
 M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
