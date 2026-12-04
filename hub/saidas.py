@@ -27,10 +27,9 @@ from missoes import *
 SAIDAS = (
     ("Coleta 1", coleta1),
     ("Coleta 2", coleta2),
-    ("M3", m4_e_m8),
+    ("M3 M1 rampa", m4_m1_m3),
     ("M5 e M2", m5),
     ("M5", m8_maker),
     ("M9", m9),
     ("M3 mede", m4_mede),
-    ("M3 M1 rampa", m4_m1_m3),
 )
