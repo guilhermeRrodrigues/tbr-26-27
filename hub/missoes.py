@@ -220,6 +220,8 @@ def m4_e_m8():
 # girar mais a leste. Ponto do giro 4 cm a leste (M4N_X 31,5 -> 35,5), com o
 # mesmo fim do empurrão (M4N_EMPURRA 31 -> 27). O limite é a frente tocar a
 # rampa durante o giro (com o anexo de hoje, x~39,5 já ficava em cima dela).
+# Depois (pedido da mesa): empurrar mais a rampa, M4N_EMPURRA 27 -> 32 (fim
+# em x~67,5).
 # M4N_MEDE = True para no fim dessa curva, paralelo à gangorra, para conferir.
 # Ajuste: longe/perto da gangorra (norte/sul) -> M4N_RE (1 cm de ré = 0,64 cm
 # para o sul e 0,77 para oeste; M4N_LESTE traz a parada de volta para leste);
@@ -232,7 +234,7 @@ M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 
 M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
 M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -38.0        # (ir_para): no meio da rampa, antes de encostar nela
-M4N_EMPURRA = 27     # cm em LENTO no rumo 0, até o fim do empurrão (x~65)
+M4N_EMPURRA = 32     # cm em LENTO no rumo 0, até o fim do empurrão (x~67,5)
 # 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
 # lado da M1/M3/M2). A ida compensa (reta 3,6 cm menor, diagonal 4,7 maior) e
 # o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
