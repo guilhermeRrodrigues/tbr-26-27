@@ -307,12 +307,12 @@ M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7
-M5_M7 = 22           # cm de frente pela linha: a peça mole passa da ponta B com
+M5_M7 = 25           # cm de frente pela linha: a peça mole passa da ponta B com
 #                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
 M5_SOBE_RUMO = 40    # rumo da ré em diagonal. Com 20 (19h33) a quina traseira
 #                      direita ia a y~-20 e batia na M2; com 40 fica em y~-13
-M5_SOBE = 11.5       # cm dessa ré (x~158 y~-8,9)
-M5_CORREDOR = 51.5   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
+M5_SOBE = 15.1       # cm dessa ré (x~158 y~-8,9 -> x~153,5 com os +3 da M7)
+M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
 #                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
 #                      lado esquerdo bateu na quina do bloco da M5
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
@@ -330,6 +330,10 @@ M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
 # alvos das linhas T) continuam na conta da largada antiga: no log, y + 3.
 # A ré final chega à base ~3 cm ao norte do ponto de largada novo.
 M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
+# 03/12 noite (pedido da mesa): 3 cm a mais de frente na linha da M7 (M5_M7
+# 22 -> 25; fim em x~166,5 y~-19,2). Para a volta passar no mesmo lugar, a ré
+# em diagonal sobe o que a reta desceu (M5_SOBE 11,5 -> 15,1) e o corredor
+# encurta o que as duas andaram para oeste (M5_CORREDOR 51,5 -> 46,8).
 # Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
