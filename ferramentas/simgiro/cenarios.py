@@ -111,7 +111,7 @@ def _missao(t, rng):
     t.voltar_base()
 
 
-def largada(semente, config=None, saidas=4, gabarito=False, ancorar=False):
+def largada(semente, config=None, saidas=4, gabarito=False):
     """Erro real de pose depois de 100 cm em linha reta no começo de cada saída."""
     robo, rng = _robo(semente, config)
     t, m = robo.tbr, robo.mundo
@@ -119,8 +119,6 @@ def largada(semente, config=None, saidas=4, gabarito=False, ancorar=False):
     # Referência da mesa: a direção "leste" verdadeira é 0. A 1ª largada é
     # feita com cuidado (gabarito/minuto de preparação).
     nominais = [0.0] + [rng.choice((0.0, 0.0, 90.0, -90.0)) for _ in range(saidas - 1)]
-    if ancorar:
-        nominais = [0.0] * saidas       # a faixa do modelo é perpendicular a x
     m.theta = rng.gauss(0.0, SIGMA_GABARITO if gabarito else SIGMA_OLHO)
     m.avancar(2000)
     erros_rumo, erros_lat = [], []
@@ -136,11 +134,6 @@ def largada(semente, config=None, saidas=4, gabarito=False, ancorar=False):
         # (o menu faz isso ao apertar)
         t.largar()
         x0, y0 = m.x, m.y
-        if ancorar:
-            m.faixas = [(x0 + 100.0, x0 + 115.0, 25.0)]
-            t.alinhar_na_base()
-            x0, y0 = m.x, m.y
-            m.faixas = []
         t.andar_no_rumo(100, 0)
         m.avancar(200)
         h = nominais[k] * math.pi / 180.0

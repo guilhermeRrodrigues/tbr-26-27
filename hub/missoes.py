@@ -1,305 +1,475 @@
-# CoopBot — as 9 missões da mesa TBR 2026 (Middle 1/2)
-# =====================================================
+# Robô TBR 2026 — as 9 missões da mesa (Middle 2), Final Nacional
+# ===============================================================
 # Uma função por missão, VAZIA: a resolução é escrita pela equipe com os
 # comandos do tbr.py (referência em docs/linguagem.md). A docstring resume a
 # regra e a pontuação do manual (DP-Middle v4 + Atualizações Oficiais v5).
+# As resoluções do CoopBot estão na branch `coopbot`.
 #
 # Sistema de coordenadas (o mesmo do tbr.py):
 #   origem = centro do eixo das rodas na posição de partida, dentro da base
 #   x = para LESTE (para onde o robô aponta ao sair), y = para NORTE
 #   rumo 0 = leste, 90 = sul, -90 = norte, 180 = oeste (positivo = horário)
+#
+# Os anexos são chamados pelo nome declarado em config.ANEXOS:
+#   anexo("anexo1", 90), anexo_ate_travar("anexo2"), anexo_cm("elevador", 12)
 
 from tbr import *
 
 
-def m1_gangorra():
-    """M1 Balanço Controlado — 30 pts (DP-Middle p.3-4).
+# Coleta 1 sem giros parados: reta, curva de 90 para o sul e descida até a
+# carga (o alvo das corridas boas da versão andar/virar/andar: x=57 y=-23,4
+# rumo 90 no log). A volta é um arco só de ré até a base (sobe ~10 cm ao norte
+# da linha). A versão antiga (~15,5 s) está no git, antes do commit desta.
+# Na mesa a curva sai quase no desenho (x ~ reta + raio); o gêmeo errava ~3 cm.
+# Mesa, 27/11: com reta 41,2 chegou em x=54 y=-27,2 e faltou pouco para as 3
+# caixas (pedido: mais para leste). Reta 44,2 chegou em x=57 (ainda curto);
+# 45,7 em x=59,1 (passou). Daí 45,0.
+# Ajuste (pela linha T da chegada, "andar(4)"):
+#   x fora (leste/oeste) -> C1_RETA;  y fora (norte/sul) -> C1_DESCE.
+# 03/12: a largada mudou do meio da base para 6,5 cm mais ao sul (lado da M1,
+# M3 e M2), então a descida encurta igual: C1_DESCE 14,3 -> 7,8. O resto fica:
+# a ré C1_SOBE parte das caixas (mesmo lugar na mesa) e o voltar_base fecha na
+# largada nova.
+C1_RETA = 47      # cm em RAPIDO até a curva
+C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
+C1_DESCE = 7.8      # cm da curva até a carga (os últimos C1_FECHA já fechando)
+C1_FECHA = 4         # cm finais com o anexo2 já fechando
+C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
+C1_RE = 25           # cm de ré no rumo 0 (para oeste), depois de virar para 0
+C1_R_M5 = 8          # cm de raio do arco de ré que pega o bloco da M5
+#   Volta: ré C1_SOBE, vira para 0, ré C1_RE emendada num arco de ré de 180
+#   pelo norte (a frente, com o anexo2 abaixado, varre o bloco da M5): 120
+#   graus na velocidade normal e os 60 finais em LENTO, para não jogar o bloco.
+#   O arco termina ~2R ao sul, de frente para a base, e a reta fecha na base.
+#   No gêmeo, a ré embalada leva o robô ~13 cm mais a oeste antes de girar.
+#   O arco de ré direto até a base não tinha espaço para o bloco (27/11).
 
-    Pontua com o lado LESTE (menino) tocando o tapete E o apoio central (peças
-    azuis) tocando a área verde-escura. A gangorra é solta, sem fixação.
-    """
-    andar_no_rumo(20, 0)          # cm para a frente (leste)
-    virar_para(90, RAPIDO)
-    andar_no_rumo(20, 90)
-    anexo1(-200)                  # VEL_ANEXO padrão (RAPIDO aqui seria 450°/s, mais lento)
-    esperar(300)
-    anexo1_ir_para(0, esperar=False)  # o braço volta durante a ré
-    # Volta: ré curta e reta para o braço sair da gangorra antes de girar, depois
-    # ré em diagonal direto à origem. A diagonal fica por dentro do L da ida
-    # (0,0)→(20,0)→(20,-20). Era andar(-23); virar_para(0); andar(-25).
-    andar_no_rumo(-8, 90)
-    voltar_base(RAPIDO, de_re=True)
-    andar_no_rumo(-15, rumo())     # segue a diagonal da volta (rumo ≈ 31)
 
-
-def m2_blocos():
-    """M2 Equilíbrio Dinâmico — até 100 pts (DP-Middle p.5-6).
-
-    25 pts por bloco de alvenaria SOBRE o primeiro pavimento, com o pavimento
-    em pé na posição inicial; +25 de bônus com os 3. Pavimento tombado = 0.
-    """
-    # Usado como saída 2, levando a peça da M5.
-    # Ajuste fino na mesa: o recuo andar_no_rumo(-31, -21) (lado norte do robô
-    # passando rente, sem tocar o quadrado de cima do L) e o
-    # andar_no_rumo(24, 0, LENTO) do empurrão final.
-    # A peça solta fica 6 cm à frente do para-choque: os primeiros 6 cm do
-    # empurrão só encostam nela.
-    andar_no_rumo(8.5, 0)
-    virar_para(-17)
-    andar_no_rumo(32, -18, RAPIDO)                               # chega na peça
-    anexo1_ate_travar(ANTI_HORARIO, forca=67, teto_ms=1500)   # prende sem esmagar
-    andar_no_rumo(-31, -21)                                      # y≈1,2
-    virar_para(0, RAPIDO)
-    andar_no_rumo(73, 0, RAPIDO)                               # x≈80: ainda longe do L
-    anexo1_ir_para(0)                               # solta com o braço livre
-    andar_no_rumo(24, 0, LENTO)                     # encosta e leva a peça ~10 cm
-    # Gira o braço e posiciona a caixa. Força 50: com 60 a engrenagem pula dente
-    # (rodou -694° sem travar na mesa); com 30 trava logo e não gira. Se pular
-    # dente mesmo assim, o recolher logo abaixo refaz o 0.
-    anexo1_ate_travar(ANTI_HORARIO, forca=67, teto_ms=1500)
-    anexo1_aumentar(20.67)
-    andar_no_rumo(-4, 0)                            # já no rumo 0: alinha sozinho
-    virar_ate_travar(-25)                           # para ao encostar
-    # rumo(), não -35: o robô parou onde encostou (muda a cada partida), e com
-    # -35 a ré tentaria completar o giro.
-    andar_no_rumo(-7, rumo())
-    # Garra para o 0 por posição (força total), não pelo recolher: com força 30
-    # ela não levanta do fundo, o recolher achava o "batente" logo ali (-177°)
-    # e zerava com a garra embaixo. O 0 ainda vale aqui porque a descida
-    # travou sem pular dente; o recolher do carrinho, já no batente, refina.
-    anexo1_ir_para(0, esperar=False)
-    #FIM MISSÃO 5 - RUMO AO PROXIMO ALVO!
-    virar_para(25, RAPIDO)
-    # Reta + curva + reta: mesmo ponto final de andar(15); virar_para(0);
-    # andar(36.5), sem parar no canto (passa até 0,7 cm por dentro dele).
-    andar_no_rumo(8.35, 25, parar=False)
-    curva(30, -25)
-    # +4 cm: devolve o que o andar_no_rumo(73) tirou (era 77). Daqui em diante o
-    # carrinho, a alavanca e a volta ficam na geometria que já funcionava.
-    andar_no_rumo(33.85, 0)
-    virar_para(-42)                                 # carrinho: era -35,5; mais negativo = mais ao norte
-    andar_no_rumo(40, -42, LENTO)                   # era 42: o carrinho passava 2-5 cm da área verde
-    anexo1_recolher(HORARIO, esperar=False)
-    # Ré só até onde estava antes do carrinho (x≈150,8 y≈-10), com a mesma
-    # distância do empurrão. A antiga andar(-50) ia até (144,3, -14,6), colado
-    # no canto do pavimento (mesa cinza), e o virar_para(0) ali derrubava a mesa.
-    # Em NORMAL, não RAPIDO: com RAPIDO a ré travou ("sem progresso"), as rodas
-    # patinaram e a odometria errou a alavanca e a base.
-    andar_no_rumo(-40, -42)
-    virar_para(-40)
-    print("POS apos re do carrinho x=%.1f y=%.1f rumo=%.1f (esperado 150.8, -10)" % posicao())
-    #FIM MISSÃO NAO SEI O NUMERO - RUMO AO PROXIMO ALVO!
-    ir_para(181.3, -14.6)                           # mesma parada de antes na alavanca, pelo norte
+def coleta1():
+    andar(C1_RETA, RAPIDO, parar=False)
+    curva(C1_RAIO, 90)
+    andar(C1_DESCE - C1_FECHA, parar=False)
+    # O anexo2 começa a fechar nos últimos cm; o robô só sai depois de fechado.
+    anexo_ate_travar("anexo2", ANTI_HORARIO, forca=67, teto_ms=1500, esperar=False)
+    andar(C1_FECHA)
+    esperar_anexos()
+    modo_giro(RELAMPAGO)
+    # Sai das caixas de ré antes de girar (girar encostado nelas as arrastava).
+    andar(-C1_SOBE, RAPIDO)
     virar_para(0)
-    anexo1_ate_travar(ANTI_HORARIO, forca=67, teto_ms=1500, esperar=False)
-    virar_ate_travar(90)
-    # Braço para o 0 por posição (força total), não pelo recolher: encostado na
-    # alavanca, o recolher achava que era o batente e "zerava" com o braço para
-    # a frente. O ir_para(0) espera 0,7 s travado antes de desistir, tempo de
-    # o robô girar e soltar a alavanca.
-    anexo1_ir_para(0, esperar=False)
-    # Volta fluida: um giro no lugar e depois um caminho contínuo, sem parar,
-    # pelo mesmo corredor da volta antiga (alavanca → faixa y=-10 → base):
-    # 1) giro no sentido HORÁRIO (90 → 195), o mesmo que empurrou a alavanca:
-    #    girar de volta arrastava a alavanca e a desativava;
-    # 2) reta e curva até a faixa y=-10 da ida (x≈158), onde o pavimento fica
-    #    mais longe; passa ~1 cm AO NORTE da reta antiga, nunca ao sul;
-    # 3) reta na faixa e curva aberta (raio 1 m) até apontar para a base;
-    # 4) reta até (10, 5). Era (10, 0), mas o robô parou à direita (sul) da
-    #    partida: o y=5 compensa. Parou ainda ao sul? Aumente o 7.99 da curva
-    #    e diminua a última reta (refaça a conta). Ao norte? Diminua.
-    #    Antes: ir_para(150.8,-10) → ir_para(116.9,-10) → ir_para(10,0),
-    #    3 giros e 3 paradas.
-    virar_para(195, RAPIDO)
-    andar_no_rumo(13.82, 195, RAPIDO, parar=False)
-    curva(30, -15, RAPIDO, parar=False)             # rumo 180 em y=-10, x≈158,2
-    andar_no_rumo(34.3, 180, RAPIDO, parar=False)
-    curva(100, 7.99, RAPIDO, parar=False)           # aponta para (10, 5)
-    andar_no_rumo(55.5, 187.99, RAPIDO)
-    virar_para(90)
-    andar(17.69)
-    anexo1(-200)
-    anexo1_ir_para(0)
-    andar(-17)
-    virar_para(0)
-    andar(-25)
-
-
-
-def m3_rampa():
-    """M3 Acessibilidade — 32 pts (DP-Middle p.7-8; errata Atualiz. p.7).
-
-    Rampa TOCANDO as 3 áreas iniciais dos blocos de alvenaria.
-    """
-    andar_no_rumo(21, 0)
-    anexo1_ate_travar(ANTI_HORARIO, forca=69, teto_ms=1500)
-    andar_no_rumo(-38, 0)
-    virar_para(63)
-    andar(69)
-    virar_para(60)
-    andar(28)
-    virar_para(90)
-    andar(27)
-    anexo1_ir_para(0)
-    andar_ate_travar(20)
-    avisar_maker()
-    andar(-25)
-    voltar_base(de_re=True)
-
-
-def m4_epis():
-    """M4 Segurança no Trabalho — até 100 pts (DP-Middle p.9-10).
-
-    EPI TOCANDO o suporte da mesma cor no pórtico: verde 37, azul 33,
-    vermelho 30. Os EPIs ficam com a equipe na base e saem levados pelo robô.
-    """
-    anexo1_ate_travar(ANTI_HORARIO, forca=50, teto_ms=1500)
-    anexo1_aumentar(35, esperar=False)  # o braço sobe enquanto sai
-    andar_no_rumo(70, 0, RAPIDO)
-    virar_para(25, RAPIDO)
-    # Reta + curva + reta: mesmo ponto final de andar(40); virar_para(0);
-    # andar(36), sem parar no canto (passa até 0,7 cm por dentro dele).
-    andar_no_rumo(33.35, 25, parar=False)
-    curva(30, -25)
-    andar_no_rumo(29.35, 0)
-    virar_para(-55, LENTO)
-    andar_no_rumo(54, -55, RAPIDO)
-    virar_para(-90, LENTO)
-    andar_no_rumo(-3.5, -90)
-    avisar_maker()                                  # bonecos entregues: o Maker passa a olhar
-    anexo1_ir_para(0)
-    andar_no_rumo(-47.5, -90, RAPIDO)
+    andar(-C1_RE, RAPIDO, parar=False)
+    # De 0 para 180 anti-horário (a frente passa pelo norte), sem parar,
+    # desacelerando: o fim do giro em LENTO.
+    curva(-C1_R_M5, -120, parar=False)
+    curva(-C1_R_M5, -60, LENTO)
+    # De frente para a base: volta reta e rápida (corrige o ponto).
     voltar_base()
-    
+    # Na base: termina no rumo -90.
+    virar_para(-90)
+    # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
+    # parar_tudo + esperar(2500)).
+    soltar_anexo("anexo2")
 
 
-def m6_carrinho():
-    """Versão do CHÃO de treino (descida de 1°). Na mesa oficial: m6_carrinho_mesa0."""
-    apertar(esperar=False)                          # a garra fecha enquanto anda
-    andar_no_rumo(36.69, 0, RAPIDO)
-    virar_para(321)
-    # Chega rápido e só encosta devagar. O andar_ate_travar(35) não encostava,
-    # então o alvo está a mais de 35 cm: o robô passa de RAPIDO para LENTO
-    # nos ~11 cm depois dos 25 e chega a ~36 cm já devagar. Com a linha
-    # "encostou em X cm" do log, dá para trocar o 25 por (25 + X) - 5 e o 20
-    # por uns 10.
-    andar_no_rumo(17.69, 321, RAPIDO)
-    andar_ate_travar(18.33)
-    # Os dois anexos ao mesmo tempo
-    anexo1_ate_travar(ANTI_HORARIO, forca=100, teto_ms=1500, esperar=False)
-    anexo2_ate_travar(HORARIO, forca=100, teto_ms=1500)
+# Coleta 2: o anexo2 com força 42 nunca travava e gastava o teto inteiro de
+# 1,5 s (girava de 475 a 560 graus). Agora gira um ângulo fixo.
+# Ajuste: a carga não ficou presa no vídeo -> C2_GIRO maior (o @A do log diz se
+# chegou; "travado" = bateu antes). Ré de 40 ia 20 cm além da largada.
+C2_FECHA = 4         # cm finais da chegada com o anexo2 já fechando
+C2_GIRO = 480        # graus de motor do anexo2 (sentido anti-horário)
+C2_RE = 40           # cm de ré: a largada + 2 de folga
+
+
+def coleta2():
+    andar(20 - C2_FECHA, RAPIDO, parar=False)
+    anexo("anexo2", -C2_GIRO, forca=42, esperar=False)
+    andar(C2_FECHA)
     esperar_anexos()
-    # Se a peça escorregar na ré, volte estas duas para NORMAL.
-    andar_no_rumo(-35.5, 321, RAPIDO)
-    virar_para(0)
-    andar_no_rumo(-40, 0)
-    anexo1_ate_travar(HORARIO, forca=100, teto_ms=1500, esperar=True)
+    andar(-C2_RE, RAPIDO)
+    soltar_anexo("anexo2")
+    andar(20)
 
 
-def m6_carrinho_mesa0():
-    """Versão da MESA OFICIAL (plana, grau 0). Igual à do chão, só muda o rumo.
+# M3 (m4_e_m8), a versão que volta à base (fora do menu desde 04/12; a
+# definitiva é a m4_m1_m3, que usa a mesma ida). Passa por baixo do arco na diagonal (rumo
+# -40) e os ganchos tiram as 3 caixas; depois vira para o rumo 0, entrega os
+# funcionários na M8 e volta de ré à base, passando de novo por baixo do arco.
+# Sem parar nos giros: cada giro é uma curva só, a reta de baixo do arco vai em
+# LENTO e a volta refaz de ré a mesma linha da ida (pontos A, C e B da odometria).
+#
+# Ajuste (uma coisa por corrida, pelo log):
+#   "m4 lado ida" fora de +-0,5 cm  -> M4C_RETA1. Cada 1 cm na reta muda o
+#       lado no arco em ~0,64 cm (mais reta = a diagonal passa mais a leste).
+#   "m4 lado volta" fora de +-1 cm  -> M4C_RE, mesma conta.
+#   Caixa caindo na primeira curva  -> M4C_R1 maior.
+# O log imprime "m4 lado" (cm à direita (+) ou à esquerda (-) da linha que
+# passa certo no arco, e o rumo) em ida, ida2 e volta.
+#
+# Medição de 03/12 ("M3 mede", 6 largadas, folga na régua até cada pé): a folga
+# total é ~1 cm (0,5 por lado) e o desvio foi +2,5 +1,5 +0,5 -2,5 +1,25 +1,25
+# (+ = à direita), com o "m4 lado" sempre perto de zero: a odometria NÃO vê o
+# erro da largada. Média +0,75 -> linha 0,75 cm à esquerda (RETA1 -1,2, DIAG
+# +0,9, RE +1,2). O espalhamento (5 cm) é muito maior que a folga: só as
+# constantes não garantem a passagem.
+#
+# Histórico (git): a versão com paradas nos giros e a versão em passos de
+# reserva foram tiradas do arquivo; estão nos commits 626a5dc e 14ce93a.
+# A parada de medição (M4C_MEDE, antes dos ganchos) dava salto de rumo de ~6
+# graus na reta seguinte, e por isso foi removida.
+# 04/12: o anexo ficou mais estreito (3 cm de folga por lado no arco) e na
+# mesa o robô passava mais à direita, sem medida. Linha 1 cm à esquerda, pela
+# mesma conta (RETA1 -1,6, DIAG +1,2, RE +1,6). Com a régua da "M3 mede" o
+# valor exato: desvio = (folga esquerda - folga direita) / 2.
+# 04/12, depois: passava muito à esquerda no arco -> linha 0,5 cm à direita
+# (metade da anterior): RETA1 27,8 -> 28,6 e DIAG 25,1 -> 24,5. O M4C_RE não
+# muda (a volta também anda 0,5 cm à direita, pelo mesmo arco); na saída 3 a
+# ré M4N_RE encurta 0,6 (80 -> 79,4) para a parada ao lado da gangorra ficar
+# no mesmo y (fica só ~0,8 cm mais a leste).
+# De novo (pedido: um pouco mais à direita): mais 0,5 cm pela mesma conta,
+# RETA1 28,6 -> 29,4, DIAG 24,5 -> 23,9 e M4N_RE 79,4 -> 78,8.
+# E mais uma vez (+0,5 cm): RETA1 30,2, DIAG 23,3 e M4N_RE 78,2.
+# 04/12 (pedido da mesa): a reta depois do arco 2,5 cm mais longa (M4C_M8
+# 20,4 -> 22,9); a ré cresce igual (M4C_RE 29,8 -> 32,3) para a curva de
+# volta começar no mesmo ponto e a volta passar no mesmo lugar do arco.
+# 03/12 16h40: o anexo da frente ficou 2,5 cm mais comprido. O robô para 2,5
+# cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
+# 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
+# mudar. Na saída nova, o ponto de encostar na rampa recua igual (M4N_X).
+M4C_RETA1 = 30.2     # cm em NORMAL, da largada até o começo da primeira curva
+M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
+M4C_DIAG = 23.3      # cm em NORMAL na diagonal, antes do arco
+M4C_ARCO = 27        # cm em LENTO, por baixo do arco
+M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
+M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
+M4C_RE = 32.3        # cm de ré reto na M8, até o começo da curva de volta
+M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
+M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
-    Na mesa (07/11), com 321 o robô passou 4 cm ou mais à ESQUERDA do alvo. O
-    giro parava em ~-37,5 e a reta RAPIDO passava do ponto até ~-42: o trajeto
-    real saiu ~3,5° à esquerda do pedido, e isso se repetiu nas 3 tentativas.
-    328 = 7° mais à direita, ~4 cm no ponto de encostar (~34 cm depois do giro).
 
-    Para ajustar na hora, mude os TRÊS 328 juntos: número maior = mais à
-    direita, e cada 1° ≈ 0,6 cm ali (1 cm ≈ 1,7°).
-    """
-    apertar(esperar=False)                          # a garra fecha enquanto anda
-    andar_no_rumo(36.69, 0, RAPIDO)
-    virar_para(328)
-    andar_no_rumo(17.69, 328, RAPIDO)
-    andar_ate_travar(16)
-    # Os dois anexos ao mesmo tempo
-    anexo1_ate_travar(ANTI_HORARIO, forca=100, teto_ms=1500, esperar=False)
-    anexo2_ate_travar(HORARIO, forca=100, teto_ms=1500)
-    esperar_anexos()
-    andar_no_rumo(-35.5, 328, RAPIDO)               # volta pela mesma linha
-    virar_para(0)
-    andar_no_rumo(-40, 0)
-    anexo1_ate_travar(HORARIO, forca=100, teto_ms=1500, esperar=True)
+def _m4_lado(onde, sul=0):
+    # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
+    # x=40,1 y=1,7 (log de 26/11; 03/12: 1,2 cm a oeste; 04/12: 1,6 a oeste e
+    # depois 0,8 + 0,8 + 0,8 a leste).
+    # + = à direita.
+    # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
+    x, y, r = posicao()
+    print("m4 lado", onde, (x - 41.7) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
+def _m4_ate_m8(sul=0):
+    # Ida até a M8 e o começo da volta (ré reto e curva de ré para a diagonal),
+    # igual para a m4_e_m8 e para a m4_m1_m3.
+    # sul = cm que a largada fica ao sul da de sempre. Para cair na MESMA
+    # diagonal da mesa, a reta encurta sul/tan(40) e a diagonal alonga
+    # sul/sen(40); daí em diante o caminho na mesa é o mesmo (na odometria,
+    # tudo aparece `sul` cm mais ao norte).
+    andar_no_rumo(M4C_RETA1 - sul * 1.192, 0, parar=False)
+    curva(M4C_R1, -40)
+    andar_no_rumo(M4C_DIAG + sul * 1.556, -40, parar=False)
+    _m4_lado("ida", sul)
+    andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
+    _m4_lado("ida2", sul)
+    curva(M4C_R2, 40, parar=False)
+    andar(M4C_M8, parar=False)
+    andar_no_rumo(10, 3)
+    # Volta: ré reto (solta os funcionários sem girar encostado neles), curva
+    # de ré para a diagonal e a diagonal por baixo do arco, sem parar.
+    andar(-M4C_RE, parar=False)
+    curva(-M4C_R3, -43, parar=False)
+    _m4_lado("volta", sul)
 
-def m5_peca():
-    """M6 Acesso Seguro — 40 / 17 pts (DP-Middle p.13-14).
 
-    Carrinho DENTRO da área verde: totalmente 40, parcialmente 17.
-    """
-    andar_no_rumo(69, 0)
-    virar_para(90)
-    andar_no_rumo(16.5, 90)
-    anexo1_ate_travar(ANTI_HORARIO, forca=50, teto_ms=1500, esperar=True)
-    andar_no_rumo(-14, 90)
-    anexo1_aumentar(35.5)
-    virar_para(65)
-    anexo1_aumentar(-35.5)
-    virar_para(180)
-    andar_no_rumo(45, 190)
-    anexo1_ir_para(0, esperar=True)
-    virar_para(0)
-    andar_no_rumo(44.5, 0)
-    virar_para(90)
-    andar_no_rumo(25.69, 90)
-    anexo1_ate_travar(ANTI_HORARIO, forca=65, teto_ms=1500, esperar=True)
-    andar_no_rumo(-30, 90)
-    anexo1_aumentar(50)
-    virar_para(65)
-    anexo1_aumentar(-50)
-    virar_para(180)
-    andar_no_rumo(46.69, 180)
-    anexo1_ir_para(0)
-    virar_para(0)
-    andar_no_rumo(46.69, 0)
-    virar_para(90)
-    andar_no_rumo(32.80, 90)
-    anexo1_ate_travar(ANTI_HORARIO, forca=65, teto_ms=1500, esperar=True)
-    andar_no_rumo(-30, 90)
-    anexo1_aumentar(35)
-    virar_para(65)
-    anexo1_aumentar(-35)
-    virar_para(180)
-    andar_no_rumo(50, 180)
-    anexo1_ir_para(0, esperar=False)
+def m4_e_m8():
+    _m4_ate_m8()
+    andar_no_rumo(-M4C_VOLTA, -40, parar=False)
+    # Depois do arco, um arco só de ré até a base, com o giro em RELAMPAGO.
+    modo_giro(RELAMPAGO)
+    voltar_base(de_re=True, arco=True)
+
+
+# M3 + M1 + rampa (item 3 do menu desde 04/12): a mesma ida da m4_e_m8, mas a volta é um
+# V em vez de ir para a base. Ré reta só na diagonal do arco (rumo -40), da M8
+# até um vértice a oeste da gangorra; giro curto; e de frente para leste, por
+# cima da barra da gangorra da M1 (a peça fixa baixa o lado leste), até o meio
+# da rampa da M3, que é empurrada até as 3 áreas dos blocos. Termina lá.
+# (A 1ª versão, com um U por dentro da base, era lenta: commit 2e066dd.)
+#
+# ATENÇÃO: os números saíram do DESENHO do mapa (erro de uns 4 cm) e do log de
+# 03/12 15h47, não da mesa. A ré começa em x~82 y~33,5; cada cm de ré dá x-0,77
+# e y-0,64. Pelo mapa: gangorra de x~0 a 21 em y~-39 a -41,5; rampa de x~41 a
+# 50 em y~-29 a -51 (meio em y~-40); áreas dos blocos em x~68; parede oeste em
+# x~-14 e sul em y~-52. Esperado: medição em x~16 y~-22; vértice em x~2 y~-33.
+# Mesa, 03/12 16h18 (ré reta de 86): parou em x~22 y~-30 (odometria), no rumo
+# -40, com a traseira a 6 cm da gangorra. Pedido: endireitar antes, para ficar
+# no rumo 0 a uns 3 cm da gangorra. Daí a curva de ré no fim: ela anda
+# 0,64 x raio para oeste e 0,23 x raio para o sul. Esperado: x~8 y~-36.
+# 16h22 (ré 88): parou em x=9,2 y=-32,7 rumo -1,3, mas EM CIMA da faixa da
+# gangorra (foto: centro ~2,5 cm ao norte do meio da faixa) e com a traseira
+# na borda oeste. Para o lado direito ficar a 3 cm da faixa faltam ~9,5 cm
+# para o norte: ré 88 -> 73 (também fica ~11,5 cm mais a leste; x~21 y~-23).
+# 16h27 (ré 70): parada boa (x~20 y~-22 rumo 0, ao norte da gangorra).
+# Resto até a rampa (ESTIMADO pela foto e pelo mapa, ainda sem medida da
+# mesa): na odometria a faixa da gangorra vai de x~11 a ~30 com o meio em
+# y~-35; a rampa deve começar em x~50, com o meio também em y~-35. O robô
+# anda M4N_LESTE ao lado da gangorra, desce em diagonal por cima da ponta
+# leste até (M4N_X, M4N_Y), vira para 0 e empurra.
+# 16h29 (LESTE 8, X 42, EMPURRA 23): fez o desenho (diagonal no rumo 47 até
+# x=42,1 y=-35,2; fim em x=64,8), mas passou longe da gangorra e só terminou
+# a diagonal já em cima da rampa (no meio dela: o y está certo). Daí a
+# diagonal 8 cm mais a oeste: LESTE 8 -> 0 e X 42 -> 34, com o mesmo fim
+# (EMPURRA 23 -> 31).
+# 04/12 17h42 (largada 3 cm ao sul; y na conta antiga): a curva de ré saiu no
+# rumo certo (-41; ontem saía em -31 a -36 e a ré escorregava para o sul) e a
+# parada foi em x=17,7 y=-16,4, uns 6 cm mais longe da gangorra que a parada
+# boa: não fez a M1. A diagonal desceu no rumo 53 até o ponto certo pela
+# odometria (x=31,4 y=-35,3), mas na mesa o robô ficou ~3 cm ao norte do meio
+# da rampa e, no giro para o rumo 0, arrastou a gangorra (a roda direita cai
+# em cima da faixa). Daí: ré 71 -> 80 (parada ~5,8 cm mais ao sul e ~6,9 mais
+# a oeste: x~11 y~-22; a diagonal fica em ~38 graus) e M4N_Y -35 -> -38.
+# 04/12 noite: parada, rampa e arco certos, mas no giro para o rumo 0 a
+# TRASEIRA desce em cima da ponta da gangorra e a derruba. Girando parado, a
+# traseira sempre termina atrás do robô, na linha da gangorra: o que a livra é
+# girar mais a leste. Ponto do giro 4 cm a leste (M4N_X 31,5 -> 35,5), com o
+# mesmo fim do empurrão (M4N_EMPURRA 31 -> 27). O limite é a frente tocar a
+# rampa durante o giro (com o anexo de hoje, x~39,5 já ficava em cima dela).
+# Depois (pedido da mesa): empurrar mais a rampa, M4N_EMPURRA 27 -> 32 (fim
+# em x~67,5).
+# M4N_MEDE = True para no fim dessa curva, paralelo à gangorra, para conferir.
+# Ajuste: longe/perto da gangorra (norte/sul) -> M4N_RE (1 cm de ré = 0,64 cm
+# para o sul e 0,77 para oeste; M4N_LESTE traz a parada de volta para leste);
+# ainda arrasta a gangorra no giro -> M4N_X maior (gira mais a leste, depois
+# da ponta); rampa fora do meio -> M4N_Y (linha "m4n na rampa"); rampa curta
+# ou longa -> M4N_EMPURRA.
+M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteira
+M4N_RE = 78.2        # cm de ré na diagonal, até o começo da curva de ré
+M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
+M4N_LESTE = 0        # cm de frente no rumo 0, ao lado da gangorra
+M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
+M4N_Y = -38.0        # (ir_para): no meio da rampa, antes de encostar nela
+M4N_EMPURRA = 32     # cm em LENTO no rumo 0, até o fim do empurrão (x~67,5)
+# 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
+# lado da M1/M3/M2). A ida compensa (reta 3,6 cm menor, diagonal 4,7 maior) e
+# o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
+# continuam na conta da largada antiga; os "m4n ..." do log saem com y + 3.
+M4N_SUL = 3.0        # cm da largada ao sul da antiga (0 = largada antiga)
+
+
+def m4_m1_m3():
+    _m4_ate_m8(M4N_SUL)
+    # Ré reta parando (corrige o rumo da emenda) e curva de ré até o rumo 0,
+    # que também para: o rumo fica firme ao lado da gangorra.
+    andar_no_rumo(-M4N_RE, -40)
+    curva(-M4N_R, 40)
+    print("m4n mede", posicao())
+    if M4N_MEDE:
+        return
+    if M4N_LESTE:
+        andar_no_rumo(M4N_LESTE, 0, LENTO)
+    ir_para(M4N_X, M4N_Y + M4N_SUL, LENTO)
+    print("m4n na rampa", posicao())
+    andar_no_rumo(M4N_EMPURRA, 0, LENTO)
+    print("m4n fim", posicao())
+    # Volta à base (04/12): giro curto de ~25 graus em RELAMPAGO e ré reta
+    # até a largada. A reta passa ~8 cm ao norte de onde o robô parou ao lado
+    # da gangorra, longe dela. (De frente o giro seria de ~155 graus; o arco
+    # de ré direto, raio ~86, passaria por cima da gangorra.)
+    modo_giro(RELAMPAGO)
     voltar_base(RAPIDO, de_re=True)
-    
 
 
+# Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
+# LENTO antes dos pés do arco e fica parada. Meça com a régua a folga do robô
+# (o ponto mais largo) até cada pé: desvio = (esquerda - direita) / 2, + = robô
+# à direita. Larga no mesmo lugar da saída definitiva (M4N_SUL ao sul). A odometria ("m4 lado") não enxerga o erro da largada; a régua sim.
+#   M4M_PARA = 8   para logo antes dos pés (5 largadas, recolocando o robô).
+#   M4M_PARA = 27  para onde a m4_e_m8 começa a curva para a M8 (= M4C_ARCO).
+M4M_PARA = 8         # cm em LENTO depois da diagonal, até parar
 
 
-def m7_bandeira():
-    #apertar(forca=100, esperar=True)
-    #esperar(1000)
-    #
-    #anexo1_ate_travar(ANTI_HORARIO, forca=100, teto_ms=1500, esperar=True)
-    apertar(forca=100, esperar=True)
-    esperar()
-    andar_no_rumo(80, 0)
-    virar_para(20)
-    andar_no_rumo(62.5, 20)
+def m4_mede():
+    andar_no_rumo(M4C_RETA1 - M4N_SUL * 1.192, 0, parar=False)
+    curva(M4C_R1, -40)
+    andar_no_rumo(M4C_DIAG + M4N_SUL * 1.556, -40, parar=False)
+    _m4_lado("ida", M4N_SUL)
+    andar_no_rumo(M4M_PARA, -40, LENTO)
+    _m4_lado("mede", M4N_SUL)
+
+
+# Saída 4: M5 (reta de 102 e giro até travar) e M2 (anexo2 no rumo 70).
+# Log 26/11 (versão anterior, no git): 21,3 s. Tirado o virar_para(0) (o
+# andar_no_rumo(35, 6) já gira de -50 direto para 6), a reta de 102 em RAPIDO
+# e a volta de ré (de frente o giro era de ~119 graus; de ré, ~63), com o
+# anexo2 girando parado antes dela. O arco de ré até a base subiria ~R=75 cm
+# ao norte: não.
+# Mesa, 28/11: 102 -> 99,5 (pedido), depois +1,5 -> 101.
+# Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
+# y~-16,6. Ajuste: x do batente fora -> M5_RETA.
+M5_RETA = 101        # cm em RAPIDO até a M5 (02/12: 102 -> 101)
+M5_GIRO = -58        # rumo do giro até travar com o bloco da M5 (-50, -55, -58)
+M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
+M5_AVANCO = 1        # cm para a frente no meio do giro da M5
+M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
+M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
+M5_NA_M2 = 0         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0)
+M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
+# Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
+M5_ENTRA_X = 147.0   # entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
+#                      corridas; acontece quando o giro da M5 trava no bloco) e
+#                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
+#                      Critério no log: erro do andar_no_rumo(.., -40) < 2.
+M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
+M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
+#                      direita (02/12). Mais negativo = mais para a esquerda.
+# M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
+# redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
+# mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
+# passar POR CIMA do braço, de A para B. Medição das 18h32 mais a foto: para o
+# robô, C~(192; -4,5), A~(196; 0) e B~(188,5; -8,5); o braço aponta no rumo 130.
+# 18h53: descendo quase para o sul a 2 cm de B, 1 a 2 cm de variação entre
+# corridas bastavam para bater na M7. Agora o robô se ALINHA com o braço (rumo
+# 130) e passa só de FRENTE. Foto das 19h12, parado em (177,3; -2,8) no rumo
+# 129: o braço fica ~13 cm à esquerda do eixo e a peça mole cai sobre o meio
+# dele. Chamando de "linha" a reta de rumo 130 por esse ponto:
+#   - ré RETA saindo do carrinho (a ré antiga virava de -44 para -88 e a
+#     frente arrastava o carrinho para fora do verde, foto das 19h12);
+#   - giro único de ~70 graus a mais de 20 cm da M7 e do carrinho;
+#   - reta e arco fechado que termina na linha, 5 cm antes do ponto da foto,
+#     com a peça mole logo antes da ponta A;
+#   - frente pela linha: a peça mole passa de A a B e o robô SEGUE até a M7
+#     ficar fora do alcance dela (a peça mole não pode voltar por cima do
+#     braço, 19h24), sem ré;
+#   - giro para o rumo 20 lá longe, ré em diagonal subindo até y~-8,5 e
+#     corredor de ré no rumo 0 (16h09 e 18h49: livre da M2).
+M5_SAI_M6 = 13       # cm de ré reta saindo do carrinho (x~169 y~10)
+M5_GANCHO_X = 181.5  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+#                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
+#                      e a peça mole não alcançou
+M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
+#                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
+M5_M7_RUMO = 130     # rumo do braço da M7
+M5_M7 = 25           # cm de frente pela linha: a peça mole passa da ponta B com
+#                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
+M5_SOBE_RUMO = 40    # rumo da ré em diagonal. Com 20 (19h33) a quina traseira
+#                      direita ia a y~-20 e batia na M2; com 40 fica em y~-13
+M5_SOBE = 15.1       # cm dessa ré (x~158 y~-8,9 -> x~153,5 com os +3 da M7)
+M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
+#                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
+#                      lado esquerdo bateu na quina do bloco da M5
+M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
+M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~77 y~0)
+M5_FINAL_S = 1.55    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
+#                      base -> aumente (0,1 s = 4,5 cm)
+M5_SOBE2 = 25        # cm do corredor no rumo M5_SOBE2_RUMO: de ré, sobe ~1,7 cm
+M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
+#                      corredor em y~-10,4 a -11,2 tocava a M2). Ainda toca ->
+#                      rumo 5 ou 6; perto demais do bloco da M5 no S -> 3
+# 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
+# lado da M1/M3/M2). A reta até a M5 sai no rumo -2 até recuperar os 3 cm
+# (86 cm) e termina no rumo 0, no mesmo batente da mesa; os dois pontos do
+# ir_para sobem igual na odometria. Os y deste bloco (M5_ENTRA_Y, M5_GANCHO_Y,
+# alvos das linhas T) continuam na conta da largada antiga: no log, y + 3.
+# A ré final chega à base ~3 cm ao norte do ponto de largada novo.
+M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
+# 03/12 noite (pedido da mesa): 3 cm a mais de frente na linha da M7 (M5_M7
+# 22 -> 25; fim em x~166,5 y~-19,2). Para a volta passar no mesmo lugar, a ré
+# em diagonal sobe o que a reta desceu (M5_SOBE 11,5 -> 15,1) e o corredor
+# encurta o que as duas andaram para oeste (M5_CORREDOR 51,5 -> 46,8).
+# Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
+#   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
+#   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
+#   peça mole cai já depois da ponta A -> M5_GANCHO_Y maior;
+#   corredor fora de y~-9 -> M5_SOBE (1 cm = 0,64 cm em y).
+
+
+def m5():
+    andar(5)
+    andar(-5)
+    if M5_SUL:
+        # Sobe M5_SUL no rumo -2 (1 cm de lado a cada 28,65 cm) e alinha em 0.
+        sobe = M5_SUL * 28.65
+        andar_no_rumo(sobe, -2, RAPIDO, parar=False)
+        andar_no_rumo(M5_RETA - sobe, 0, RAPIDO)
+    else:
+        andar_no_rumo(M5_RETA, 0, RAPIDO)
+    virar_para(M5_MEIO)
+    andar(M5_AVANCO)
+    virar_ate_travar(M5_GIRO, ms=300, centro=True)
+    andar(-M5_RE, vel=MAXIMO)
+    andar_no_rumo(M5_ATE_M2, 11, RAPIDO)
     virar_para(70)
-    andar_no_rumo(3, 70)
-    parar_tudo()
-    anexo1_ate_travar(ANTI_HORARIO, forca=100, teto_ms=1500, esperar=True)
-    anexo2_ate_travar(HORARIO, forca=100, teto_ms=1500, esperar=True)
-    andar_no_rumo(-5, 70)
-    voltar_base(RAPIDO, de_re=True)
-    anexo1_ate_travar(HORARIO, forca=100, teto_ms=1500, esperar=False)
-    andar_no_rumo(-5, rumo())     # segue a diagonal da volta (rumo ≈ 8)
+    if M5_NA_M2:
+        andar(M5_NA_M2)
+    # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
+    # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
+    # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
+    # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
+    # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
+    anexo("anexo2", M5_ANEXO, vel=MAXIMO)
+    modo_giro(RELAMPAGO)
+    andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
+    ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
+    andar_no_rumo(M5_PISTA / 2, -40, parar=False)
+    andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
+    andar(-M5_SAI_M6, RAPIDO)       # ré reta: não arrasta o carrinho
+    ir_para(M5_GANCHO_X, M5_GANCHO_Y + M5_SUL)   # giro único, longe da M7, e reta
+    curva(M5_R_M7, M5_M7_RUMO - round(rumo()))    # entra na linha do braço
+    andar(M5_M7)                    # a peça mole passa de A a B; segue em frente
+    virar_para(M5_SOBE_RUMO)        # já longe da M7
+    andar(-M5_SOBE)                 # ré em diagonal até a altura do corredor
+    # Corredor: a 1ª parte sobe (rumo M5_SOBE2_RUMO) para passar longe da M2.
+    andar_no_rumo(-M5_SOBE2, M5_SOBE2_RUMO, RAPIDO, parar=False)
+    andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), 0, RAPIDO, parar=False)
+    curva(-M5_R_S, 20, parar=False)
+    andar_no_rumo(-M5_S, 20, parar=False)
+    curva(-M5_R_S, -20, parar=False)
+    # Por tempo: a reta por cm terminava com um giro de 1 s para acertar o
+    # rumo já dentro da base (o S chega 3 a 4 graus fora).
+    andar(segundos=-M5_FINAL_S, vel=MAXIMO)
 
 
+    
+def m9():
+    andar(segundos=5  , vel=MAXIMO)
+    esperar(1000)
+    andar(segundos=-0.9, vel=MAXIMO)
+
+
+
+   
+
+
+def rascunho():
+    andar(90)
+    virar_para(90)
+    andar(15)
+    virar_para(0)
+    andar(52)
+    virar_para(-20)
+    esperar(1000)
+    virar_para(0)
+    andar(20)
+    virar_para(-40)
+    andar(35)
+    esperar(1000)
+    virar_para(90)
 
 
 def m8_maker():
-    andar(34)
-    virar_para(-90)
-    andar(-39)
-    virar_para(-180)
-    andar(-100, RAPIDO)
-    voltar_base(RAPIDO)
+    """M8 Missão Maker — até 68 pts (DP-Middle p.17-19).
+
+    7 pts por trabalhador TOCANDO a Área Industrial. O Dispositivo Maker
+    detecta o trabalhador e libera o Bloco; depois de TOCAR o tapete, o robô
+    pode levá-lo: Área Industrial 20 ou Área Escolar 40.
+    """
+    pass
+    avisar_maker()
 
 
 def m9_patio():
-    avisar_maker()
+    """M9 Entrada Inclusiva — 52 pts (DP-Middle p.20-21).
+
+    Robô termina SOBRE o pátio elevado (100% do peso no pátio).
+    """
+    pass

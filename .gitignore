@@ -4,3 +4,5 @@ __pycache__/
 *.mpy
 .pytest_cache/
 .DS_Store
+/modelos3d/robo2/
+/logs/

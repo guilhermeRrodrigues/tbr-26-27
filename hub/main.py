@@ -1,25 +1,36 @@
-# CoopBot — menu da partida
-# =========================
+# Robô TBR 2026 — menu da partida (v3)
+# ====================================
 # Um único programa no hub. Na matriz aparece o item escolhido:
 #   1, 2, 3...   saídas (saidas.py)
-#   P C G R B A  rotinas de calibração e medida (rotinas_cal.py)
-#   D T Z        deriva, teste de giro e referência da mesa (rotinas_cal.py)
+#   N            nova partida: zera o cronômetro de 120 s
+#   letras       rotinas de calibração, medida e teste (rotinas_cal.py)
 #
 # Com uma SAÍDA selecionada, a luz é a MIRA da largada (config.LARGADA_MIRA):
-#   verde     robô a menos de LARGADA_MIRA_OK grau da direção da saída e
-#             giroscópio parado (pode apertar)
-#   amarela   perto (até LARGADA_MIRA_PERTO): acerte o robô à mão
-#   vermelha  torto
+#   verde     robô na direção da saída e giroscópio parado (pode apertar)
+#   amarela   perto: acerte o robô à mão
+#   vermelha  torto (no gabarito: robô fora do gabarito)
+# Os limites estão em config.py (LARGADA_MIRA_OK/PERTO, LARGADA_MAX_DESVIO).
 # Antes da 1ª saída não há referência da mesa e a luz fica verde.
 #
 #   ◀ ▶       escolhem o item
-#   central    roda o item (e, durante uma saída, ABORTA e volta ao menu)
+#   central    roda a SAÍDA com um toque; N e as letras só rodam com o central
+#              SEGURADO config.MENU_SEGURAR_MS (bipa ao valer). Durante uma
+#              saída, o central ABORTA e volta ao menu.
 #   Bluetooth  encerra o programa
 #
 # Depois de uma saída completa o menu avança sozinho para a próxima. O
-# cronômetro da partida (120 s) começa na primeira saída e não para.
+# cronômetro da partida (120 s) começa na primeira saída e só zera com o N.
+#
+# Um ERRO dentro de uma saída, inclusive na largada (nome errado, argumento
+# impossível, sensor desligado) não derruba o programa: o robô para, a luz fica vermelha, o erro
+# aparece no console e o menu volta. Entre as saídas as RODAS ficam soltas
+# (coast): é assim que o firmware reestima o bias do giroscópio. Os anexos
+# seguram a posição (hold), menos depois de um erro.
 #
 # Roda NO HUB. Dialeto do hub: formatação com %, sem f-strings, sem anotações.
+
+import gc
+import usys
 
 from pybricks.parameters import Button, Color
 from pybricks.tools import wait, StopWatch
@@ -28,43 +39,80 @@ import config
 import tbr
 import saidas
 import rotinas_cal
+import musica
 
 # Assinatura impressa no boot: no `tbr rodar` ela confirma qual programa subiu.
-print("COOPBOT TBR2026 menu")
+print("%s menu" % config.NOME_PROGRAMA)
 
-# Diagnóstico de boot: o que este hub está usando DE VERDADE (no `tbr rodar`).
+
+def _bateria():
+    try:
+        return tbr.hub.battery.voltage()
+    except Exception:
+        return 0
+
+
+def _avisar(texto, letra="!"):
+    print("AVISO: " + texto)
+    tbr.hub.display.char(letra)
+    tbr.hub.light.on(Color.ORANGE)
+    tbr.hub.speaker.beep(300, 300)
+    wait(700)
+
+
+# --- Diagnóstico de boot: o que este hub está usando DE VERDADE ----------------
 try:
     from pybricks import version as _versao
     print("DIAG firmware", _versao)
 except ImportError:
     print("DIAG firmware: desconhecido")
-print("DIAG sentidos roda dir=%s esq=%s" % (config.SENTIDO_RODA_DIR, config.SENTIDO_RODA_ESQ))
-print("DIAG calibracao %s: roda=%.2f bitola=%.2f" % (
-    "GRAVADA" if tbr.cal_gravada else "PADRAO (nada gravado)",
-    tbr.cal["roda"], tbr.cal["bitola"]))
-print("DIAG cor dir preto=%d branco=%d | esq preto=%d branco=%d" % (
-    tbr.cal["preto_dir"], tbr.cal["branco_dir"], tbr.cal["preto_esq"], tbr.cal["branco_esq"]))
+print("DIAG build: %s" % getattr(rotinas_cal, "BUILD", "completa"))
+print("DIAG calibracao gravada: %s" % (", ".join(tbr.cal_gravada) or "NADA (padroes do config.py)"))
+print("DIAG roda=%.2f bitola=%.2f (gravada %.2f)" % (tbr.cal["roda"], tbr.config.BITOLA_MM, tbr.cal["bitola"]))
+for _a in tbr._anexos:
+    print("DIAG anexo %s (porta %s) %s" % (_a.nome, tbr._letra(_a.porta),
+                                           "ok" if _a.motor is not None else "AUSENTE"))
+print("DIAG perfil preciso", tbr._perfis[tbr.PRECISO])
+print("DIAG perfil relampago", tbr._perfis[tbr.RELAMPAGO])
+print("DIAG pid padrao do rumo", tbr._PID0)
 print("DIAG imu", tbr.hub.imu.settings())
+print("DIAG bateria %d mV, memoria livre %d" % (_bateria(), gc.mem_free()))
 
 # Cada item: (rótulo na matriz, nome, função, é_saida, direção nominal)
-# Uma saída pode ter um 3º item, a direção da mesa em que ela larga (graus,
-# ex.: ("M7", m7_bandeira, 45)). Sem ele, vale o múltiplo de 90 mais perto.
 ITENS = []
 for _i in range(len(saidas.SAIDAS)):
     _entrada = saidas.SAIDAS[_i]
     _nominal = _entrada[2] if len(_entrada) > 2 else None
     ITENS.append((str(_i + 1), _entrada[0], _entrada[1], True, _nominal))
-for _letra, _nome, _funcao in rotinas_cal.ROTINAS:
-    ITENS.append((_letra, _nome, _funcao, False, None))
 
 
-_GIRO_FINO_PADRAO = config.GIRO_FINO
-_CREEP_PADRAO = config.CREEP
+
+def _nova_partida():
+    tbr.zerar_partida()
+    print("Nova partida: cronometro zerado (comeca na proxima saida)")
+
+
+ITENS.append(("N", "Nova partida", _nova_partida, False, None))
+for _letra_r, _nome_r, _funcao_r in rotinas_cal.ROTINAS:
+    ITENS.append((_letra_r, _nome_r, _funcao_r, False, None))
 
 
 def _soltar():
     while tbr.hub.buttons.pressed():
         wait(10)
+
+
+def _segurou():
+    # N e as rotinas só valem com o central SEGURADO: um toque sem querer
+    # (◀ a partir da saída 1 cai nas letras) não põe o robô a girar na mesa.
+    tbr.hub.light.on(Color.ORANGE)
+    cron = StopWatch()
+    while Button.CENTER in tbr.hub.buttons.pressed():
+        if cron.time() >= config.MENU_SEGURAR_MS:
+            return True
+        wait(10)
+    tbr.hub.speaker.beep(200, 80)       # soltou cedo: não roda
+    return False
 
 
 def _cor_mira(nominal):
@@ -75,9 +123,15 @@ def _cor_mira(nominal):
     if r is None:
         return Color.GREEN
     d = abs(r[0])
-    if d <= config.LARGADA_MIRA_OK and tbr.hub.imu.stationary():
+    if config.LARGADA_COMPENSADA:
+        ok, perto = config.LARGADA_MIRA_OK, config.LARGADA_MIRA_PERTO
+    else:
+        # No gabarito a deriva desde a última largada entra no desvio: a
+        # mira só acusa o robô fora do gabarito.
+        ok, perto = config.LARGADA_MIRA_PERTO, config.LARGADA_MAX_DESVIO
+    if d <= ok and tbr.hub.imu.stationary():
         return Color.GREEN
-    if d <= config.LARGADA_MIRA_PERTO:
+    if d <= perto:
         return Color.YELLOW
     return Color.RED
 
@@ -96,15 +150,20 @@ def _executar(item):
     _soltar()                       # o central que disparou não pode abortar
     tbr.hub.light.on(Color.YELLOW)
     tbr.hub.speaker.beep(800, 80)
-    if e_saida:
-        if tbr.tempo_partida() == 0:
-            tbr.iniciar_partida()
-        tbr.largar(nominal)
-        tbr.zerar_anexos()
+    bat = _bateria()
     print(">>> %s %s (partida em %.1f s)" % (rotulo, nome, tbr.tempo_partida()))
+    print("@S,ini,%s,%s,%.1f,%d,%d" % (rotulo, nome, tbr.tempo_partida(), bat, gc.mem_free()))
     cron = StopWatch()
     completa = False
+    erro = False
     try:
+        # A largada fica dentro do try: um erro nela também volta ao menu.
+        if e_saida:
+            if tbr.tempo_partida() == 0:
+                tbr.iniciar_partida()
+                musica.comecar()
+            tbr.largar(nominal)
+            tbr.zerar_anexos()
         funcao()
         completa = True
     except tbr.SaidaAbortada:
@@ -112,22 +171,53 @@ def _executar(item):
         tbr.hub.speaker.beep(200, 300)
         print("ABORTADA pelo botao central")
         _soltar()
-    finally:
+    except Exception as e:
+        # Erro na saída: para tudo e volta ao menu (o Bluetooth continua
+        # encerrando o programa: SystemExit não é Exception). Os anexos
+        # ficam SOLTOS: um motor preso segurando esquenta.
+        erro = True
         tbr.parar_tudo()
-        config.GIRO_FINO = _GIRO_FINO_PADRAO    # giro_fino() vale só na saída
-        config.CREEP = _CREEP_PADRAO            # usar_creep() também
-        tbr.usar_giroscopio(True)               # e usar_giroscopio() também
+        tbr.hub.light.on(Color.RED)
+        tbr.hub.speaker.beep(150, 700)
+        print("ERRO na saida %s (%s):" % (rotulo, nome))
+        usys.print_exception(e)
+        _soltar()
+    finally:
+        tbr.parar_tudo(segurar_anexos=not erro)     # rodas soltas: o bias reestima
+        tbr.modo_giro(tbr.PRECISO)          # modo_giro() vale só na saída
+        tbr.usar_giroscopio(True)           # usar_giroscopio() também
+        tbr._despejar()
+        gc.collect()
+    mem = gc.mem_free()
+    print("@S,fim,%s,%s,%.1f,%d,%d,%d"
+          % (rotulo, nome, cron.time() / 1000.0, 1 if completa else 0, _bateria(), mem))
     print("<<< %s levou %.1f s | partida %.1f s | restam %.1f s"
           % (rotulo, cron.time() / 1000.0, tbr.tempo_partida(), tbr.tempo_restante()))
+    if mem < config.MEMORIA_AVISO:
+        print("AVISO: memoria livre baixa (%d bytes)" % mem)
+    if 0 < _bateria() < config.BATERIA_AVISO_MV:
+        print("AVISO: bateria baixa (%d mV)" % _bateria())
     return completa
 
 
-def menu():
+def _avisos_de_boot():
+    calibrado_3d, rotina_g = tbr._estado_imu()
+    if not calibrado_3d:
+        _avisar("IMU SEM CALIBRACAO 3D: rode `import _imu_calibrate` (docs/giroscopio.md)")
+    if not rotina_g:
+        _avisar("giroscopio sem a rotina G (heading_correction de fabrica)", "G")
     if not tbr.cal_gravada:
-        print("AVISO: sem calibracao gravada, usando os padroes do config.py")
-        tbr.hub.display.char("!")
-        tbr.hub.speaker.beep(300, 300)
-        wait(800)
+        _avisar("sem calibracao gravada, usando os padroes do config.py")
+    faltando = [a.nome for a in tbr._anexos if a.motor is None]
+    if faltando:
+        _avisar("portas vazias: %s" % ", ".join(faltando), "?")
+    bat = _bateria()
+    if 0 < bat < config.BATERIA_AVISO_MV:
+        _avisar("bateria baixa: %d mV (carregue antes da partida)" % bat, "B")
+
+
+def menu():
+    _avisos_de_boot()
     i = 0
     while True:
         _mostrar_item(ITENS[i])
@@ -139,10 +229,13 @@ def menu():
             i = (i - 1) % len(ITENS)
             _soltar()
         elif Button.CENTER in b:
+            if not ITENS[i][3] and not _segurou():
+                continue
             completa = _executar(ITENS[i])
             # Saída completa avança para a próxima saída (nunca para as rotinas).
             if completa and ITENS[i][3] and i + 1 < len(saidas.SAIDAS):
                 i += 1
+        musica.tick()
         wait(20)
 
 

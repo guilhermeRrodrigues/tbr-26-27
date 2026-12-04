@@ -37,6 +37,11 @@ def _executar(nome, extras=None):
     return mod
 
 
+# Arquivos do hub que importam outros arquivos do hub (além de config,
+# calibracao e tbr, que o boot já instala).
+DEPENDENCIAS = {}
+
+
 class Robo:
     def __init__(self, mundo, config, tbr, modulos):
         self.mundo = mundo
@@ -45,7 +50,11 @@ class Robo:
         self._modulos = modulos
 
     def carregar(self, nome):
-        """Executa outro arquivo do hub (ex.: rotinas_cal) contra este robô."""
+        """Executa outro arquivo do hub (ex.: rotinas_cal) contra este robô.
+        Os módulos de hub que ele importa (DEPENDENCIAS) entram antes."""
+        for dep in DEPENDENCIAS.get(nome, ()):
+            if dep not in self._modulos:
+                self._modulos[dep] = self.carregar(dep)
         salvo = _instalar(self._modulos)
         try:
             return _executar(nome, {"print": self.mundo.print})
@@ -93,6 +102,4 @@ def novo_robo(p=None, semente=None, config=None, mundo=None):
         modulos["tbr"] = tbr
     finally:
         _restaurar(salvo)
-    for s, lado in ((tbr._cor_dir, "dir"), (tbr._cor_esq, "esq")):
-        s.lado = lado
     return Robo(mundo, cfg, tbr, modulos)

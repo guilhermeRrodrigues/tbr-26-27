@@ -1,292 +1,209 @@
-# CoopBot — configuração do robô
-# ==============================
+# Robô TBR 2026 — configuração (linguagem v3)
+# ============================================
 # Tudo que descreve o HARDWARE e os limites de movimento mora aqui. As missões
 # nunca usam números de porta ou de geometria: elas falam com o tbr.py.
+#
+# Robô novo da Final Nacional (em montagem): 2 motores grandes, rodas de 60 mm,
+# sem sensor de cor (removido da linguagem) e dois anexos. Bitola ainda
+# estimada. Trocou o hardware? Mude só este arquivo e rode P, G, R, B e K.
 #
 # Roda NO HUB (MicroPython/Pybricks). Dialeto do hub: formatação com %, sem
 # f-strings, sem anotações de tipo.
 
 from pybricks.parameters import Port, Direction
 
-# --- Portas (informadas pela equipe) -----------------------------------------
-# D e C TROCADAS em relação ao informado: com D como direita, o robô girava ao
-# contrário do giroscópio (virar_para(90) terminou em -216 graus, travado). A
-# rotina "P" confere isso sozinha e acusa "X" se ainda estiver invertido.
-PORTA_RODA_DIR = Port.C
-PORTA_RODA_ESQ = Port.D
-PORTA_ANEXO1 = Port.F
-PORTA_ANEXO2 = Port.B
-PORTA_COR_DIR = Port.A
-PORTA_COR_ESQ = Port.E
+# Assinatura impressa no boot: no `tbr rodar` confirma qual programa subiu.
+NOME_PROGRAMA = "TBR2026 v3"
 
-# Os motores de tração são montados ESPELHADOS (CoopBot.pdf p.17): um dos dois
-# é invertido para os dois empurrarem o robô para a frente com o mesmo sinal.
-# Os sentidos acompanham o MOTOR, não o lado: a porta D é COUNTERCLOCKWISE e a C
-# é CLOCKWISE (conferido em 2026-10-28: assim o robô anda para a frente).
-# Se o robô girar no lugar quando devia andar reto, só um dos dois está errado.
-SENTIDO_RODA_DIR = Direction.CLOCKWISE           # porta C
-SENTIDO_RODA_ESQ = Direction.COUNTERCLOCKWISE    # porta D
-SENTIDO_ANEXO1 = Direction.CLOCKWISE
-SENTIDO_ANEXO2 = Direction.CLOCKWISE
+# --- Rodas (as ÚNICAS portas obrigatórias) -----------------------------------
+# Os motores de tração ficam ESPELHADOS: um dos dois é invertido para os dois
+# empurrarem o robô para a frente com o mesmo sinal. A rotina P confere tudo:
+# cada roda tem de girar para a frente e o giroscópio tem de ver +90 num giro
+# para a direita. Se acusar "X", troque as portas DIR <-> ESQ (e os sentidos).
+PORTA_RODA_DIR = Port.B
+PORTA_RODA_ESQ = Port.F
+SENTIDO_RODA_DIR = Direction.CLOCKWISE
+SENTIDO_RODA_ESQ = Direction.COUNTERCLOCKWISE
 
-# --- Geometria padrão (usada enquanto não houver calibração gravada) ---------
-# Roda grande do kit SPIKE (pneu azul-claro), transmissão direta: 56 mm.
-# Bitola ESTIMADA pelo manual de montagem (~10 studs). Calibre com a rotina "B".
-RODA_MM = 56.0
-BITOLA_MM = 80.0
+# --- Anexos (0 a 4) -------------------------------------------------------------
+# (nome, porta, sentido, tipo, graus_por_cm, curso_cm)
+#   tipo "giro":   braço, garra, alavanca. Comandado em graus de motor.
+#   tipo "linear": elevador, cremalheira, fuso. Além dos graus, anexo_cm() leva
+#                  a uma altura em cm (0 a curso_cm), com graus_por_cm graus de
+#                  motor por cm. Em "giro" os dois últimos números ficam 0.
+# A missão chama pelo nome: anexo("garra", 90), anexo_cm("elevador", 12).
+# Porta vazia só avisa no boot; mexer num anexo ausente dá erro com o nome dele.
+ANEXOS = (
+    ("anexo1", Port.A, Direction.CLOCKWISE, "giro", 0, 0),
+    ("anexo2", Port.E, Direction.CLOCKWISE, "giro", 0, 0),
+)
+VEL_ANEXO = 500             # graus/s de motor
+ANEXO_TETO_MS = 3000        # anexo_ate_travar: desiste depois disto
+ANEXO_RECOLHER_TETO_MS = 1500   # anexo_recolher: desiste depois disto
+# Detector de travada (ate_travar/recolher): ignora os primeiros
+# ANEXO_ARRANQUE_MS (o motor ainda arranca) e dá por travado quando a
+# velocidade fica abaixo de ANEXO_PARADO_VEL graus/s por ANEXO_PARADO_MS.
+ANEXO_ARRANQUE_MS = 150
+ANEXO_PARADO_VEL = 30
+ANEXO_PARADO_MS = 100
+ANEXO_RECOLHER_AVISO = 30   # graus: recolher achou o batente longe do 0, avisa
 
-# Faixas de sanidade: um valor fora delas no storage é tratado como corrompido.
+# --- Geometria padrão (vale até a calibração gravada) ---------------------------
+# Roda de 60 mm, transmissão direta (a rotina R mede). Bitola ESTIMADA: a
+# rotina B mede. 1 grau de roda vira roda/bitola graus de rumo: bitola maior =
+# rumo mais fino (0,54 grau com 112 mm).
+RODA_MM = 60.0
+# Com use_gyro a bitola ESCALA O GANHO do giro (o firmware converte o erro de
+# rumo em graus de roda por ela): em 14/11, 112, 130 e 153,77 passaram do alvo
+# 0, 5 e 17 graus. Os perfis da rotina K valem para a bitola com que ela rodou:
+# mudou a BITOLA_MM, rode a K de novo.
+BITOLA_MM = 130.0           # medida com régua em 14/11 (centro a centro)
+# Faixas de sanidade: valor fora delas no storage é tratado como corrompido.
 RODA_MIN, RODA_MAX = 40.0, 100.0
 BITOLA_MIN, BITOLA_MAX = 50.0, 250.0
 
-# Refletância padrão dos sensores de cor (0-100) até rodar a rotina "C" (Cor).
-PRETO_PADRAO = 10
-BRANCO_PADRAO = 90
-
-# --- Velocidades (mm/s) --------------------------------------------------------
-# Motor grande SPIKE ~1000 graus/s em vazio => ~480 mm/s com roda de 56 mm.
-# Use RAPIDO só em trecho livre: patina e perde precisão.
+# --- Retas (mm/s, mm/s^2) ---------------------------------------------------------
+# Motor grande ~1000 graus/s em vazio = ~520 mm/s com roda de 60 mm. Acima de
+# ~80% disso a roda de fora satura e o giroscópio perde a correção do rumo
+# (pybricks support#1032): RAPIDO fica abaixo. A rotina K mede o máximo com a
+# bateria do dia.
 VEL_LENTO = 150
 VEL_NORMAL = 300
-VEL_RAPIDO = 450
-# Aceleração: quanto maior, menos tempo arrancando e freando em cada comando.
-# 800 / 1000 conferido na mesa (era 600 / 720). Próximo degrau: 1000 / 1200;
-# se patinar na arrancada ou a peça escorregar no anexo, volte um degrau.
-ACEL_RETA = 800         # mm/s^2
-VEL_GIRO = 180          # graus/s no giro grosso (padrão = NORMAL)
-# girar(90, LENTO) / virar_para(-180, RAPIDO): as constantes de velocidade da
-# reta valem também no giro, traduzidas para estes graus/s. Um número que não
-# seja uma das três constantes é usado direto como graus/s.
-GIRO_LENTO = 90
-GIRO_NORMAL = VEL_GIRO
-GIRO_RAPIDO = 300
-ACEL_GIRO = 1000        # graus/s^2
+VEL_RAPIDO = 400
+VEL_MIN = 40                # abaixo disto é argumento trocado (vírgula?)
+ACEL_RETA = 800
+# Tolerância do "chegou" da distância (inteiros: o firmware só aceita inteiros).
+TOL_RETA_MM = 2
+TOL_RETA_VEL = 20           # mm/s
 
-# Velocidade dos anexos (graus/s de motor)
-VEL_ANEXO = 500
-
-# --- Elevador (anexo2, porta B) e garra (anexo1, porta F) ----------------------
-# Cotas de modelos3d/elevador (LEIAME.md, "Limites para o código do hub").
-# Elevador: fuso de 4 entradas, 16 mm por volta => 360 / 1,6 = 225 graus por cm.
-# Curso de 19,6 cm (4410 graus). 0 = carro embaixo, onde ele tem de estar na
-# largada (caixa de 30 cm). O fuso NÃO se auto-trava: só o hold do B segura.
-ELEVADOR_GRAUS_CM = 225.0
-ELEVADOR_CURSO_CM = 19.6
-# Sinal do motor que SOBE: +1 = horário visto de cima (rosca direita com o
-# eixo do B para cima). Se subir() descer, troque para -1.
-ELEVADOR_SOBE = 1
-# Velocidades do elevador (graus/s de motor) para LENTO / NORMAL / RAPIDO.
-# 800 graus/s = 3,6 cm/s: o curso inteiro em ~5,5 s.
-ELEVADOR_LENTO = 400
-ELEVADOR_NORMAL = 800
-ELEVADOR_RAPIDO = 1000
-# Força padrão (% do torque). O hold do B é o que segura o carro com peso:
-# abaixo de 100 ele pode ceder.
-ELEVADOR_FORCA = 100
-
-# Garra: pinhão de 22 dentes (raio primitivo 11 mm) na cremalheira =>
-# 180 / (pi x 1,1) = 52,1 graus por cm. Curso de 4 cm (~208 graus): abre até
-# 7 cm entre os dedos (batente). Fecha até 3 cm só com o carro a ~3,2 cm ou mais
-# do fundo; com o carro embaixo, o hub para a barra em ~3,8 cm. Com a garra abaixo
-# disso, NÃO desça o carro: a barra desceria sobre o hub com a força do fuso.
-GARRA_GRAUS_CM = 52.1
-GARRA_CURSO_CM = 4.0
-GARRA_ABERTA_CM = 7.0
-# Sinal do motor que FECHA: +1 = horário visto de cima (o pinhão puxa a barra
-# para trás). Se fechar() abrir, troque para -1.
-GARRA_FECHA = 1
-# Velocidades da garra (graus/s de motor) para LENTO / NORMAL / RAPIDO.
-GARRA_LENTO = 150
-GARRA_NORMAL = 300
-GARRA_RAPIDO = 600
-# Força padrão (% do torque do motor) de cada comando. Vale também para o hold
-# que segura depois. A garra é de PLA: comece baixo e suba só se não segurar.
-GARRA_FORCA = 40            # fechar() e garra_ir_para()
-GARRA_FORCA_ABRIR = 30      # abrir(): sem carga, e no batente não precisa mais
-GARRA_FORCA_APERTAR = 25    # apertar(): fica empurrando sem parar, então pouca
-
-# --- Giro: fechamento em duas fases (método do Baymax) -----------------------
-# Erro maior que GIRO_GROSSO_MIN: manobra de posição (db.turn).
-# Erro pequeno: "creep" por velocidade, proporcional ao erro, até GIRO_TOL_SAI.
-GIRO_GROSSO_MIN = 8.0   # graus
-# Giro grosso por velocidade fechado no giroscópio (True) ou pelo db.turn
-# (False, o método antigo: na M5 ele parava com ~15 graus faltando, depois de
-# ~1,4 s, e o creep levava mais ~0,7 s para fechar). O grosso por velocidade
-# entrega o giro ao creep a GIRO_GROSSO_SAI graus do alvo.
-GIRO_POR_VELOCIDADE = True
-GIRO_GROSSO_SAI = 2.0   # graus
-GIRO_TOL_ENTRA = 2.0    # graus: só corrige acima disto
-GIRO_TOL_SAI = 0.8      # graus: e para abaixo disto
-CREEP_GANHO = 3.0       # graus/s de guinada por grau de erro
-CREEP_TAXA_MIN = 15     # graus/s: abaixo disto o robô não sai do lugar
-CREEP_TAXA_MAX = 60     # graus/s
-# CREEP = False: nenhum ajuste de rumo com o robô parado (nem creep nem ajuste
-# fino). O giro é só o grosso, e o erro que sobrar a reta seguinte corrige
-# andando. Para uma saída só, use usar_creep(False) em vez de mudar aqui.
-CREEP = True
-
-# --- Precisão do rumo (branch giroscopio-fino; ver docs/giroscopio.md) -------
-# Cada chave abaixo, com False, volta EXATAMENTE ao comportamento anterior.
+# --- Giro: os dois perfis do controle nativo -------------------------------------
+# O giro e o rumo das retas são do DriveBase do firmware (controle em C a cada
+# 5 ms). Um PERFIL é a afinação desse controle, e a rotina K mede e grava os
+# dois no hub. Os valores abaixo são o ponto de partida antes da 1ª sintonia.
 #
-# GIRO_FINO: o giro termina com FREIO (db.brake), não com coast, e depois,
-# com o robô PARADO, mede o erro de verdade e corrige com pulsos curtos nos
-# dois sentidos até GIRO_TOL_FINAL. Aprende sozinho quanto o robô ainda gira
-# depois do freio e freia antes. Motivo (pbio control.c): com o controle
-# ativo, um db.drive novo continua da REFERÊNCIA antiga, e o atraso acumulado
-# no giro grosso virava 1 a 6 graus de passada depois do creep.
-GIRO_FINO = True
-GIRO_TOL_FINAL = 0.5        # graus
-FINO_TENTATIVAS = 4         # pulsos de correção, no máximo
-FINO_TETO_MS = 1500         # o ajuste fino nunca passa disto
-FINO_PARADO = 3.0           # graus/s: abaixo disto o robô parou de girar
-FINO_FREIO_MS = 30          # palpite inicial do tempo de freio (ele aprende)
-# Com GIRO_FINO, o grosso freia mirando a FINO_GROSSO_SAI do alvo (no lugar de
-# GIRO_GROSSO_SAI). Simulador: 0,5 dá p95 de 0,65 grau real e +90 ms por giro
-# em relação ao método antigo; 1,0 é ~40 ms mais lento, 0,25 ~25 ms mais
-# rápido, com a mesma precisão (docs/giroscopio.md).
-FINO_GROSSO_SAI = 0.5
+#   PRECISO    (padrão)  o mais rápido que assenta (a POUSO_TOL) SEM passar do alvo
+#   RELAMPAGO            o mais rápido que assenta passando até ~1 grau
+#
+# Ordem dos campos (igual no storage e no @K):
+#   kp, ki, kd  % do kp/kd PADRÃO do firmware no rumo (ki em % do kp padrão;
+#               o firmware nasce com ki = 0, o servo comum usa 50)
+#   zona        integral_deadzone, graus inteiros (0 = o integral puxa até o fim)
+#   taxa_i      integral_rate, graus/s (quão rápido o integral cresce)
+#   tol, tol_v  target_tolerances do rumo: graus (inteiro, >= 1) e graus/s
+#   vel, acel   velocidade (graus/s) e aceleração (graus/s^2) do giro
+CAMPOS_PERFIL = ("kp", "ki", "kd", "zona", "taxa_i", "tol", "tol_v", "vel", "acel")
+PERFIL_PRECISO = (150, 30, 100, 0, 5, 1, 5, 200, 1000)
+PERFIL_RELAMPAGO = (250, 60, 120, 0, 20, 1, 10, 300, 1500)
+# Velocidade do giro com vel=LENTO (graus/s). NORMAL e RAPIDO usam a do perfil.
+GIRO_LENTO = 60
+# Giro em torno do CENTRO DO ROBÔ: virar_para(90, centro=True). O DriveBase
+# gira no meio do EIXO DAS RODAS; com as rodas fora do meio do robô, a frente
+# (ou a traseira) varre um arco grande e o robô termina deslocado. Com
+# centro=True ele anda GIRO_CENTRO_CM até pôr o eixo onde estava o centro, gira
+# no lugar e volta GIRO_CENTRO_CM no rumo novo: o centro termina onde estava.
+#   GIRO_CENTRO_CM  cm do meio do eixo das rodas até o centro do robô, medido
+#                   na régua ao longo do comprimento. + = centro À FRENTE do
+#                   eixo (rodas atrás), - = atrás. 0 = ainda não medido
+#                   (centro=True gira no eixo e avisa).
+#   GIRO_CENTRO_VEL mm/s das duas retinhas.
+#   GIRO_CENTRO_TOL cm: a ida que parar mais longe que isto do ponto encostou
+#                   em algo, e o robô NÃO gira (devolve False).
+GIRO_CENTRO_CM = 0.0
+GIRO_CENTRO_VEL = 300
+GIRO_CENTRO_TOL = 1.0
+# Giro SEM RÉ: virar_para(-40, sem_re=True). No giro no lugar a roda de dentro
+# anda para trás; aqui o robô faz um arco para a frente com raio de meia bitola
+# + esta folga (mm), e a roda de dentro avança só a folga x radianos. Com
+# folga 0 ela ficaria parada na conta, mas o controle a faria oscilar em torno
+# de zero (e recuar um pouco).
+GIRO_SEM_RE_FOLGA_MM = 5.0
+# "Chegou" de um giro (o mesmo "assentar" que a rotina K mede): a até
+# POUSO_TOL do alvo, girando a menos de POUSO_PARADO_VEL, por POUSO_PARADO_MS.
+# Se parar a até 2 graus sem assentar, o comando segue depois de POUSO_MS
+# parado (ou feito pelo firmware) e avisa o resíduo; o robô continua SEGURANDO
+# o rumo. 1 grau nos dois perfis (decisão da equipe em 14/11: tempo vale mais
+# que o último meio grau; a reta seguinte corrige o resto andando).
+POUSO_TOL = 1.0             # graus
+POUSO_MS = 250
+POUSO_PARADO_MS = 60
+POUSO_PARADO_VEL = 3        # graus/s: abaixo disto o robô parou de girar
+# Giro PRESO: além dos 2 graus, se o rumo não andar POUSO_LONGE_MIN graus em
+# POUSO_LONGE_MS, o robô está encostado em algo: o giro desiste ("travado"),
+# solta as rodas e avisa, em vez de esperar o teto (3 s ou mais). Um giro que
+# volta devagar, aos trancos, anda mais que isso e não dispara.
+POUSO_LONGE_MS = 800
+POUSO_LONGE_MIN = 0.2       # graus
+# ...mas parado DEPOIS do alvo (passou) não é encosto: é o HOLD que não vence
+# o atrito para voltar os últimos graus (M4, 14/11: passava 2-3 e ficava). Até
+# POUSO_PASSOU_MAX graus além, o giro segue SEGURANDO o rumo, com um @W, e a
+# reta seguinte corrige andando. Soltar as rodas aí fazia o andar seguinte
+# regirar o resíduo parado, travar igual e NÃO andar.
+POUSO_PASSOU_MAX = 6.0      # graus
+# Os rumos são GRAUS INTEIROS: o firmware não aceita fração (89,7 viraria 89;
+# a linguagem arredonda para 90 e avisa).
 
-# ANDAR_NO_RUMO: andar() anda pelo andar_no_rumo() no rumo DESEJADO. O
-# db.straight segurava o rumo MEDIDO no começo da reta (até 2 graus errado,
-# ~35 mm em 1 m) e dava a reta por concluída até ~13 mm antes do fim.
-ANDAR_NO_RUMO = True
-# RETA_PREVE_FREIO: andar_no_rumo (e andar) freia quando o que falta é o que o
-# robô ainda anda depois do freio (velocidade x tempo de freio, aprendido a
-# cada reta). Sem isto a reta passava ~4 mm do ponto (simulador).
-RETA_PREVE_FREIO = True
-RETA_FREIO_MS = 25          # palpite inicial (ele aprende)
-# RETA_LIMITE_RODA: nas retas com correção de rumo, a roda mais rápida nunca
-# passa disto (mm/s). O motor grande dá ~415-510 mm/s (conforme a bateria);
-# em RAPIDO (450) a roda saturava e a reta entortava sem conseguir corrigir.
-# 0 = sem limite.
-RETA_LIMITE_RODA = 400
-
-# TOLERANCIAS_DB: aperta o "concluído" do DriveBase (curva, sacudir,
-# rotinas). O padrão do pbio para roda 56 / bitola 80 é ~18 graus e ~13 mm:
-# era o "db.turn parava 15 graus antes". Se o robô parar perto do alvo sem
-# chegar à tolerância (atrito), o movimento é aceito parado depois do tempo
-# teórico, em vez de esperar o teto.
-TOLERANCIAS_DB = True
-TOL_DB_RUMO = 2.0           # graus
-TOL_DB_RUMO_VEL = 15        # graus/s
-TOL_DB_DIST = 3             # mm
-TOL_DB_DIST_VEL = 20        # mm/s
-
-# CORRECOES_RUMO:
-#  - virar_para(180) a partir de 0 podia NÃO GIRAR (o ruído levava o erro de
-#    +180 a -179,99 e o giro achava que já tinha passado): o caminho agora é
-#    escolhido uma vez só, no começo do giro;
-#  - girar/curva que abortam não deixam o rumo desejado adiantado;
-#  - virar_ate_travar fecha o giro quando não travou;
-#  - seguir_linha termina com o rumo MÉDIO dos últimos ~200 ms;
-#  - a 2ª passada de alinhar_na_linha é mais lenta (ALINHAR_VEL_FINA).
-CORRECOES_RUMO = True
-# EMENDA_SEM_AJUSTE: vindo de um movimento com parar=False, curva e
-# andar_no_rumo seguem direto, sem ajustar o rumo. Com False, volta o método de
-# antes de 05/11: a curva fazia o ajuste ainda andando (até 250 ms reto a mais,
-# umas vezes sim e outras não) e o andar_no_rumo podia girar no lugar. Serve
-# para MEDIR se distâncias acertadas antes de 05/11 embutiam esse trecho extra.
-EMENDA_SEM_AJUSTE = True
-ALINHAR_VEL_FINA = 15       # mm/s na passada fina (simulador: p95 0,33 grau, +0,4 s)
-# Alinhar que gira mais que isto é esquadro falso (um sensor já começou sobre
-# a cor, ou uma roda patinou): devolve False e NÃO reescreve o rumo.
-ALINHAR_MAX_GIRO = 15.0     # graus
-
-# --- Largada: o rumo da MESA -------------------------------------------------
-# LARGADA_COMPENSADA: o rumo 3D do firmware 4.x acompanha o robô quando ele é
-# levantado e posto de volta na base, então a cada largada há DUAS medidas de
-# para onde o robô aponta na mesa:
-#   - a MÃO de quem soltou ("está na direção da saída"), com erro de
-#     LARGADA_SIGMA_MAO graus (a olho ~1,5; com gabarito impresso 0,15);
-#   - o GIROSCÓPIO ("está d graus torto"), cujo erro cresce com o tempo desde
-#     a última referência (deriva do bias + escala no manuseio).
-# As duas são FUNDIDAS pelo peso de cada uma (filtro de Kalman de um estado):
-# o robô assume que está w.d graus torto, com w = sigma_mao^2 /
-# (sigma_mao^2 + sigma_giro^2), e isso vira a nova referência. Simulador: a
-# fusão é melhor que só a mão e que só o giroscópio em todas as largadas.
-# A 1ª saída (ou a rotina Z) fixa a referência. A direção nominal é o
-# múltiplo de LARGADA_PASSO mais perto (0, 90, 180, -90) ou o 3º item da
-# tupla em saidas.SAIDAS.
-LARGADA_COMPENSADA = True
-# Com 1,5 e gabarito, a saída 6 de 05/11 "corrigiu" de +0,8 a -1,1 grau um erro
-# de manuseio do giroscópio: até 13 mm no alvo, para os dois lados. A -0,1 grau,
-# acertou. Com 0,15, a pior correção daquele log cai para ~2 mm. Saída largada a
-# olho precisa de 1,5: este valor a deixaria sem compensação.
-LARGADA_SIGMA_MAO = 0.15    # graus (1 sigma): 0,15 com gabarito impresso (hoje); 1,5 a olho
-LARGADA_DERIVA = 2.0        # graus/min (1 sigma) do rumo da mesa: a rotina D
-                            # mede a parte parada; com missões, ~2x o medido
-LARGADA_PASSO = 90.0
-LARGADA_MAX_DESVIO = 8.0    # graus: mais torto que isto não compensa (avisa)
+# --- Largada: o rumo da MESA ----------------------------------------------------
+# A 1ª saída (ou a rotina Z, no gabarito) fixa a referência da mesa: a direção
+# nominal da saída é o múltiplo de LARGADA_PASSO mais perto (0, 90, 180, -90)
+# ou o 3º item da tupla em saidas.SAIDAS.
+#
+# LARGADA_COMPENSADA: em quem a largada confia para o rumo inicial.
+#   False (padrão)  GABARITO. O robô foi posto no gabarito, que erra menos que
+#                   a deriva do giroscópio entre saídas (~1 grau: diário de
+#                   05/11, saída 6). O rumo inicial é 0 e a referência da mesa
+#                   é renovada a cada largada. A mira só acusa erro grosso.
+#   True            A OLHO. O giroscópio mede quanto o robô foi solto torto e o
+#                   1º movimento corrige (até LARGADA_MAX_DESVIO). Vale a pena
+#                   só no começo da partida: a deriva cresce com o tempo.
+LARGADA_COMPENSADA = False
+LARGADA_PASSO = 90
+LARGADA_MAX_DESVIO = 8.0    # graus: mais torto que isto é saída diagonal (avisa)
 LARGADA_REF_MAX_S = 600     # referência da mesa mais velha que isto não vale
-# Mira no menu: com uma saída selecionada, a luz mostra o desvio ESTIMADO da
-# largada (já fundido). Verde: abaixo de LARGADA_MIRA_OK com o giroscópio
-# parado; amarela: abaixo de LARGADA_MIRA_PERTO; vermelha: acima.
+# Mira no menu: com uma saída selecionada, a luz mostra o desvio medido pelo
+# giroscópio. Compensada: verde abaixo de LARGADA_MIRA_OK com o giroscópio
+# parado, amarela abaixo de LARGADA_MIRA_PERTO, vermelha acima. No gabarito a
+# deriva entra no desvio, então verde vai até LARGADA_MIRA_PERTO e amarela até
+# LARGADA_MAX_DESVIO: vermelho = robô fora do gabarito.
 LARGADA_MIRA = True
 LARGADA_MIRA_OK = 0.5
 LARGADA_MIRA_PERTO = 2.0
 
-# alinhar_na_base(): esquadreja na MOLDURA da base. Refletância normalizada
-# (0 preto .. 100 branco) abaixo da qual o sensor saiu do branco da base.
-LIMIAR_BORDA = 60
+# --- andar_com_forca: a reta mais forte e mais rápida -----------------------------
+VEL_FORCA = 450             # mm/s
+ACEL_FORCA = 2000           # mm/s^2
+FORCA_TRAVOU_MS = 1500      # sem progresso por isto, desiste
 
-# --- andar_no_rumo: reta corrigindo para um rumo absoluto --------------------
-# Enquanto anda, a guinada é CREEP_GANHO x erro (saturada em CREEP_TAXA_MAX).
-# Se o robô começar mais torto que RUMO_VIRAR_ANTES, vira no lugar antes de
-# sair (corrigir só andando desviaria muito para o lado: com 20 graus, ~35 mm).
-RUMO_VIRAR_ANTES = 8.0  # graus (era 20)
-RUMO_VEL_FINAL = 40     # mm/s: velocidade mínima da rampa de frenagem
+# --- sacudir ---------------------------------------------------------------------
+SACUDIR_CM = 1.0
+SACUDIR_GRAUS = 6.0
+SACUDIR_ACEL_RETA = 1500
+SACUDIR_ACEL_GIRO = 1500
 
-# --- andar_com_forca: reta com a tensão toda da bateria nas duas rodas -------
-# Corrige o rumo tirando força só da roda de dentro: este tanto de duty (%) por
-# grau de erro. No simulador, de 1,5 a 12 dá o mesmo resultado; não medido na
-# mesa. Se o robô serpentear, baixe.
-FORCA_GANHO = 3.0
-# Sem andar PROGRESSO_MIN_MM por este tempo com tudo ligado, desiste. Motor
-# parado com 100% esquenta e descarrega: não suba sem necessidade.
-FORCA_TRAVOU_MS = 1500
+# --- Segurança --------------------------------------------------------------------
+PERIODO_MS = 10             # período dos laços em Python
+BOTAO_REPIQUE_MS = 50       # esperar(): central solto por isto antes de seguir
+STALL_ABORTA_MS = 700       # travado por mais que isto => aborta o movimento
+PROGRESSO_MIN_MM = 10       # andou menos que isto em STALL_ABORTA_MS => aborta
+TETO_MIN_MS = 2000          # nenhum movimento tem teto menor que isto
+TETO_FATOR = 3              # teto = TETO_FATOR x tempo teórico + TETO_MIN_MS
+GIRO_INVERTIDO = 30.0       # graus: erro crescendo além do inicial = rodas trocadas
+BATERIA_AVISO_MV = 7600     # abaixo disto: aviso no boot e a cada saída
+MEMORIA_AVISO = 20000       # bytes livres abaixo disto: aviso
+PROGRAMA_MAX_BYTES = 52300  # limite do hub (26/11: recusou 52462 bytes); `tbr verificar` avisa acima disto
 
-# --- sacudir: vai e vem curtinho para assentar/soltar/encaixar ---------------
-# Amplitudes padrão (a missão pode passar outras). Acelerações mais altas que
-# as da reta e do giro: com as normais, um vai e vem de 1 cm mal sai do lugar.
-SACUDIR_CM = 1.0        # cm para a frente e para trás
-SACUDIR_GRAUS = 6.0     # graus para cada lado
-SACUDIR_ACEL_RETA = 1500    # mm/s^2
-SACUDIR_ACEL_GIRO = 1500    # graus/s^2
-
-# --- Seguidor de linha (controle PD sobre a refletância normalizada) --------
-# Erro = refletância normalizada (0 preto .. 100 branco) - 50 (meio da borda).
-SEGUIR_KP = 1.2         # graus/s de guinada por ponto de erro
-SEGUIR_KD = 6.0
-SEGUIR_VEL = 200        # mm/s padrão
-
-# Limiar normalizado (0-100) para "estou vendo preto" / "estou vendo branco".
-LIMIAR_PRETO = 25
-LIMIAR_BRANCO = 75
-
-# --- Segurança ----------------------------------------------------------------
-PERIODO_MS = 10         # período dos laços de controle
-BOTAO_REPIQUE_MS = 50   # esperar(): central solto por este tempo antes de seguir
-STALL_ABORTA_MS = 700   # travado por mais que isto => aborta o movimento
-# Andando sem sair do lugar (encostado em algo que cede): menos que isto em
-# STALL_ABORTA_MS => aborta a reta ou a curva.
-PROGRESSO_MIN_MM = 10
-TETO_MIN_MS = 2000      # nenhum movimento tem teto menor que isto
-# Teto de cada movimento = TETO_FATOR x tempo teórico + TETO_MIN_MS.
-TETO_FATOR = 3
-
-# Cronômetro por comando: com True, cada comando da linguagem imprime quanto
-# levou (aparece no terminal do `tbr rodar`). Sem PC conectado o print não
-# vai a lugar nenhum, mas na competição pode deixar False.
+# --- Caixa-preta ------------------------------------------------------------------
+# TELEMETRIA: linhas @G (giro), @R (reta), @A (anexo), @S (saída), @W (aviso),
+# guardadas durante o comando e impressas no fim dele (imprimir no meio custa
+# tempo). `tbr rodar` grava o console em logs/ e `tbr analisar` faz as tabelas.
+TELEMETRIA = True
+# CRONOMETRO: cada comando imprime "T <ms> ms comando(args)" e a pose.
 CRONOMETRO = True
-# Diagnóstico do giro: cada virar_para/girar imprime quanto levou o giro
-# grosso e quanto levou o creep. Serve para acelerar os giros; depois, False.
-DIAG_GIRO = True
-# Diagnóstico de pose: cada linha T do cronômetro termina com x, y, rumo e erro
-# de rumo, para comparar acerto e erro na mesa. Depende de CRONOMETRO.
-DIAG_POSE = True
 
-# Duração da partida (s). O cronômetro começa na 1ª saída e não para.
+# Duração da partida (s). O cronômetro começa na 1ª saída e só zera com o item
+# N do menu.
 PARTIDA_S = 120
+# Menu: N e as rotinas (letras) só rodam com o central segurado este tempo.
+MENU_SEGURAR_MS = 1000
 
 # --- Dispositivo Maker (M8): 2º hub, programa hub/maker.py ---------------------
 # O robô avisa por Bluetooth (broadcast BLE, sem conexão) que entregou os

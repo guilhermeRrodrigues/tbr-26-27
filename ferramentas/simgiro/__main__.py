@@ -1,7 +1,7 @@
 """python -m ferramentas.simgiro [giro|reta|largada|todos] [-n N] [-c CHAVE=VALOR ...]
 
 -c sobrescreve constantes de hub/config.py (ex.: -c LARGADA_COMPENSADA=False).
--k passa argumentos ao cenário (ex.: -k gabarito=True -k ancorar=True).
+-k passa argumentos ao cenário (ex.: -k gabarito=True -k saidas=6).
 """
 
 import argparse
