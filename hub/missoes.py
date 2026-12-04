@@ -128,6 +128,9 @@ def coleta2():
 # De novo (pedido: um pouco mais à direita): mais 0,5 cm pela mesma conta,
 # RETA1 28,6 -> 29,4, DIAG 24,5 -> 23,9 e M4N_RE 79,4 -> 78,8.
 # E mais uma vez (+0,5 cm): RETA1 30,2, DIAG 23,3 e M4N_RE 78,2.
+# 04/12 (pedido da mesa): a reta depois do arco 2,5 cm mais longa (M4C_M8
+# 20,4 -> 22,9); a ré cresce igual (M4C_RE 29,8 -> 32,3) para a curva de
+# volta começar no mesmo ponto e a volta passar no mesmo lugar do arco.
 # 03/12 16h40: o anexo da frente ficou 2,5 cm mais comprido. O robô para 2,5
 # cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
 # 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
@@ -137,8 +140,8 @@ M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 23.3      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
-M4C_M8 = 20.4        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 29.8        # cm de ré reto na M8, até o começo da curva de volta
+M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
+M4C_RE = 32.3        # cm de ré reto na M8, até o começo da curva de volta
 M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
