@@ -266,6 +266,12 @@ def m4_m1_m3():
     print("m4n na rampa", posicao())
     andar_no_rumo(M4N_EMPURRA, 0, LENTO)
     print("m4n fim", posicao())
+    # Volta à base (04/12): giro curto de ~25 graus em RELAMPAGO e ré reta
+    # até a largada. A reta passa ~8 cm ao norte de onde o robô parou ao lado
+    # da gangorra, longe dela. (De frente o giro seria de ~155 graus; o arco
+    # de ré direto, raio ~86, passaria por cima da gangorra.)
+    modo_giro(RELAMPAGO)
+    voltar_base(RAPIDO, de_re=True)
 
 
 # Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
