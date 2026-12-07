@@ -423,14 +423,14 @@ M5_R_CHEGA = 7       # cm de raio do arco de chegada ao gancho: o do giro sem
 #                      ré (BITOLA/2 + GIRO_SEM_RE_FOLGA_MM); só entra na conta
 #                      do ponto onde o arco começa
 M5_CHEGA_RUMO = 24   # rumo de chegada no gancho (o de sempre: 21 a 29 nos logs)
-M5_GANCHO_X = 184.0  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
-M5_GANCHO_Y = 2.6    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+M5_GANCHO_X = 183.2  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 3.2    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 #                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
 #                      e a peça mole não alcançou
 # 07/12 16h20: a peça mole passava a ~3 cm do braço (medida da mesa). A linha
 # foi 3,3 cm para o lado da M7 (gancho de 181,5; 4,7 para 184,0; 2,6: 1 cm de
 # lado = +0,77 em X e -0,64 em Y) e agora sai em 130 cravado (era 134 nessa
-# corrida, mais ~0,7 cm). Sobra ~1 cm entre a carroceria e o braço.
+# corrida, mais ~0,7 cm). 16h30: bateu na M7; 1 cm de volta (183,2; 3,2).
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
