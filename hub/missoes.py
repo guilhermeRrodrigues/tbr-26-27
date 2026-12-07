@@ -366,7 +366,7 @@ M5_DESVIO = 12       # cm dessa reta antes do arco. Maior = arco mais fechado,
 #                      mais ao sul na altura do bloco
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
 M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
-M5_NA_M2 = 7         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7)
+M5_NA_M2 = 9         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7 -> 9)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA_X = 150.0   # (07/12: 147 -> 148,5 -> 150) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
@@ -374,7 +374,8 @@ M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
 #                      Critério no log: erro do andar_no_rumo(.., -40) < 2.
-M5_PISTA = 41.5      # cm empurrando o carrinho da M6 (02/12: +9,5; x~178 y~20)
+M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
+#                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
@@ -422,10 +423,14 @@ M5_R_CHEGA = 7       # cm de raio do arco de chegada ao gancho: o do giro sem
 #                      ré (BITOLA/2 + GIRO_SEM_RE_FOLGA_MM); só entra na conta
 #                      do ponto onde o arco começa
 M5_CHEGA_RUMO = 24   # rumo de chegada no gancho (o de sempre: 21 a 29 nos logs)
-M5_GANCHO_X = 181.5  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
-M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+M5_GANCHO_X = 184.0  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 2.6    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 #                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
 #                      e a peça mole não alcançou
+# 07/12 16h20: a peça mole passava a ~3 cm do braço (medida da mesa). A linha
+# foi 3,3 cm para o lado da M7 (gancho de 181,5; 4,7 para 184,0; 2,6: 1 cm de
+# lado = +0,77 em X e -0,64 em Y) e agora sai em 130 cravado (era 134 nessa
+# corrida, mais ~0,7 cm). Sobra ~1 cm entre a carroceria e o braço.
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
@@ -442,7 +447,9 @@ M5_M7_VOLTA = 9      # (5 -> 9 junto com o M5_M7) cm de ré na mesma linha antes
 # bloco da M5). Agora ela vai de ré até um PONTO da odometria, o começo do
 # corredor nas corridas boas (x=153,9 y=-6,0 no log).
 M5_VOLTA_X = 153.9   # começo do corredor (ir_para de ré). Volta raspa no
-M5_VOLTA_Y = -9.0    # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
+M5_VOLTA_Y = -10.5   # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
+#                      (16h17: com -9 o corredor passou em y~-0,7 no log e o
+#                      lado esquerdo bateu no bloco da M5; 1,5 cm mais ao sul)
 M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
 #                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
 #                      lado esquerdo bateu na quina do bloco da M5
@@ -513,12 +520,14 @@ def m5():
     # arco de raio M5_R_CHEGA (giro sem ré) termina no gancho.
     andar_no_rumo(-M5_PISTA / 2, M5_PISTA_RUMO, parar=False)
     andar_no_rumo(-M5_PISTA / 2, -40)
-    # (0,94 e 0,07: o arco de chegada vem no rumo ~-32 e acaba em 24.)
-    ir_para(M5_GANCHO_X - 0.94 * M5_R_CHEGA,
-            M5_GANCHO_Y + M5_SUL - 0.07 * M5_R_CHEGA)
+    # (0,86 e 0,02: o arco de chegada vem no rumo ~-27 e acaba em 24.)
+    ir_para(M5_GANCHO_X - 0.86 * M5_R_CHEGA,
+            M5_GANCHO_Y + M5_SUL - 0.02 * M5_R_CHEGA)
     virar_para(M5_CHEGA_RUMO, sem_re=True)
-    # Entra na linha do braço e segue reto: a peça mole passa de A a B.
-    curva(M5_R_M7, M5_M7_RUMO - M5_CHEGA_RUMO, parar=False)
+    # Entra na linha do braço e segue reto: a peça mole passa de A a B. O arco
+    # PARA no rumo do braço: emendado, a reta saía no rumo em que o robô
+    # estivesse na passagem (127 a 134 nos logs de 07/12).
+    curva(M5_R_M7, M5_M7_RUMO - M5_CHEGA_RUMO)
     andar(M5_M7)
     if M5_M7_VOLTA:
         andar(-M5_M7_VOLTA)
