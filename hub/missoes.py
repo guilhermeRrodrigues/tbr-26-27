@@ -342,7 +342,7 @@ def m4_mede():
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
-M5_GIRO = -58        # rumo do giro até travar com o bloco da M5 (-50, -55, -58)
+M5_GIRO = -56        # rumo do giro até travar com o bloco da M5 (-50, -55, -58, -56)
 M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente no meio do giro da M5
 M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
@@ -386,6 +386,8 @@ M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7
+M5_M7_A_MAIS = 5     # graus a mais no arco (07/12): passa do rumo do braço e
+#                      a reta seguinte corrige andando de volta para 130
 M5_M7 = 25           # cm de frente pela linha: a peça mole passa da ponta B com
 #                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
 M5_SOBE_RUMO = 40    # rumo da ré em diagonal. Com 20 (19h33) a quina traseira
@@ -455,8 +457,10 @@ def m5():
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     andar(-M5_SAI_M6, RAPIDO)       # ré reta: não arrasta o carrinho
     ir_para(M5_GANCHO_X, M5_GANCHO_Y + M5_SUL)   # giro único, longe da M7, e reta
-    curva(M5_R_M7, M5_M7_RUMO - round(rumo()))    # entra na linha do braço
-    andar(M5_M7)                    # a peça mole passa de A a B; segue em frente
+    # Entra na linha do braço virando M5_M7_A_MAIS a mais; a reta volta para
+    # o rumo do braço andando. A peça mole passa de A a B e segue em frente.
+    curva(M5_R_M7, M5_M7_RUMO + M5_M7_A_MAIS - round(rumo()), parar=False)
+    andar_no_rumo(M5_M7, M5_M7_RUMO)
     virar_para(M5_SOBE_RUMO)        # já longe da M7
     andar(-M5_SOBE)                 # ré em diagonal até a altura do corredor
     # Corredor: a 1ª parte sobe (rumo M5_SOBE2_RUMO) para passar longe da M2.
