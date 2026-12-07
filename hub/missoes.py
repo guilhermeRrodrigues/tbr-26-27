@@ -458,16 +458,21 @@ M5_VOLTA_Y = -9.2    # começo -> Y maior
 # 16h33, 16h48, 16h53): de ré no rumo ~0 a frente esquerda passa rente ao bloco
 # e o S joga a traseira para cima dele. Na IDA o desvio passa limpo, então a
 # volta agora REFAZ o desvio de ré, nas mesmas poses: reta curta, um arco que
-# desce (chega em x~128,5 y~-8,2 no rumo -21, a pose da chegada na M2), o arco
-# de volta até o rumo M5_DESVIO_RUMO (fundo em x~118 y~-10, como na ida), a
+# desce (até x~127 y~-8,3), o arco de volta até o rumo M5_DESVIO_RUMO, a
 # reta do desvio de ré até onde a ré da M5 termina e uma curva para o rumo 0.
 M5_V_RETA = 15       # cm de ré no rumo 0 antes de descer (x~154 -> 139)
-M5_V_R = 29          # cm de raio dos dois arcos do desvio (ida: ~37)
-M5_V_DESCE = -21     # rumo no fim do 1º arco. Ainda bate na M5 -> -24 (passa
-#                      mais ao sul); toca algo ao sul -> -18
-M5_V_LINHA = 14.9    # cm de ré na reta do desvio (rumo M5_DESVIO_RUMO), até
-#                      x~91,5 y~0
-M5_V_R2 = 25         # cm de raio da curva que volta ao rumo 0 (fim: x~80 y~2,5)
+# 16h59: na reta de ré do rumo 27 ele passou 1,5 cm a NORDESTE da linha da ida
+# (x=104,9 y=-5,5; a ida passa ali em y~-7) e a frente esquerda pegou na M5: o
+# rumo foi empurrado para 44,6. Há espaço de sobra do outro lado (mesa), então
+# os arcos descem mais: a reta de ré fica ~4 cm a sudoeste (2,5 além da linha
+# da ida), com o fundo em x~114 y~-11,6.
+M5_V_R = 25          # cm de raio dos dois arcos do desvio (ida: ~37)
+M5_V_DESCE = -30     # rumo no fim do 1º arco (-21 -> -30). Ainda bate na M5
+#                      -> -34 (cada 4 graus = ~1,7 cm mais longe); toca algo
+#                      ao sul -> -26
+M5_V_LINHA = 14.9    # cm de ré na reta do desvio (rumo M5_DESVIO_RUMO), de
+#                      x~103 y~-9 até x~90 y~-2
+M5_V_R2 = 25         # cm de raio da curva que volta ao rumo 0 (fim: x~78 y~0,6)
 M5_FINAL_S = 1.65    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
 #                      base -> aumente (0,1 s = 4,5 cm)
 # 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
