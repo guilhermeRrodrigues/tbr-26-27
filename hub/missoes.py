@@ -341,16 +341,16 @@ def m4_mede():
 # Mesa, 28/11: 102 -> 99,5 (pedido), depois +1,5 -> 101.
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
-M5_RETA = 101        # cm em RAPIDO até a M5 (02/12: 102 -> 101)
+M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
 M5_GIRO = -58        # rumo do giro até travar com o bloco da M5 (-50, -55, -58)
 M5_MEIO = -28        # rumo no meio do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente no meio do giro da M5
 M5_RE = 8            # cm de ré depois da M5 (era 10: batia na caixa da M9)
 M5_ATE_M2 = 33.3     # cm no rumo 11 até a M2 (compensa avanço e ré menor)
-M5_NA_M2 = 2         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2)
+M5_NA_M2 = 3.5       # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 147.0   # entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 148.5   # (07/12: 147 -> 148,5) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
