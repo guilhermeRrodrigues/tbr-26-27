@@ -430,9 +430,9 @@ M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
 #                      -> menor; carroceria no braço -> maior
-M5_M7 = 30           # cm de frente pela linha: a peça mole passa da ponta B com
+M5_M7 = 34           # (07/12: 25 -> 30 -> 34) cm de frente pela linha: a peça mole passa da ponta B com
 #                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
-M5_M7_VOLTA = 5      # cm de ré na mesma linha antes do giro (07/12: a reta foi
+M5_M7_VOLTA = 9      # (5 -> 9 junto com o M5_M7) cm de ré na mesma linha antes do giro (07/12: a reta foi
 #                      de 25 para 30 para concluir a M7; a ré devolve o robô ao
 #                      ponto do giro de sempre, porque 5 cm adiante a frente
 #                      varreria mais perto da mesa da M2. A peça mole segue
