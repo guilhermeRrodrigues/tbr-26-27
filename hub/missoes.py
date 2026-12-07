@@ -350,6 +350,7 @@ M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
 # duas corridas de 07/12 (x=128,9 y=-8,0 e x=129,2 y=-8,4 no log).
 M5_MEIO = -28        # rumo do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente depois do giro da M5
+M5_TRAVA_MS = 250    # ms com o rumo parado para o giro da M5 desistir
 M5_RE = 12           # cm de ré depois da M5, no rumo M5_MEIO
 # 07/12 15h49: na reta para a M2 o lado esquerdo bateu no bloco recém-colocado
 # (no log o rumo foi de 12,6 para 7,9 e o robô chegou 2,4 cm ao norte). Agora
@@ -369,7 +370,7 @@ M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
 M5_NA_M2 = 9         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7 -> 9)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 150.0   # (07/12: 147 -> 148,5 -> 150) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 149.2   # (07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -423,14 +424,15 @@ M5_R_CHEGA = 7       # cm de raio do arco de chegada ao gancho: o do giro sem
 #                      ré (BITOLA/2 + GIRO_SEM_RE_FOLGA_MM); só entra na conta
 #                      do ponto onde o arco começa
 M5_CHEGA_RUMO = 24   # rumo de chegada no gancho (o de sempre: 21 a 29 nos logs)
-M5_GANCHO_X = 183.2  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
-M5_GANCHO_Y = 3.2    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+M5_GANCHO_X = 182.8  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 3.5    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 #                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
 #                      e a peça mole não alcançou
 # 07/12 16h20: a peça mole passava a ~3 cm do braço (medida da mesa). A linha
 # foi 3,3 cm para o lado da M7 (gancho de 181,5; 4,7 para 184,0; 2,6: 1 cm de
 # lado = +0,77 em X e -0,64 em Y) e agora sai em 130 cravado (era 134 nessa
-# corrida, mais ~0,7 cm). 16h30: bateu na M7; 1 cm de volta (183,2; 3,2).
+# corrida, mais ~0,7 cm). 16h30: bateu na M7; 1 cm de volta (183,2; 3,2)
+# e depois mais 0,5 (182,8; 3,5).
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
@@ -489,12 +491,16 @@ def m5():
         # parado, o giro de 2 graus antes da reta às vezes trava no atrito, e
         # aí a reta nem anda (07/12 15h15: fez a M5 inteira em x=15).
         sobe = M5_SUL * 28.65
+        sem_cravar()                # o giro da M5 vem logo depois da reta
         curva(100, -2, RAPIDO, parar=False)
         andar_no_rumo(sobe - 3.5, -2, RAPIDO, parar=False)
         andar_no_rumo(M5_RETA - sobe, 0, RAPIDO)
     else:
         andar_no_rumo(M5_RETA, 0, RAPIDO)
-    virar_para(M5_MEIO)
+    # Até travar (07/12 16h30): o giro para M5_MEIO empurra o bloco e às vezes
+    # prendia (até 3 s no teto, e o andar seguinte nem andava). Agora, se o rumo
+    # parar por M5_TRAVA_MS, ele segue dali; nunca passa de M5_MEIO.
+    virar_ate_travar(M5_MEIO, NORMAL, M5_TRAVA_MS)
     andar(M5_AVANCO)
     andar(-M5_RE, vel=MAXIMO)
     # Desvio do bloco num movimento só: reta para sudeste e arco até a M2.

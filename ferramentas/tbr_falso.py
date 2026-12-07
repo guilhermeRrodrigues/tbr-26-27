@@ -431,6 +431,11 @@ def modo_giro(perfil=PRECISO):
     _passo("modo_giro(%s)" % perfil, 0.0)
 
 
+def sem_cravar():
+    # No simulador o fim da emenda já cai no rumo: só registra o passo.
+    _passo("sem_cravar()", 0.0)
+
+
 def usar_giroscopio(ligado=True):
     # O simulador não modela o giroscópio: só registra o passo.
     _passo("usar_giroscopio(%s)" % ligado, 0.0)

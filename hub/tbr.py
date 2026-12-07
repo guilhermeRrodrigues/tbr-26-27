@@ -612,9 +612,28 @@ def _firmar():
 def _cravar():
     # Fim de uma emenda que passou por curva: o firmware segura o rumo em que
     # o robô chegou, não o _alvo. Um giro absoluto curto acerta os dois.
+    global _sem_cravar
     if not _ref_solta:
         return True
+    if _sem_cravar:
+        # Pedido por sem_cravar(): a referência fica solta e o próximo giro,
+        # que é absoluto, crava o rumo sozinho.
+        _sem_cravar = False
+        return True
     return _virar(_alvo, NORMAL) == "ok"
+
+
+_sem_cravar = False
+
+
+def sem_cravar():
+    """A emenda (andar/curva com parar=False) que terminar em seguida NÃO faz
+    o giro curto que acerta o rumo no fim. Use só quando o comando seguinte
+    for um giro (virar_para, virar_ate_travar): ele já crava o rumo, e o giro
+    do fim da emenda só gastaria tempo (encostado numa missão, ~1 s travado).
+    Vale para UMA emenda."""
+    global _sem_cravar
+    _sem_cravar = True
 
 
 def _nao_andou(nome):
@@ -1359,7 +1378,8 @@ def largar(nominal=None):
     o 1º movimento corrige. Sem referência (1ª saída), esta largada vira a
     referência.
     """
-    global _base, _alvo, _mesa
+    global _base, _alvo, _mesa, _sem_cravar
+    _sem_cravar = False
     _soltar_rodas()
     r = desvio_largada(nominal)
     if r is not None and abs(r[0]) > config.LARGADA_MAX_DESVIO:
