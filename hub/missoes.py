@@ -351,6 +351,12 @@ M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
 M5_MEIO = -28        # rumo do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente depois do giro da M5
 M5_RE = 12           # cm de ré depois da M5, no rumo M5_MEIO
+# 07/12 15h49: na reta para a M2 o lado esquerdo bateu no bloco recém-colocado
+# (no log o rumo foi de 12,6 para 7,9 e o robô chegou 2,4 cm ao norte). Agora
+# ele passa por um ponto de desvio ao sul do bloco e só depois vai à M2: a
+# linha do meio do robô passa ~4,5 cm mais ao sul na altura do bloco.
+M5_DESVIO_X = 109.0  # ponto de desvio, pela ODOMETRIA (ir_para). Ainda raspa
+M5_DESVIO_Y = -12.5  # no bloco -> Y menor (mais ao sul)
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
 M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
 M5_NA_M2 = 5         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5)
@@ -465,6 +471,7 @@ def m5():
     virar_para(M5_MEIO)
     andar(M5_AVANCO)
     andar(-M5_RE, vel=MAXIMO)
+    ir_para(M5_DESVIO_X, M5_DESVIO_Y + M5_SUL, RAPIDO)   # passa ao sul do bloco
     ir_para(M5_M2_X, M5_M2_Y + M5_SUL, RAPIDO)
     virar_para(70)
     if M5_NA_M2:
