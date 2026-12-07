@@ -369,7 +369,7 @@ M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
 M5_NA_M2 = 7         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 148.5   # (07/12: 147 -> 148,5) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 150.0   # (07/12: 147 -> 148,5 -> 150) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
