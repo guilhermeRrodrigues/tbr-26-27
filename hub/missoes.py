@@ -425,8 +425,12 @@ def m5():
     andar(-5)
     if M5_SUL:
         # Sobe M5_SUL no rumo -2 (1 cm de lado a cada 28,65 cm) e alinha em 0.
+        # Os 2 graus entram num arco largo (raio 100, 3,5 cm), já andando:
+        # parado, o giro de 2 graus antes da reta às vezes trava no atrito, e
+        # aí a reta nem anda (07/12 15h15: fez a M5 inteira em x=15).
         sobe = M5_SUL * 28.65
-        andar_no_rumo(sobe, -2, RAPIDO, parar=False)
+        curva(100, -2, RAPIDO, parar=False)
+        andar_no_rumo(sobe - 3.5, -2, RAPIDO, parar=False)
         andar_no_rumo(M5_RETA - sobe, 0, RAPIDO)
     else:
         andar_no_rumo(M5_RETA, 0, RAPIDO)
