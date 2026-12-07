@@ -452,48 +452,40 @@ M5_M7_VOLTA = 0      # (0 = sem ré; era 9) cm de ré na mesma linha antes do gi
 # acabasse; com a linha errada o corredor ficou 8 cm ao norte (trilho da M6 e
 # bloco da M5). Agora ela vai de ré até um PONTO da odometria, o começo do
 # corredor nas corridas boas (x=153,9 y=-6,0 no log).
-M5_VOLTA_X = 153.9   # começo do corredor (ir_para de ré). Volta raspa no
-M5_VOLTA_Y = -8.5    # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
-#                      (16h17: com -9 o corredor passou em y~-0,7 no log e o
-#                      lado esquerdo bateu no bloco da M5; 1,5 cm mais ao sul)
-M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
-#                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
-#                      lado esquerdo bateu na quina do bloco da M5
-M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
-M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~77 y~0)
-M5_FINAL_S = 1.50    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
+M5_VOLTA_X = 153.9   # começo da volta (ir_para de ré). Toca a M2 logo no
+M5_VOLTA_Y = -9.2    # começo -> Y maior
+# 07/12 17h: a volta pelo corredor reto + S batia na M5 de todo jeito (16h17,
+# 16h33, 16h48, 16h53): de ré no rumo ~0 a frente esquerda passa rente ao bloco
+# e o S joga a traseira para cima dele. Na IDA o desvio passa limpo, então a
+# volta agora REFAZ o desvio de ré, nas mesmas poses: reta curta, um arco que
+# desce (chega em x~128,5 y~-8,2 no rumo -21, a pose da chegada na M2), o arco
+# de volta até o rumo M5_DESVIO_RUMO (fundo em x~118 y~-10, como na ida), a
+# reta do desvio de ré até onde a ré da M5 termina e uma curva para o rumo 0.
+M5_V_RETA = 15       # cm de ré no rumo 0 antes de descer (x~154 -> 139)
+M5_V_R = 29          # cm de raio dos dois arcos do desvio (ida: ~37)
+M5_V_DESCE = -21     # rumo no fim do 1º arco. Ainda bate na M5 -> -24 (passa
+#                      mais ao sul); toca algo ao sul -> -18
+M5_V_LINHA = 14.9    # cm de ré na reta do desvio (rumo M5_DESVIO_RUMO), até
+#                      x~91,5 y~0
+M5_V_R2 = 25         # cm de raio da curva que volta ao rumo 0 (fim: x~80 y~2,5)
+M5_FINAL_S = 1.65    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
 #                      base -> aumente (0,1 s = 4,5 cm)
-M5_SOBE2 = 25        # cm do corredor no rumo M5_SOBE2_RUMO: de ré, sobe ~1,7 cm
-M5_SOBE2_RUMO = 0    # (07/12 16h35: 4 -> 0, corredor RETO em y~-5 no log. Subindo,
-#                      ele chegava em y~-2 na altura do bloco da M5 e batia: 16h17
-#                      e 16h33. A M2 toca abaixo de y~-7,4; o bloco, acima de -3)
-#                      antes: e afasta a quina traseira direita da M2 (02/12 20h: o
-#                      corredor em y~-10,4 a -11,2 tocava a M2). Ainda toca ->
-#                      rumo 5 ou 6; perto demais do bloco da M5 no S -> 3
 # 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
 # lado da M1/M3/M2). A reta até a M5 sai no rumo -2 até recuperar os 3 cm
 # (86 cm) e termina no rumo 0, no mesmo batente da mesa; os dois pontos do
 # ir_para sobem igual na odometria. Os y deste bloco (M5_ENTRA_Y, M5_GANCHO_Y,
 # alvos das linhas T) continuam na conta da largada antiga: no log, y + 3.
 # A ré final chega à base ~3 cm ao norte do ponto de largada novo.
-# 07/12 16h48: reto em y~-4,9 ainda bateu na M5 (rumo empurrado para 7,6 no
-# fim do corredor). A 2ª parte do corredor agora vira para M5_DESCE_RUMO: o
-# robô desce ~1 cm e, girado, a quina traseira esquerda (a que vai na frente
-# na ré) fica 1,4 cm mais ao sul; somando o começo 0,5 cm mais baixo, ela
-# passa ~3 cm mais longe da M5. O S gira o que falta até o rumo 20.
-M5_DESCE_RUMO = -6   # rumo no fim do corredor. Ainda bate na M5 -> -8;
-#                      a traseira direita toca algo ao sul -> -4
 M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 # 03/12 noite (pedido da mesa): 3 cm a mais de frente na linha da M7 (M5_M7
 # 22 -> 25; fim em x~166,5 y~-19,2). Para a volta passar no mesmo lugar, a ré
 # em diagonal sobe o que a reta desceu (11,5 -> 15,1 cm; desde 07/12 é o
 # ponto M5_VOLTA_X/Y) e o corredor
-# encurta o que as duas andaram para oeste (M5_CORREDOR 51,5 -> 46,8).
+# encurta o que as duas andaram para oeste (51,5 -> 46,8).
 # Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
 #   peça mole cai já depois da ponta A -> M5_GANCHO_Y maior;
-#   corredor fora de y~-9 -> M5_VOLTA_Y.
 
 
 def m5():
@@ -555,14 +547,14 @@ def m5():
         andar(-M5_M7_VOLTA)
     # Já longe da M7: ré em diagonal até o começo do corredor (ponto fixo).
     ir_para(M5_VOLTA_X, M5_VOLTA_Y + M5_SUL, de_re=True)
-    # Corredor: a 1ª parte reta, longe da M2; a 2ª desce e gira para longe da M5.
-    andar_no_rumo(-M5_SOBE2, M5_SOBE2_RUMO, RAPIDO, parar=False)
-    andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), M5_DESCE_RUMO, RAPIDO, parar=False)
-    curva(-M5_R_S, 20 - M5_DESCE_RUMO, parar=False)
-    andar_no_rumo(-M5_S, 20, parar=False)
-    curva(-M5_R_S, -20, parar=False)
+    # Volta: refaz de ré o desvio da ida (ver M5_V_RETA).
+    andar_no_rumo(-M5_V_RETA, 0, RAPIDO, parar=False)
+    curva(-M5_V_R, M5_V_DESCE, parar=False)
+    curva(-M5_V_R, M5_DESVIO_RUMO - M5_V_DESCE, parar=False)
+    andar_no_rumo(-M5_V_LINHA, M5_DESVIO_RUMO, parar=False)
+    curva(-M5_V_R2, -M5_DESVIO_RUMO, parar=False)
     # Por tempo: a reta por cm terminava com um giro de 1 s para acertar o
-    # rumo já dentro da base (o S chega 3 a 4 graus fora).
+    # rumo já dentro da base (a curva chega alguns graus fora).
     andar(segundos=-M5_FINAL_S, vel=MAXIMO)
 
 
