@@ -355,11 +355,18 @@ M5_RE = 12           # cm de ré depois da M5, no rumo M5_MEIO
 # (no log o rumo foi de 12,6 para 7,9 e o robô chegou 2,4 cm ao norte). Agora
 # ele passa por um ponto de desvio ao sul do bloco e só depois vai à M2: a
 # linha do meio do robô passa ~4,5 cm mais ao sul na altura do bloco.
-M5_DESVIO_X = 109.0  # ponto de desvio, pela ODOMETRIA (ir_para). Ainda raspa
-M5_DESVIO_Y = -12.5  # no bloco -> Y menor (mais ao sul)
+# 07/12 16h: o desvio parava no meio (dois ir_para). Agora é um movimento só:
+# um giro para M5_DESVIO_RUMO, M5_DESVIO cm de reta e, sem frear, UM arco até o
+# ponto da M2 (ir_para com arco=True, pela odometria; raio ~37 cm). Passa nos
+# mesmos lugares do desvio de dois trechos (y~-8,6 no log em x=109) e chega na
+# M2 no rumo ~-17.
+M5_DESVIO_RUMO = 27  # rumo da reta que sai para o sul do bloco. Ainda raspa
+#                      no bloco -> rumo maior (mais ao sul)
+M5_DESVIO = 12       # cm dessa reta antes do arco. Maior = arco mais fechado,
+#                      mais ao sul na altura do bloco
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
 M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
-M5_NA_M2 = 5         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5)
+M5_NA_M2 = 7         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7)
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA_X = 148.5   # (07/12: 147 -> 148,5) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
@@ -402,9 +409,18 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 # arco o lado esquerdo não passa da linha onde já estava na pista (sobra a
 # folga inteira, 2,6 a 3,6 cm pela conta), e o robô não vai além do gancho
 # para leste (não chega perto da borda do tapete).
-M5_R_CHEGA = 6       # cm de raio do arco de chegada ao gancho. Maior = arco
-#                      mais aberto, com a traseira mais perto do trilho (com 10
-#                      sobra 1 a 2 cm)
+# 07/12 16h: a linha da M7 saiu no rumo ~146 (passou longe da M7). O arco
+# fechado terminava com alvo 131 e a reta emendada pedia 130: 1 grau CONTRA o
+# giro, e o firmware deixa o rumo passar ~30 graus e voltar. Os graus das duas
+# curvas vinham de rumo(), que carrega o erro de assentamento do giro de antes.
+# Agora os rumos são absolutos: a chegada é um virar_para sem ré (arco em
+# torno da roda direita, raio M5_R_CHEGA, alvo cravado em M5_CHEGA_RUMO), o
+# arco fechado gira a diferença FIXA até M5_M7_RUMO e a reta é um andar (segue
+# reto, nunca pede giro contra). O "virar um pouco mais" de 07/12 saiu: sem
+# ele a linha ficava em ~126; agora fica em 130 de verdade.
+M5_R_CHEGA = 7       # cm de raio do arco de chegada ao gancho: o do giro sem
+#                      ré (BITOLA/2 + GIRO_SEM_RE_FOLGA_MM); só entra na conta
+#                      do ponto onde o arco começa
 M5_CHEGA_RUMO = 24   # rumo de chegada no gancho (o de sempre: 21 a 29 nos logs)
 M5_GANCHO_X = 181.5  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
 M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
@@ -412,9 +428,8 @@ M5_GANCHO_Y = 4.7    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 #                      e a peça mole não alcançou
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
-M5_M7_RUMO = 130     # rumo do braço da M7
-M5_M7_A_MAIS = 5     # graus a mais no arco (07/12): passa do rumo do braço e
-#                      a reta seguinte corrige andando de volta para 130
+M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
+#                      -> menor; carroceria no braço -> maior
 M5_M7 = 30           # cm de frente pela linha: a peça mole passa da ponta B com
 #                      ~8 cm; o resto afasta a M7 antes do giro (x~167 y~-16,3)
 M5_M7_VOLTA = 5      # cm de ré na mesma linha antes do giro (07/12: a reta foi
@@ -422,9 +437,12 @@ M5_M7_VOLTA = 5      # cm de ré na mesma linha antes do giro (07/12: a reta foi
 #                      ponto do giro de sempre, porque 5 cm adiante a frente
 #                      varreria mais perto da mesa da M2. A peça mole segue
 #                      ~11 cm além da ponta B: não volta por cima do braço)
-M5_SOBE_RUMO = 40    # rumo da ré em diagonal. Com 20 (19h33) a quina traseira
-#                      direita ia a y~-20 e batia na M2; com 40 fica em y~-13
-M5_SOBE = 15.1       # cm dessa ré (x~158 y~-8,9 -> x~153,5 com os +3 da M7)
+# 07/12 16h: a ré em diagonal era rumo 40 e 15,1 cm a partir de onde a linha
+# acabasse; com a linha errada o corredor ficou 8 cm ao norte (trilho da M6 e
+# bloco da M5). Agora ela vai de ré até um PONTO da odometria, o começo do
+# corredor nas corridas boas (x=153,9 y=-6,0 no log).
+M5_VOLTA_X = 153.9   # começo do corredor (ir_para de ré). Volta raspa no
+M5_VOLTA_Y = -9.0    # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
 M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
 #                      passa em y~-8: 18h53 e 18h59 passou em y~0 e y~-4 e o
 #                      lado esquerdo bateu na quina do bloco da M5
@@ -445,13 +463,14 @@ M5_SOBE2_RUMO = 4    # e afasta a quina traseira direita da M2 (02/12 20h: o
 M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 # 03/12 noite (pedido da mesa): 3 cm a mais de frente na linha da M7 (M5_M7
 # 22 -> 25; fim em x~166,5 y~-19,2). Para a volta passar no mesmo lugar, a ré
-# em diagonal sobe o que a reta desceu (M5_SOBE 11,5 -> 15,1) e o corredor
+# em diagonal sobe o que a reta desceu (11,5 -> 15,1 cm; desde 07/12 é o
+# ponto M5_VOLTA_X/Y) e o corredor
 # encurta o que as duas andaram para oeste (M5_CORREDOR 51,5 -> 46,8).
 # Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
 #   peça mole cai já depois da ponta A -> M5_GANCHO_Y maior;
-#   corredor fora de y~-9 -> M5_SOBE (1 cm = 0,64 cm em y).
+#   corredor fora de y~-9 -> M5_VOLTA_Y.
 
 
 def m5():
@@ -471,8 +490,10 @@ def m5():
     virar_para(M5_MEIO)
     andar(M5_AVANCO)
     andar(-M5_RE, vel=MAXIMO)
-    ir_para(M5_DESVIO_X, M5_DESVIO_Y + M5_SUL, RAPIDO)   # passa ao sul do bloco
-    ir_para(M5_M2_X, M5_M2_Y + M5_SUL, RAPIDO)
+    # Desvio do bloco num movimento só: reta para sudeste e arco até a M2.
+    virar_para(M5_DESVIO_RUMO)
+    andar(M5_DESVIO, RAPIDO, parar=False)
+    ir_para(M5_M2_X, M5_M2_Y + M5_SUL, RAPIDO, arco=True)
     virar_para(70)
     if M5_NA_M2:
         andar(M5_NA_M2)
@@ -489,19 +510,20 @@ def m5():
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     # Ré pela pista até a entrada (reta: não arrasta o carrinho) e de lá ao
     # gancho, sem girar ao lado do trilho. O ponto antes do gancho é onde o
-    # arco de raio M5_R_CHEGA, vindo no rumo ~-25, termina no gancho.
+    # arco de raio M5_R_CHEGA (giro sem ré) termina no gancho.
     andar_no_rumo(-M5_PISTA / 2, M5_PISTA_RUMO, parar=False)
     andar_no_rumo(-M5_PISTA / 2, -40)
-    ir_para(M5_GANCHO_X - 0.83 * M5_R_CHEGA, M5_GANCHO_Y + M5_SUL)
-    curva(M5_R_CHEGA, M5_CHEGA_RUMO - round(rumo()))
-    # Entra na linha do braço virando M5_M7_A_MAIS a mais; a reta volta para
-    # o rumo do braço andando. A peça mole passa de A a B e segue em frente.
-    curva(M5_R_M7, M5_M7_RUMO + M5_M7_A_MAIS - round(rumo()), parar=False)
-    andar_no_rumo(M5_M7, M5_M7_RUMO)
+    # (0,94 e 0,07: o arco de chegada vem no rumo ~-32 e acaba em 24.)
+    ir_para(M5_GANCHO_X - 0.94 * M5_R_CHEGA,
+            M5_GANCHO_Y + M5_SUL - 0.07 * M5_R_CHEGA)
+    virar_para(M5_CHEGA_RUMO, sem_re=True)
+    # Entra na linha do braço e segue reto: a peça mole passa de A a B.
+    curva(M5_R_M7, M5_M7_RUMO - M5_CHEGA_RUMO, parar=False)
+    andar(M5_M7)
     if M5_M7_VOLTA:
         andar(-M5_M7_VOLTA)
-    virar_para(M5_SOBE_RUMO)        # já longe da M7
-    andar(-M5_SOBE)                 # ré em diagonal até a altura do corredor
+    # Já longe da M7: ré em diagonal até o começo do corredor (ponto fixo).
+    ir_para(M5_VOLTA_X, M5_VOLTA_Y + M5_SUL, de_re=True)
     # Corredor: a 1ª parte sobe (rumo M5_SOBE2_RUMO) para passar longe da M2.
     andar_no_rumo(-M5_SOBE2, M5_SOBE2_RUMO, RAPIDO, parar=False)
     andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), 0, RAPIDO, parar=False)
