@@ -453,7 +453,7 @@ M5_M7_VOLTA = 0      # (0 = sem ré; era 9) cm de ré na mesma linha antes do gi
 # bloco da M5). Agora ela vai de ré até um PONTO da odometria, o começo do
 # corredor nas corridas boas (x=153,9 y=-6,0 no log).
 M5_VOLTA_X = 153.9   # começo do corredor (ir_para de ré). Volta raspa no
-M5_VOLTA_Y = -8.0    # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
+M5_VOLTA_Y = -8.5    # trilho da M6 ou no bloco da M5 -> Y menor; na M2 -> maior
 #                      (16h17: com -9 o corredor passou em y~-0,7 no log e o
 #                      lado esquerdo bateu no bloco da M5; 1,5 cm mais ao sul)
 M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o robô
@@ -461,7 +461,7 @@ M5_CORREDOR = 46.8   # cm de ré no rumo 0 até o S (x~107 y~-9). Em x=100 o rob
 #                      lado esquerdo bateu na quina do bloco da M5
 M5_R_S = 25          # cm de raio das duas curvas de 20 graus do S
 M5_S = 15.5          # cm de ré no rumo 20 no meio do S (fim: x~77 y~0)
-M5_FINAL_S = 1.55    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
+M5_FINAL_S = 1.50    # s de ré em MAXIMO até a base (~74 cm). Parou antes da
 #                      base -> aumente (0,1 s = 4,5 cm)
 M5_SOBE2 = 25        # cm do corredor no rumo M5_SOBE2_RUMO: de ré, sobe ~1,7 cm
 M5_SOBE2_RUMO = 0    # (07/12 16h35: 4 -> 0, corredor RETO em y~-5 no log. Subindo,
@@ -476,6 +476,13 @@ M5_SOBE2_RUMO = 0    # (07/12 16h35: 4 -> 0, corredor RETO em y~-5 no log. Subin
 # ir_para sobem igual na odometria. Os y deste bloco (M5_ENTRA_Y, M5_GANCHO_Y,
 # alvos das linhas T) continuam na conta da largada antiga: no log, y + 3.
 # A ré final chega à base ~3 cm ao norte do ponto de largada novo.
+# 07/12 16h48: reto em y~-4,9 ainda bateu na M5 (rumo empurrado para 7,6 no
+# fim do corredor). A 2ª parte do corredor agora vira para M5_DESCE_RUMO: o
+# robô desce ~1 cm e, girado, a quina traseira esquerda (a que vai na frente
+# na ré) fica 1,4 cm mais ao sul; somando o começo 0,5 cm mais baixo, ela
+# passa ~3 cm mais longe da M5. O S gira o que falta até o rumo 20.
+M5_DESCE_RUMO = -6   # rumo no fim do corredor. Ainda bate na M5 -> -8;
+#                      a traseira direita toca algo ao sul -> -4
 M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 # 03/12 noite (pedido da mesa): 3 cm a mais de frente na linha da M7 (M5_M7
 # 22 -> 25; fim em x~166,5 y~-19,2). Para a volta passar no mesmo lugar, a ré
@@ -548,10 +555,10 @@ def m5():
         andar(-M5_M7_VOLTA)
     # Já longe da M7: ré em diagonal até o começo do corredor (ponto fixo).
     ir_para(M5_VOLTA_X, M5_VOLTA_Y + M5_SUL, de_re=True)
-    # Corredor: a 1ª parte sobe (rumo M5_SOBE2_RUMO) para passar longe da M2.
+    # Corredor: a 1ª parte reta, longe da M2; a 2ª desce e gira para longe da M5.
     andar_no_rumo(-M5_SOBE2, M5_SOBE2_RUMO, RAPIDO, parar=False)
-    andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), 0, RAPIDO, parar=False)
-    curva(-M5_R_S, 20, parar=False)
+    andar_no_rumo(-(M5_CORREDOR - M5_SOBE2), M5_DESCE_RUMO, RAPIDO, parar=False)
+    curva(-M5_R_S, 20 - M5_DESCE_RUMO, parar=False)
     andar_no_rumo(-M5_S, 20, parar=False)
     curva(-M5_R_S, -20, parar=False)
     # Por tempo: a reta por cm terminava com um giro de 1 s para acertar o
