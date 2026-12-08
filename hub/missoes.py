@@ -380,10 +380,16 @@ M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA_X = 150.7   # (07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
-M5_ENTRA_Y = -8.3    # reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
+M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
 #                      Critério no log: erro do andar_no_rumo(.., -40) < 2.
+# 08/12 18h45: o giro antes da reta até a entrada às vezes para 3 graus fora
+# (atrito) e, em 24 cm, a entrada fica até 1,4 cm ao norte. Com X = 150,7 ela
+# chegou em y de -3,9 a -6,1 (pedido -5,3): bateu no trilho nas duas vezes com
+# y >= -4,5 e passou limpo com y <= -5,2 (4 de 5). A entrada desce 0,9 cm
+# (0,7 cm mais longe do trilho); às 18h10 ela entrou em y = -6,0 e empurrou o
+# carrinho normalmente. Carrinho escapando do trilho -> voltar para -8,3.
 M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
@@ -392,8 +398,12 @@ M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 # ~151,2) e o arco do gancho, 2 cm mais curto, chegava mais virado (-25 em vez
 # de -18): o giro sem ré avançava mais e a linha da M7 saía 1,5 cm fora. A
 # última ré volta ao ponto de sempre (x~151,2 y~-8,0): 18,4 cm no rumo -39.
-M5_PISTA_VOLTA = 18.4
-M5_PISTA_VOLTA_RUMO = -39
+# 18h45: com a entrada 0,9 cm ao sul, a ré tem de acabar no ponto da rodada
+# das 18h23 (x=152,0 y=-8,2), que fez a M7: 17,8 cm na direção -41. Emendada,
+# essa ré anda uns 4 graus além do rumo pedido (nos logs: pedido -39/-40,
+# andou em -43 a -43,6), então o rumo pedido é -37.
+M5_PISTA_VOLTA = 17.8
+M5_PISTA_VOLTA_RUMO = -37
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
 # mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
