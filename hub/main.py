@@ -78,12 +78,15 @@ print("DIAG pid padrao do rumo", tbr._PID0)
 print("DIAG imu", tbr.hub.imu.settings())
 print("DIAG bateria %d mV, memoria livre %d" % (_bateria(), gc.mem_free()))
 
-# Cada item: (rótulo na matriz, nome, função, é_saida, direção nominal)
+# Cada item: (rótulo na matriz, nome, função, é_saida, direção nominal,
+# leitura esperada do giroscópio na largada)
 ITENS = []
 for _i in range(len(saidas.SAIDAS)):
-    _entrada = saidas.SAIDAS[_i]
-    _nominal = _entrada[2] if len(_entrada) > 2 else None
-    ITENS.append((str(_i + 1), _entrada[0], _entrada[1], True, _nominal))
+    _entrada = tuple(saidas.SAIDAS[_i]) + (None, None)
+    ITENS.append((str(_i + 1), _entrada[0], _entrada[1], True, _entrada[2], _entrada[3]))
+
+# Rótulo da saída cuja largada fixou a referência da mesa em vigor.
+_dono = None
 
 
 
@@ -92,9 +95,9 @@ def _nova_partida():
     print("Nova partida: cronometro zerado (comeca na proxima saida)")
 
 
-ITENS.append(("N", "Nova partida", _nova_partida, False, None))
+ITENS.append(("N", "Nova partida", _nova_partida, False, None, None))
 for _letra_r, _nome_r, _funcao_r in rotinas_cal.ROTINAS:
-    ITENS.append((_letra_r, _nome_r, _funcao_r, False, None))
+    ITENS.append((_letra_r, _nome_r, _funcao_r, False, None, None))
 
 
 def _soltar():
@@ -115,7 +118,17 @@ def _segurou():
     return False
 
 
-def _cor_mira(nominal):
+def _esperado(item):
+    # Leitura esperada na largada desta saída (None = não corrige). Na
+    # relargada da saída que fixou a referência, a conta é contra a própria
+    # colocação anterior: 0.
+    e = item[5]
+    if e is not None and item[0] == _dono:
+        return 0
+    return e
+
+
+def _cor_mira(nominal, esp):
     # Mira da largada: verde só com o robô na direção E o giroscópio parado.
     if not config.LARGADA_MIRA:
         return Color.GREEN
@@ -129,6 +142,10 @@ def _cor_mira(nominal):
         # No gabarito a deriva desde a última largada entra no desvio: a
         # mira só acusa o robô fora do gabarito.
         ok, perto = config.LARGADA_MIRA_PERTO, config.LARGADA_MAX_DESVIO
+        if esp is not None and config.LARGADA_CORRIGE:
+            # Saída com leitura esperada: amarela = o robô corrige sozinho.
+            d = abs(r[0] - esp)
+            ok = config.LARGADA_CORRIGE
     if d <= ok and tbr.hub.imu.stationary():
         return Color.GREEN
     if d <= perto:
@@ -137,16 +154,17 @@ def _cor_mira(nominal):
 
 
 def _mostrar_item(item):
-    rotulo, nome, _, e_saida, nominal = item
-    if e_saida:
+    rotulo = item[0]
+    if item[3]:
         tbr.hub.display.number(int(rotulo))
     else:
         tbr.hub.display.char(rotulo)
-    tbr.hub.light.on(_cor_mira(nominal) if e_saida else Color.MAGENTA)
+    tbr.hub.light.on(_cor_mira(item[4], _esperado(item)) if item[3] else Color.MAGENTA)
 
 
 def _executar(item):
-    rotulo, nome, funcao, e_saida, nominal = item
+    global _dono
+    rotulo, nome, funcao, e_saida, nominal, _ = item
     _soltar()                       # o central que disparou não pode abortar
     tbr.hub.light.on(Color.YELLOW)
     tbr.hub.speaker.beep(800, 80)
@@ -163,7 +181,13 @@ def _executar(item):
             if tbr.tempo_partida() == 0:
                 tbr.iniciar_partida()
                 musica.comecar()
-            tbr.largar(nominal)
+            # A largada renova a referência antes de girar para corrigir:
+            # o dono vale mesmo se o giro for abortado.
+            esp = _esperado(item)
+            antes = _dono
+            _dono = rotulo
+            if not tbr.largar(nominal, esp):
+                _dono = antes
             tbr.zerar_anexos()
         funcao()
         completa = True

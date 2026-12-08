@@ -1490,7 +1490,7 @@ def largar(nominal=None, esperado=None):
     _ref_solta = False
     _soltar_rodas()
     r = desvio_largada(nominal)
-    if esperado is None or not config.LARGADA_CORRIGE:
+    if not config.LARGADA_CORRIGE or config.LARGADA_COMPENSADA:
         esperado = None
     # d: quanto a leitura foge do normal desta saída; a: o que o robô corrige.
     d = 0 if r is None else r[0] - (esperado or 0)

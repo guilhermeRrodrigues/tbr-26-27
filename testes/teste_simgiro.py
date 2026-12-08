@@ -946,11 +946,15 @@ class _FimDoTeste(BaseException):
     pass
 
 
-def _rodar_menu(fazer_saidas, apertos, ate_fins=1, **mundo):
+def _rodar_menu(fazer_saidas, apertos, ate_fins=1, roteiro=None, **mundo):
     """Executa o hub/main.py no gêmeo com a tabela de saídas fazer_saidas(tbr).
     O botão central fica apertado nos intervalos `apertos` (ms); um intervalo
     (ini, fim, botao) aperta outro botão. O menu é interrompido depois de
-    `ate_fins` linhas @S,fim. `mundo`: parâmetros do mundo (parede, batente)."""
+    `ate_fins` linhas @S,fim. `mundo`: parâmetros do mundo (parede, batente).
+
+    `roteiro(robo)`, no lugar de `apertos`: um gerador avançado a cada espera
+    do menu; o que ele devolve (True/False) é o botão central apertado, e o
+    menu é interrompido quando ele acaba."""
     robo = novo_robo(Parametros(**mundo), semente=4)
     m = robo.mundo
     robo._modulos["rotinas_cal"] = robo.carregar("rotinas_cal")
@@ -961,8 +965,16 @@ def _rodar_menu(fazer_saidas, apertos, ate_fins=1, **mundo):
     central = {robo.tbr.Button.CENTER}
     original = m.esperar_usuario
 
+    passos = roteiro(robo) if roteiro else None
+
     def esperar_usuario(ms):
         original(ms)
+        if passos is not None:
+            try:
+                m.botoes = central if next(passos) else set()
+            except StopIteration:
+                raise _FimDoTeste()
+            return
         agora = m.t - t0
         m.botoes = set()
         for ap in apertos:
@@ -1693,3 +1705,105 @@ def teste_largada_corrigida_a_saida_anda_reta():
     assert abs(m.theta) < 1.0
     assert abs(m.y - y0) < 12.0, m.y - y0               # mm; sem corrigir seriam ~63
     assert t.desvios() == 0
+
+
+def teste_menu_largada_corrigida_mira_e_relargada():
+    def tabela(t):
+        return (("A", lambda: None), ("B", lambda: t.andar(5), None, -4))
+
+    luzes = []
+
+    def roteiro(robo):
+        t, m = robo.tbr, robo.mundo
+
+        def fins():
+            return sum(1 for l in m.log if l[1].startswith("@S,fim"))
+
+        def espera(ms):
+            fim = m.t + ms
+            while m.t < fim:
+                yield False
+
+        def aperta():
+            n, fim = fins(), m.t + 60
+            while m.t < fim:
+                yield True
+            while fins() == n:
+                yield False
+
+        def mao(theta):
+            # a mão põe o robô no rumo `theta` (verdadeiro) e a luz é lida parada
+            m.manusear(theta - m.theta, 800, theta=theta)
+            yield from espera(1500)
+            luzes.append(str(t.hub.light.ultimo[1][0]))
+
+        # No gêmeo o giroscópio só "para" com todos os motores soltos, e o menu
+        # deixa os anexos em hold entre saídas: aqui interessa só o desvio.
+        t.hub.imu.stationary = lambda: True
+        yield from espera(3000)
+        yield from aperta()             # A fixa a referência; o menu vai para a B
+        yield from mao(-4.5)            # B no lugar de costume depois da A: -4
+        yield from aperta()
+        yield from mao(m.theta + 0.5)   # relargada: a conta é contra a própria B
+        yield from aperta()
+        yield from mao(m.theta + 13.0)  # torto demais
+        yield from mao(m.theta - 7.0)   # a 6 graus: o robô corrige
+        yield from aperta()
+        yield from espera(200)
+
+    robo = _rodar_menu(tabela, None, roteiro=roteiro)
+    log = [l[1] for l in robo.mundo.log]
+    assert [c.split(".")[-1] for c in luzes] == ["GREEN", "GREEN", "RED", "YELLOW"], luzes
+    largadas = [l for l in log if l.startswith(("Largada", "AVISO: largada"))]
+    assert len(largadas) == 4, largadas
+    assert "fixada" in largadas[0]
+    assert "(o giroscopio via -4.5)" in largadas[1] and "CORRIGE" not in largadas[1]
+    assert "CORRIGE" not in largadas[2] and "AVISO" not in largadas[2], largadas[2]
+    assert largadas[3].endswith("CORRIGE +6"), largadas[3]
+    fins = [l.split(",") for l in log if l.startswith("@S,fim")]
+    assert [f[5] for f in fins] == ["1", "1", "1", "1"]
+    # A correção aparece como um passo da saída, antes do andar(5).
+    ts = [l for l in log if l.startswith("T ")]
+    assert "virar_para(0)" in ts[-2] and "andar(5)" in ts[-1], ts[-3:]
+
+
+def teste_menu_abortar_no_giro_da_largada_corrigida_volta_ao_menu():
+    def tabela(t):
+        return (("A", lambda: None), ("B", lambda: t.andar(5), None, 0))
+
+    def roteiro(robo):
+        t, m = robo.tbr, robo.mundo
+
+        def espera(ms, botao=False):
+            fim = m.t + ms
+            while m.t < fim:
+                yield botao
+
+        yield from espera(3000)
+        yield from espera(60, True)
+        yield from espera(1500)
+        m.manusear(7.0, 800, theta=m.theta + 7.0)
+        yield from espera(1500)
+        yield from espera(60, True)     # larga a B: começa a girar para corrigir
+        yield from espera(1500)
+
+    # O central apertado DURANTE o giro de correção aborta a saída.
+    def roteiro_com_aborto(robo_):
+        m = robo_.mundo
+        original = m.avancar
+        estado = {"n": 0}
+
+        def avancar(ms):
+            original(ms)
+            if any("CORRIGE" in l[1] for l in m.log) and estado["n"] < 40:
+                estado["n"] += 1
+                m.botoes = {robo_.tbr.Button.CENTER}
+        m.avancar = avancar
+        yield from roteiro(robo_)
+
+    robo = _rodar_menu(tabela, None, roteiro=roteiro_com_aborto)
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("ABORTADA pelo botao central") for l in log), log[-8:]
+    fim = [l.split(",") for l in log if l.startswith("@S,fim")][-1]
+    assert fim[2] == "2" and fim[5] == "0" and fim[8] == "abortada"
+    assert not any("ERRO na saida" in l for l in log)
