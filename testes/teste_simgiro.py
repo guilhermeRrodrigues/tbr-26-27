@@ -1344,3 +1344,32 @@ def teste_giro_curto_nao_espera_assentar_e_a_reta_corrige(graus):
         assert t.andar(30) is True
         assert abs(_norm(m.theta - graus)) < 1.5, (semente, m.theta)
         assert not any("travado" in l[1] or "NAO andou" in l[1] for l in m.log)
+
+
+@pytest.mark.parametrize("cm", [20, -12])
+def teste_reta_que_chega_com_o_rumo_fora_nao_espera_o_done(monkeypatch, cm):
+    # Logs de 7-8/12: em 30% das retas o rumo terminava a 1 grau ou mais (o
+    # HOLD parado não vence o atrito), o db.done() do firmware ficava falso e
+    # a reta só saía em teorico + 300 ms, ~150 ms a mais. Parada a até
+    # TOL_RETA_MM da distância final é chegar.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    monkeypatch.setattr(t.db._c, "done", lambda: False)
+    t0 = m.t
+    assert t.andar(cm) is True, [l[1] for l in m.log[-4:]]
+    ideal = abs(cm) * 10.0 / t.config.VEL_NORMAL * 1000 + t.config.VEL_NORMAL * 1000.0 / t.config.ACEL_RETA
+    assert m.t - t0 < ideal + 150, (m.t - t0, ideal)
+
+
+@pytest.mark.parametrize("alvo, ok", [(160, False), (148, True)])
+def teste_anexo_parado_antes_do_alvo_nao_espera_o_stalled(alvo, ok):
+    # 07/12: anexo("anexo2", 160) parava no fim de curso em 145 e esperava
+    # 1,2-2,5 s (stalled() do firmware + 700 ms, ou o teto). Parado por
+    # ANEXO_PRESO_MS: a até ANEXO_PERTO do alvo chegou, mais longe travou.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    t._anexos[1].motor.batente = (-1000, 145)
+    t0 = m.t
+    assert t.anexo("anexo2", alvo) is ok
+    assert m.t - t0 < 700, m.t - t0
+    assert any(("travado em 145" in l[1]) for l in m.log) is (not ok)

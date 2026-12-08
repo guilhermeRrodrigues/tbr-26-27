@@ -60,6 +60,7 @@ Quando um giro termina (`POUSO_*` no `config.py`):
 - **Assentou:** a até 1° do alvo (`POUSO_TOL`), parado. O robô continua segurando o rumo, e a reta seguinte corrige o resto andando.
 - **Giro curto:** até 3° (`GIRO_SEM_ESPERA`), por exemplo o rumo que sobra no fim de uma curva. O firmware recebe o alvo e segura, e o comando segue assim que a trajetória chega lá (~0,1 s), sem esperar o robô assentar: parado, o HOLD não vence esse atrito, e a reta seguinte corrige andando.
 - **Parou perto sem assentar:** a até 4° (`POUSO_PERTO`), por atrito. O giro segue depois de 0,15 s, com um aviso `@W` do resíduo.
+- **Caçando perto do alvo:** se ainda oscila a até 4° depois do tempo teórico + 0,8 s, o giro segue segurando o rumo, com o aviso `giro oscilando a X grau do alvo`. Antes, ele ia até o teto, que leva 3 s ou mais.
 - **Passou do alvo e parou:** além de 4° **depois** do alvo (até `POUSO_PASSOU_MAX`, 6°), sem andar 0,2° em 0,8 s. Não é encosto, porque o caminho de volta é o que ele acabou de girar: é o HOLD que não vence o atrito. O giro segue **segurando** o rumo, avisa `giro passou X grau do alvo e parou (atrito)` e devolve `True`, e a reta seguinte corrige andando.
 - **Preso:** além de 4° **antes** do alvo, sem andar 0,2° em 0,8 s (`POUSO_LONGE_*`), ou seja, encostado em algo. O giro desiste, solta as rodas, avisa `giro para X: travado` e devolve `False`. Antes ele esperava o teto inteiro, 3 s ou mais.
 - **Movimento depois de um giro que falhou:** `andar`, `andar_ate_travar`, `curva` e os outros primeiro voltam ao rumo desejado. Se esse giro também falha, o movimento **não anda**, avisa `andar NAO andou: o giro antes dele falhou` e devolve `False`.
@@ -99,7 +100,7 @@ Os anexos são declarados em `ANEXOS` no `config.py` e chamados **pelo nome**: `
 
 | Comando | O que faz |
 |---|---|
-| `anexo(qual, graus, vel=VEL_ANEXO, esperar=True, forca=100)` | Gira `graus` relativos ao ângulo **medido agora** (negativo = ao contrário). `esperar=False` devolve na hora, e o anexo se mexe enquanto o robô anda. |
+| `anexo(qual, graus, vel=VEL_ANEXO, esperar=True, forca=100)` | Gira `graus` relativos ao ângulo **medido agora** (negativo = ao contrário). `esperar=False` devolve na hora, e o anexo se mexe enquanto o robô anda. Parado antes do alvo por 0,25 s (`ANEXO_PRESO_MS`), o movimento acaba: a até 5 graus do alvo (`ANEXO_PERTO`) conta como chegou, e mais longe devolve `False`, com o aviso `anexo X travado em N graus`. |
 | `anexo(qual, segundos=s, vel=VEL_ANEXO, esperar=True, forca=100, ate_travar=False)` | Gira por **tempo**: `vel` graus/s durante `s` segundos (`segundos` negativo = ao contrário) e no fim segura. Não para se travar, então serve para apertar contra o batente. `forca` = % do torque. Use `graus` ou `segundos`, nunca os dois. Com `ate_travar=True` o tempo vira **teto**: se o anexo bater no fim de curso antes, o movimento acaba ali e segura (o `@A` do log mostra quanto levou). |
 | `anexo_ir_para(qual, angulo, vel=VEL_ANEXO, esperar=True)` | Vai ao ângulo absoluto (0 = onde foi zerado, no início da saída). |
 | `anexo_cm(qual, cm, vel=VEL_ANEXO, forca=100, esperar=True)` | Só para anexo **linear** (tipo `"linear"` em `ANEXOS`, com `graus_por_cm` e `curso_cm`): vai à posição absoluta `cm`. `forca` é o % do torque, que vale também para segurar depois. |

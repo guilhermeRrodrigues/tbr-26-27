@@ -46,6 +46,10 @@ ANEXO_RECOLHER_TETO_MS = 1500   # anexo_recolher: desiste depois disto
 ANEXO_ARRANQUE_MS = 150
 ANEXO_PARADO_VEL = 30
 ANEXO_PARADO_MS = 100
+# anexo(graus)/anexo_ir_para parado (abaixo de ANEXO_PARADO_VEL) antes do alvo
+# por ANEXO_PRESO_MS: a até ANEXO_PERTO graus do alvo chegou; mais longe, travou.
+ANEXO_PRESO_MS = 250
+ANEXO_PERTO = 5             # graus de motor
 ANEXO_RECOLHER_AVISO = 30   # graus: recolher achou o batente longe do 0, avisa
 
 # --- Geometria padrão (vale até a calibração gravada) ---------------------------

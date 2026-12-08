@@ -220,6 +220,7 @@ def reta():
     _esperar_central()
     tbr.zerar_rumo()
     tbr.andar(RETA_CM, tbr.LENTO)
+    wait(500)       # o andar sai a 2 mm/20 mm/s do fim: o HOLD assenta antes de soltar
     tbr.parar_tudo()
     print("Meca quanto ele andou. Na matriz: diferenca em MILIMETROS")
     print("(real - %d0). ◀ ▶ ajustam, central grava." % RETA_CM)

@@ -486,6 +486,11 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                     parado = t
             else:
                 parado = None
+            if t > teorico + config.POUSO_LONGE_MS and abs(e) <= tol:
+                # Caçando perto do alvo (sem parar abaixo de POUSO_PARADO_VEL):
+                # ia até o teto, 2,7 a 3,5 s (07/12). Segue segurando.
+                _aviso("giro oscilando a %.2f grau do alvo" % e)
+                return "ok", t, passou
             if ((feito is not None and t - feito >= config.POUSO_MS)
                     or (parado is not None and t - parado >= config.POUSO_MS)):
                 # Não assentou no alvo: segue (o HOLD continua puxando) e avisa.
@@ -498,6 +503,13 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
             if passa and fim is not None and (db.distance() - fim) * passa >= 0:
                 return "ok", t, 0.0
             if passa_rumo is not None and (db.angle() - passa_rumo[0]) * passa_rumo[1] >= 0:
+                return "ok", t, 0.0
+            # O critério de distância do db.done() (TOL_RETA_*) sem o do RUMO:
+            # o done() também exige o rumo a 1 grau, e parado o HOLD não vence
+            # o atrito; a reta esperava teorico + 300 ms (~150 ms a mais em 30%
+            # das retas, 7-8/12).
+            if (not passa and fim is not None and abs(st[1]) < config.TOL_RETA_VEL
+                    and abs(db.distance() - fim) <= config.TOL_RETA_MM):
                 return "ok", t, 0.0
             if t > teorico + 300 and abs(st[1]) < 5 and abs(st[3]) < 2:
                 if parado is None:
@@ -1517,13 +1529,19 @@ def _vigiar_anexos():
                 m.stop()
                 _aviso("anexo %s estourou o teto de %d ms (em %d graus)" % (a.nome, tarefa[2], m.angle()))
                 _encerrar(a, False)
-            elif m.stalled():
+            elif m.stalled() or (t > config.ANEXO_ARRANQUE_MS and tarefa[7] > 3 * config.ANEXO_PARADO_VEL
+                                 and abs(m.speed()) < config.ANEXO_PARADO_VEL):
+                # Parado antes do alvo: o stalled() do firmware sozinho levava
+                # 1,2 a 2,5 s (anexo2 parado em 145 de 160, 07/12).
                 if tarefa[3] is None:
                     tarefa[3] = t
-                elif t - tarefa[3] > config.STALL_ABORTA_MS:
+                elif t - tarefa[3] > config.ANEXO_PRESO_MS:
                     m.hold()
-                    _aviso("anexo %s travado em %d graus" % (a.nome, m.angle()))
-                    _encerrar(a, False)
+                    if abs(m.angle() - tarefa[8]) <= config.ANEXO_PERTO:
+                        _encerrar(a, True)
+                    else:
+                        _aviso("anexo %s travado em %d graus" % (a.nome, m.angle()))
+                        _encerrar(a, False)
             else:
                 tarefa[3] = None
         elif tarefa[0] == _TEMPO:
@@ -1582,6 +1600,8 @@ def _anexo_para(a, angulo, vel, esperar, forca, acao):
     teto = _teto(abs(angulo - a.motor.angle()) / max(1.0, abs(vel)) * 1000)
     a.motor.run_target(abs(vel), angulo, then=Stop.HOLD, wait=False)
     _lancar(a, _ALVO, teto, acao)
+    a.tarefa.append(abs(vel))       # [7]: abaixo de 3x ANEXO_PARADO_VEL, só o stalled()
+    a.tarefa.append(angulo)         # [8]
     return _aguardar(a) if esperar else True
 
 
