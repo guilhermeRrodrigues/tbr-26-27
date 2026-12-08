@@ -139,3 +139,9 @@ def teste_vigia_de_desvio_tem_limiares_acima_do_normal():
     assert 7.2 < C["DESVIO_RUMO"] < 12.3
     assert 0.9 < C["DESVIO_CM"] < 2.4
     assert 0.0 < C["DESVIO_PCT"] <= 0.1
+
+
+def teste_largada_corrigida_fica_entre_a_mira_e_o_limite():
+    # 0 desliga. Ligada, não pode corrigir dentro da faixa em que a saída
+    # funciona (a M3 completou até 1,4 grau) nem passar do limite do aviso.
+    assert C["LARGADA_CORRIGE"] == 0 or 1.4 < C["LARGADA_CORRIGE"] < C["LARGADA_MAX_DESVIO"]

@@ -463,9 +463,10 @@ def zerar_rumo():
     _emendado = False
 
 
-def largar(nominal=None):
+def largar(nominal=None, esperado=None):
     # No dublê o robô é sempre solto perfeito: a largada não tem erro.
     zerar_rumo()
+    return True
 
 
 def rumo_mesa():

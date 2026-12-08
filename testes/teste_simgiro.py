@@ -1581,3 +1581,115 @@ def teste_menu_botao_central_continua_abortada():
     assert any(l.startswith("ABORTADA pelo botao central") for l in log)
     fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
     assert fim[5] == "0" and fim[8:] == ["abortada", "0"]
+
+
+# ----------------------------------------------------------------------
+# Largada corrigida (largar(nominal, esperado), config.LARGADA_CORRIGE)
+def _largado(torto, esperado, config=None, semente=3):
+    """Robô com a referência da mesa fixada em 0, depois pego e solto `torto`
+    graus fora dela. Devolve (robo, o que largar(None, esperado) devolveu)."""
+    robo = novo_robo(Parametros(), semente=semente, config=config or {})
+    t, m = robo.tbr, robo.mundo
+    m.avancar(2000)
+    assert t.largar() is True               # 1ª largada: fixa a referência
+    t.parar_tudo()
+    m.manusear(torto, 1500, theta=torto)
+    m.avancar(1500)
+    return robo, t.largar(None, esperado)
+
+
+def _giros(m):
+    return [l[1] for l in m.log if l[1].startswith("@G,")]
+
+
+def _linha_largada(m):
+    return [l[1] for l in m.log if l[1].startswith(("Largada", "AVISO: largada"))][-1]
+
+
+def teste_largada_dentro_da_faixa_fica_como_sempre():
+    for esperado in (None, 0):
+        robo, novo = _largado(1.5, esperado)
+        t, m = robo.tbr, robo.mundo
+        assert novo is True
+        assert abs(t.rumo()) < 0.01 and abs(t.rumo_mesa()) < 0.01
+        assert not _giros(m)                        # não girou
+        assert "CORRIGE" not in _linha_largada(m)
+        assert abs(m.theta - 1.5) < 0.3             # ficou onde a mão pôs
+
+
+def teste_largada_torta_o_robo_gira_ate_o_rumo_de_costume():
+    for torto in (5.0, -3.2, 7.4):
+        robo, novo = _largado(torto, 0)
+        t, m = robo.tbr, robo.mundo
+        m.avancar(300)
+        assert novo is True
+        assert "CORRIGE %+d" % round(torto) in _linha_largada(m), _linha_largada(m)
+        assert len(_giros(m)) == 1
+        assert abs(m.theta) < 1.0, (torto, m.theta)         # reto de verdade
+        assert abs(t.rumo()) < 1.0
+        # A referência renovada é a do lugar de costume: a largada seguinte,
+        # bem colocada, lê ~0 e não corrige.
+        t.parar_tudo()
+        m.manusear(-m.theta, 800, theta=0.0)
+        m.avancar(1000)
+        d = t.desvio_largada()
+        assert abs(d[0]) < 1.0, (torto, d)
+
+
+def teste_largada_com_esperado_da_m5():
+    # 08/12, 17h10: a M5 lia -10,5 quando o normal depois da M3 é -4.
+    robo, novo = _largado(-10.5, -4)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(300)
+    assert "(o giroscopio via -10.5) CORRIGE -6" in _linha_largada(m), _linha_largada(m)
+    assert abs(m.theta - (-4.0)) < 1.0, m.theta         # girou +6,5 (ao grau inteiro)
+    assert abs(t.rumo()) < 1.0
+    # Dentro da faixa da M5 (-2 a -6) não gira.
+    for torto in (-2.6, -4.8, -5.9):
+        robo, novo = _largado(torto, -4)
+        assert not _giros(robo.mundo) and abs(robo.tbr.rumo()) < 0.01
+        assert abs(robo.mundo.theta - torto) < 0.3
+
+
+def teste_largada_torta_demais_avisa_e_nao_gira():
+    robo, novo = _largado(-13.0, -4)                    # 9 graus do esperado
+    t, m = robo.tbr, robo.mundo
+    assert novo is False
+    assert _linha_largada(m).startswith("AVISO: largada -9.0 graus fora de -4: sem compensar")
+    assert not _giros(m)
+    assert abs(t.rumo()) <= 0.5
+    # Com o esperado, -10,5 entra no limite; sem ele continua fora, como hoje.
+    robo, novo = _largado(-10.5, None)
+    assert novo is False and not _giros(robo.mundo)
+    assert _linha_largada(robo.mundo).startswith("AVISO: largada -10.5 graus fora de 0")
+
+
+def teste_largada_corrigida_desligada_no_config():
+    robo, novo = _largado(5.0, 0, config={"LARGADA_CORRIGE": 0})
+    t, m = robo.tbr, robo.mundo
+    assert novo is True and not _giros(m)
+    assert "CORRIGE" not in _linha_largada(m)
+    assert abs(t.rumo()) < 0.01 and abs(m.theta - 5.0) < 0.3
+    # Desligada, o esperado não entra nem no limite do aviso.
+    robo, novo = _largado(-10.5, -4, config={"LARGADA_CORRIGE": 0})
+    assert novo is False
+
+
+def teste_largada_sem_referencia_ignora_o_esperado():
+    robo = novo_robo(Parametros(), semente=3)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(2000)
+    assert t.largar(None, -4) is True
+    assert not _giros(m) and abs(t.rumo()) < 0.01 and abs(t.rumo_mesa()) < 0.01
+
+
+def teste_largada_corrigida_a_saida_anda_reta():
+    # Depois da correção a 1ª reta sai no rumo da saída, não no da mão.
+    robo, _ = _largado(6.0, 0)
+    t, m = robo.tbr, robo.mundo
+    x0, y0 = m.x, m.y
+    assert t.andar(60)
+    m.avancar(200)
+    assert abs(m.theta) < 1.0
+    assert abs(m.y - y0) < 12.0, m.y - y0               # mm; sem corrigir seriam ~63
+    assert t.desvios() == 0

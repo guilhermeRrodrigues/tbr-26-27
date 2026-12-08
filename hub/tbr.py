@@ -1464,13 +1464,18 @@ def zerar_rumo():
     _zerar_pose()
 
 
-def largar(nominal=None):
+def largar(nominal=None, esperado=None):
     """Começo de uma saída (o menu chama): rumo 0 = direção da saída e
-    posição (0, 0).
+    posição (0, 0). Devolve True se a referência da mesa foi renovada.
 
     No gabarito (config.LARGADA_COMPENSADA = False) o robô aponta exatamente
     para a direção nominal (`nominal`, ou o múltiplo de LARGADA_PASSO mais
     perto): a referência da mesa é renovada aqui e o rumo começa em 0.
+
+    `esperado` (graus inteiros, 4º item da saída em saidas.SAIDAS) é o que o
+    giroscópio costuma ler nesta largada. Com ele, uma leitura a mais de
+    config.LARGADA_CORRIGE do esperado é robô TORTO: o robô gira no lugar até
+    o rumo de costume antes de a saída começar. Dentro da faixa nada muda.
 
     Compensada (a olho), com a referência da mesa válida, o rumo inicial NÃO
     é zero: é o quanto o robô foi solto torto em relação à direção nominal, e
@@ -1485,20 +1490,30 @@ def largar(nominal=None):
     _ref_solta = False
     _soltar_rodas()
     r = desvio_largada(nominal)
-    if r is not None and abs(r[0]) > config.LARGADA_MAX_DESVIO:
+    if esperado is None or not config.LARGADA_CORRIGE:
+        esperado = None
+    # d: quanto a leitura foge do normal desta saída; a: o que o robô corrige.
+    d = 0 if r is None else r[0] - (esperado or 0)
+    a = 0
+    novo = False
+    if abs(d) > config.LARGADA_MAX_DESVIO:
         # Torto demais para ser erro de mão: saída diagonal não declarada. Não
         # compensa e não estraga a referência da mesa.
         _base = _inteiro(db.angle())
-        print("AVISO: largada %.1f graus fora de %d: sem compensar" % (r[0], r[1]))
+        print("AVISO: largada %.1f graus fora de %d: sem compensar" % (d, r[1] + (esperado or 0)))
     elif r is not None and config.LARGADA_COMPENSADA:
         # O nominal na volta em que o robô está (depois de voltas inteiras o
         # db.angle() pode estar em 360, 720...).
         _base = _perto(r[1], db.angle())
         print("Largada: %+.1f graus da direcao %d (o 1o movimento corrige)" % (r[0], r[1]))
     else:
+        novo = True
         if r is not None:
             n = r[1]
-            print("Largada no gabarito: direcao %d (o giroscopio via %+.1f)" % (n, r[0]))
+            if esperado is not None and abs(d) > config.LARGADA_CORRIGE:
+                a = _inteiro(d)
+            print("Largada no gabarito: direcao %d (o giroscopio via %+.1f)%s"
+                  % (n, r[0], " CORRIGE %+d" % a if a else ""))
         elif _mesa is not None and nominal is None:
             # referência velha: ainda serve para saber a direção nominal
             n = _inteiro(db.angle() / config.LARGADA_PASSO) * config.LARGADA_PASSO
@@ -1506,11 +1521,15 @@ def largar(nominal=None):
         else:
             n = 0 if nominal is None else _inteiro(nominal)
             print("Largada: referencia da mesa fixada (direcao %d)" % n)
-        db.reset(distance=db.distance(), angle=n)
+        # a != 0: o robô está `a` graus fora do lugar de costume e sabe disso.
+        db.reset(distance=db.distance(), angle=n + a)
         _mesa = StopWatch()
         _base = n
     _alvo = _base
     _zerar_pose()
+    if a:
+        virar_para(0)
+    return novo
 
 
 def zerar_posicao():

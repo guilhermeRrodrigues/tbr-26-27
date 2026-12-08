@@ -174,11 +174,19 @@ LARGADA_COMPENSADA = False
 LARGADA_PASSO = 90
 LARGADA_MAX_DESVIO = 8.0    # graus: mais torto que isto é saída diagonal (avisa)
 LARGADA_REF_MAX_S = 600     # referência da mesa mais velha que isto não vale
+# Largada CORRIGIDA (só no gabarito, e só nas saídas com o 4º item em
+# saidas.SAIDAS, a leitura ESPERADA do giroscópio naquela largada): leitura a
+# mais de LARGADA_CORRIGE graus do esperado é robô torto, e ele gira no lugar
+# até o rumo de costume antes de sair (até LARGADA_MAX_DESVIO). Dentro da faixa
+# a largada é a de sempre. 0 desliga em todas as saídas.
+# 2,0: em 07 e 08/12 a M3 não completou nenhuma vez lendo 2,2 ou mais (0 de 7).
+LARGADA_CORRIGE = 2.0
 # Mira no menu: com uma saída selecionada, a luz mostra o desvio medido pelo
 # giroscópio. Compensada: verde abaixo de LARGADA_MIRA_OK com o giroscópio
 # parado, amarela abaixo de LARGADA_MIRA_PERTO, vermelha acima. No gabarito a
 # deriva entra no desvio, então verde vai até LARGADA_MIRA_PERTO e amarela até
-# LARGADA_MAX_DESVIO: vermelho = robô fora do gabarito.
+# LARGADA_MAX_DESVIO: vermelho = robô fora do gabarito. Numa saída com leitura
+# esperada o desvio é contado a partir dela, e amarela = o robô vai corrigir.
 LARGADA_MIRA = True
 LARGADA_MIRA_OK = 0.5
 LARGADA_MIRA_PERTO = 2.0
