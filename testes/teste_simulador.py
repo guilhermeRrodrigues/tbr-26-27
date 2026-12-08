@@ -252,3 +252,12 @@ def teste_virar_para_sem_re_avanca_o_arco():
     assert t.passos[-1][4] == "virar_para(90, sem_re)"
     with pytest.raises(ValueError):
         t.virar_para(0, centro=True, sem_re=True)
+
+
+def teste_sensibilidade_a_largada(capsys):
+    # A 57,3 cm da largada, um grau torto desloca o ponto 1 cm.
+    assert abs(simular.sensibilidade(57.2958, 0) - 1.0) < 1e-4
+    assert abs(simular.sensibilidade(30, 40) - 50 * 0.0174533) < 1e-4
+    assert simular.main([1]) == 0
+    saida = capsys.readouterr().out
+    assert "cm/°" in saida and "largada torta: até" in saida
