@@ -539,9 +539,16 @@ def m5():
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
     # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
     # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
-    anexo("anexo2", M5_ANEXO, vel=MAXIMO)
+    chegou = anexo("anexo2", M5_ANEXO, vel=MAXIMO)
     modo_giro(RELAMPAGO)
     andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
+    if not chegou:
+        # 08/12 18h40: quando o anexo2 trava na M2 antes do fim (145 a 148 de
+        # 160), o braço segue 15 graus fora do lugar pelo resto da saída. Nas
+        # duas vezes de hoje com a entrada em 150,7 o robô bateu no trilho da
+        # M6 (17h58 e 18h29); nas três em que chegou a 160, passou limpo. Já
+        # longe da M2, ele termina o giro.
+        anexo_ir_para("anexo2", M5_ANEXO, MAXIMO)
     ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, -40, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
