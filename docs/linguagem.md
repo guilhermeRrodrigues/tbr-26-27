@@ -58,9 +58,10 @@ No giro, também vale um número em graus/s: `virar_para(-180, 60)`. Giro mais l
 Quando um giro termina (`POUSO_*` no `config.py`):
 
 - **Assentou:** a até 1° do alvo (`POUSO_TOL`), parado. O robô continua segurando o rumo, e a reta seguinte corrige o resto andando.
-- **Parou perto sem assentar:** a até 2°, por atrito. O giro segue depois de 0,25 s, com um aviso `@W` do resíduo.
-- **Passou do alvo e parou:** além de 2° **depois** do alvo (até `POUSO_PASSOU_MAX`, 6°), sem andar 0,2° em 0,8 s. Não é encosto, porque o caminho de volta é o que ele acabou de girar: é o HOLD que não vence o atrito. O giro segue **segurando** o rumo, avisa `giro passou X grau do alvo e parou (atrito)` e devolve `True`, e a reta seguinte corrige andando.
-- **Preso:** além de 2° **antes** do alvo, sem andar 0,2° em 0,8 s (`POUSO_LONGE_*`), ou seja, encostado em algo. O giro desiste, solta as rodas, avisa `giro para X: travado` e devolve `False`. Antes ele esperava o teto inteiro, 3 s ou mais.
+- **Giro curto:** até 3° (`GIRO_SEM_ESPERA`), por exemplo o rumo que sobra no fim de uma curva. O firmware recebe o alvo e segura, e o comando segue assim que a trajetória chega lá (~0,1 s), sem esperar o robô assentar: parado, o HOLD não vence esse atrito, e a reta seguinte corrige andando.
+- **Parou perto sem assentar:** a até 4° (`POUSO_PERTO`), por atrito. O giro segue depois de 0,15 s, com um aviso `@W` do resíduo.
+- **Passou do alvo e parou:** além de 4° **depois** do alvo (até `POUSO_PASSOU_MAX`, 6°), sem andar 0,2° em 0,8 s. Não é encosto, porque o caminho de volta é o que ele acabou de girar: é o HOLD que não vence o atrito. O giro segue **segurando** o rumo, avisa `giro passou X grau do alvo e parou (atrito)` e devolve `True`, e a reta seguinte corrige andando.
+- **Preso:** além de 4° **antes** do alvo, sem andar 0,2° em 0,8 s (`POUSO_LONGE_*`), ou seja, encostado em algo. O giro desiste, solta as rodas, avisa `giro para X: travado` e devolve `False`. Antes ele esperava o teto inteiro, 3 s ou mais.
 - **Movimento depois de um giro que falhou:** `andar`, `andar_ate_travar`, `curva` e os outros primeiro voltam ao rumo desejado. Se esse giro também falha, o movimento **não anda**, avisa `andar NAO andou: o giro antes dele falhou` e devolve `False`.
 
 ## Sem sensor de cor

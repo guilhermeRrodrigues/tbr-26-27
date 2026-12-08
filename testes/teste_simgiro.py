@@ -312,10 +312,10 @@ def teste_giro_parado_longe_do_alvo_segue_e_avisa_o_residuo():
 
 
 def teste_giro_preso_alem_da_tolerancia_desiste_rapido():
-    # Encostado 4 graus antes do alvo (M4, 14/11): parado além dos 2 graus do
-    # pouso, sem progresso. Antes esperava o teto inteiro (~3,6 s); agora
+    # Encostado 5 graus antes do alvo (M4, 14/11, era 4): parado além de
+    # POUSO_PERTO, sem progresso. Antes esperava o teto inteiro (~3,6 s); agora
     # desiste em POUSO_LONGE_MS, solta as rodas e avisa.
-    robo = _robo_parado(4, batente_rumo=86.0)
+    robo = _robo_parado(4, batente_rumo=85.0)
     t, m = robo.tbr, robo.mundo
     t0 = m.t
     assert t.virar_para(90) is False
@@ -338,9 +338,12 @@ def teste_giro_que_passa_do_alvo_e_trava_segue_segurando_e_a_reta_anda():
         assert t.andar(42) is True
         assert t.virar_para(-45) is True, [l[1] for l in m.log[-4:]]
         assert t._segura is True
-        avisos = [l[1] for l in m.log if l[1].startswith("@W,giro passou")]
+        # Até POUSO_PERTO é "assentou a X" (sai em POUSO_MS); além, "passou".
+        avisos = [l[1] for l in m.log
+                  if l[1].startswith("@W,giro passou") or l[1].startswith("@W,giro assentou")]
         assert len(avisos) == 1, [l[1] for l in m.log[-4:]]
-        assert 2.0 < float(avisos[0].split(" passou ")[1].split()[0]) <= 6.0, avisos
+        g = [l[1] for l in m.log if l[1].startswith("@G,")][-1].split(",")
+        assert 2.0 < abs(float(g[5])) <= 6.0, g
         assert not any("travado" in l[1] for l in m.log)
         x0, y0 = m.x, m.y
         assert t.andar(35) is True
@@ -378,7 +381,7 @@ def teste_emenda_com_rumo_fora_da_tolerancia_termina_na_distancia(monkeypatch, c
 def teste_andar_depois_de_giro_preso_avisa_que_nao_andou():
     # Preso ANTES do alvo (encostado), o giro falha e solta as rodas; o andar
     # seguinte tenta voltar ao rumo, falha igual e não anda: o log diz isso.
-    robo = _robo_parado(4, batente_rumo=86.0)
+    robo = _robo_parado(4, batente_rumo=85.0)
     t, m = robo.tbr, robo.mundo
     assert t.virar_para(90) is False
     x0 = m.x
@@ -1322,3 +1325,22 @@ def teste_virar_para_sem_re_com_centro_e_erro():
     robo = _robo_parado(1)
     with pytest.raises(ValueError):
         robo.tbr.virar_para(90, centro=True, sem_re=True)
+
+
+@pytest.mark.parametrize("graus", [2, -3])
+def teste_giro_curto_nao_espera_assentar_e_a_reta_corrige(graus):
+    # Robô da Final, 7-8/12: parado, o HOLD não vencia 1,4-3,9 graus de atrito
+    # e cada resíduo gastava 0,5-1,3 s sem o robô se mexer. O giro curto só
+    # espera a trajetória do firmware chegar ao alvo (o rumo segurado É o
+    # alvo) e a reta seguinte corrige andando.
+    for semente in range(3):
+        robo = _robo_parado(semente, motor_estatica=150)
+        t, m = robo.tbr, robo.mundo
+        t0 = m.t
+        assert t.virar_para(graus) is True
+        assert m.t - t0 < 250, (semente, m.t - t0)
+        assert t._segura is True
+        assert abs(_ref_rumo(t) - (t._alvo)) < 0.05, (_ref_rumo(t), t._alvo)
+        assert t.andar(30) is True
+        assert abs(_norm(m.theta - graus)) < 1.5, (semente, m.theta)
+        assert not any("travado" in l[1] or "NAO andou" in l[1] for l in m.log)

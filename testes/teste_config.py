@@ -88,7 +88,7 @@ def teste_pouso_e_largada():
     assert 0 < C["POUSO_TOL"] <= 1 and C["POUSO_MS"] > C["POUSO_PARADO_MS"] > 0
     # Giro preso: desiste depois do pouso normal, por falta de progresso pequena.
     assert C["POUSO_LONGE_MS"] > C["POUSO_MS"] and 0 < C["POUSO_LONGE_MIN"] < C["POUSO_TOL"]
-    # Passou do alvo e parou: segue segurando além dos 2 graus do pouso, mas não longe.
+    # Passou do alvo e parou: segue segurando além de POUSO_PERTO, mas não longe.
     assert 2.0 < C["POUSO_PASSOU_MAX"] <= 10
     assert abs(C["GIRO_CENTRO_CM"]) <= 30          # o limite do centro= no tbr
     assert C["GIRO_CENTRO_VEL"] >= C["VEL_MIN"]

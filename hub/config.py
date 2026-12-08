@@ -119,15 +119,26 @@ GIRO_CENTRO_TOL = 1.0
 GIRO_SEM_RE_FOLGA_MM = 5.0
 # "Chegou" de um giro (o mesmo "assentar" que a rotina K mede): a até
 # POUSO_TOL do alvo, girando a menos de POUSO_PARADO_VEL, por POUSO_PARADO_MS.
-# Se parar a até 2 graus sem assentar, o comando segue depois de POUSO_MS
-# parado (ou feito pelo firmware) e avisa o resíduo; o robô continua SEGURANDO
-# o rumo. 1 grau nos dois perfis (decisão da equipe em 14/11: tempo vale mais
-# que o último meio grau; a reta seguinte corrige o resto andando).
+# Se parar a até POUSO_PERTO graus sem assentar, o comando segue depois de
+# POUSO_MS parado (ou feito pelo firmware) e avisa o resíduo; o robô continua
+# SEGURANDO o rumo. 1 grau nos dois perfis (decisão da equipe em 14/11: tempo
+# vale mais que o último meio grau; a reta seguinte corrige o resto andando).
+# Robô da Final, 7-8/12: parado, o HOLD não vence o atrito de 1,4 a 3,9 graus
+# (o rumo nem se mexe). Por isso: até 4 graus parado é "perto" (era 2: entre 2
+# e 4 dava "travado" e a reta seguinte NÃO andava) e 150 ms bastam (eram 250).
 POUSO_TOL = 1.0             # graus
-POUSO_MS = 250
+POUSO_PERTO = 4.0           # graus
+POUSO_MS = 150
 POUSO_PARADO_MS = 60
 POUSO_PARADO_VEL = 3        # graus/s: abaixo disto o robô parou de girar
-# Giro PRESO: além dos 2 graus, se o rumo não andar POUSO_LONGE_MIN graus em
+# Giro CURTO (até GIRO_SEM_ESPERA graus, ex.: o rumo que sobra no fim de uma
+# curva, ou o robô já quase na reta certa): o firmware recebe o alvo e segura,
+# e a linguagem espera só a trajetória dele chegar lá (~0,1 s, + a margem), sem
+# esperar o robô assentar. O rumo segurado passa a ser o alvo, e a reta
+# seguinte corrige andando. Antes, esperava 0,5 a 1,3 s com o robô parado.
+GIRO_SEM_ESPERA = 3.0       # graus
+GIRO_CURTO_MARGEM_MS = 40
+# Giro PRESO: além de POUSO_PERTO, se o rumo não andar POUSO_LONGE_MIN graus em
 # POUSO_LONGE_MS, o robô está encostado em algo: o giro desiste ("travado"),
 # solta as rodas e avisa, em vez de esperar o teto (3 s ou mais). Um giro que
 # volta devagar, aos trancos, anda mais que isso e não dispara.

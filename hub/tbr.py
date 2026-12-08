@@ -404,7 +404,7 @@ def _parar_onde_esta():
 
 
 def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, preso=False,
-             passa=0, passa_rumo=None):
+             passa=0, passa_rumo=None, curto=0):
     """Espera o DriveBase terminar: a vigia única de todo movimento nativo.
 
     alvo:      rumo (referencial do db) de um GIRO: liga o pouso, a medida de
@@ -412,7 +412,7 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                - ASSENTOU: a até POUSO_TOL do alvo, girando a menos de
                  POUSO_PARADO_VEL, por POUSO_PARADO_MS (a rotina K mede o
                  mesmo assentar);
-               - PERTO (até `tol`, 2 graus) sem assentar (atrito, integral
+               - PERTO (até `tol`, POUSO_PERTO) sem assentar (atrito, integral
                  fraca): sai depois de POUSO_MS parado ou feito pelo
                  firmware, com um @W do resíduo;
                - LONGE e sem progresso: não é chegar (ver `preso`).
@@ -430,6 +430,8 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     passa_rumo: curva com parar=False: (rumo final, sentido +1/-1). Sai "ok"
                também quando o rumo MEDIDO chega nele: o rumo costuma chegar
                antes da distância, e esperar a distância era seguir girando.
+    curto:     giro curto (GIRO_SEM_ESPERA): sai "ok" nesse ms, quando a
+               trajetória do firmware já chegou ao alvo, assentado ou não.
     → (motivo, ms, passou). motivo: "ok", "encostou", "teto", "travado",
     "invertido". Nos três últimos as rodas ficam soltas.
     """
@@ -440,7 +442,7 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     if alvo is not None:
         e0 = alvo - db.angle()
         s = 1.0 if e0 >= 0 else -1.0
-        tol = max(2.0, _perfis[_aplicado][5] + 1.0)
+        tol = max(config.POUSO_PERTO, _perfis[_aplicado][5] + 1.0)
     passou = 0.0
     feito = None
     parado = None
@@ -475,6 +477,8 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                     return "ok", t, passou
             else:
                 assentou = None
+            if curto and t >= curto:
+                return "ok", t, passou
             if feito is None and db.done():
                 feito = t
             if t > teorico and taxa <= config.POUSO_PARADO_VEL and abs(e) <= tol:
@@ -565,7 +569,11 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     _aplicar_perfil(perfil)
     _ajustar(None, None, taxa, acel)
     a0 = db.angle()
+    # Quanto a trajetória do firmware gira: segurando, ela parte do rumo
+    # segurado (rel); solto, do medido.
+    curso = abs(alvo - a0)
     if rel is not None and _segura:
+        curso = abs(rel)
         alvo = _alvo + rel
         db.turn(rel, then=Stop.HOLD, wait=False)
     else:
@@ -584,6 +592,12 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     teto = _teto(giro / taxa * 1000.0 + taxa * 1000.0 / acel)
     if travar_ms:
         motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=travar_ms, minimo=1.0)
+    elif giro <= config.GIRO_SEM_ESPERA:
+        # Parado, o HOLD não vence o atrito de poucos graus: esperar assentar
+        # só gastava tempo. Espera a trajetória (triangular, 2 x raiz(curso /
+        # acel)) chegar ao alvo, para o rumo segurado ser o alvo.
+        ms = 2000.0 * sqrt(curso / acel) + config.GIRO_CURTO_MARGEM_MS
+        motivo, ms, passou = _esperar(teto, alvo=alvo, curto=ms)
     else:
         # Giro comum: preso longe do alvo (encostado) desiste em vez de esperar o teto.
         motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=config.POUSO_LONGE_MS,
