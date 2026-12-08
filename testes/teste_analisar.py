@@ -137,3 +137,10 @@ def teste_caminho_log(tmp_path, monkeypatch):
     c = cli._caminho_log("_robo", time.strptime("2026-11-11 13:05:09", "%Y-%m-%d %H:%M:%S"))
     assert c == tmp_path / "logs" / "2026-11-11" / "130509_robo.txt"
     assert c.parent.is_dir()
+
+
+def teste_cabecalho_do_log_traz_a_versao():
+    import re
+    c = cli._cabecalho_log(b"programa")
+    assert re.match(r"^# tbr git=[0-9a-f]{7,} sujo=(sim|nao) blob=[0-9a-f]{8}\n$", c)
+    assert " blob=" not in cli._cabecalho_log()       # por cabo não há blob

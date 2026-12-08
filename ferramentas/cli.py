@@ -227,6 +227,7 @@ def _usb(args, rodar):
         return subprocess.call(_cmd(programa, rodar, args.nome, True), env=_ENV)
     caminho = _caminho_log("")
     with open(str(caminho), "w", encoding="utf-8") as log:
+        log.write(_cabecalho_log())
         proc = subprocess.Popen(_cmd(programa, True, args.nome, True), env=_ENV, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1)
         try:
@@ -241,6 +242,28 @@ def _usb(args, rodar):
             codigo = proc.wait()
     _avisar_logs([caminho])
     return codigo
+
+
+def _git(*args):
+    try:
+        r = subprocess.run(["git", "-C", str(RAIZ)] + list(args), capture_output=True,
+                           text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _cabecalho_log(blob=None):
+    """Primeira linha de todo log: a versão do código que rodou. `sujo` diz se
+    hub/ tinha mudança não commitada; `blob` é o sha1 curto do programa enviado
+    (identifica o que rodou mesmo com a árvore suja). O `tbr analisar` lê."""
+    import hashlib
+    sujo = _git("status", "--porcelain", "--", "hub")
+    linha = "# tbr git=%s sujo=%s" % (_git("rev-parse", "--short", "HEAD") or "?",
+                                      "?" if sujo is None else ("sim" if sujo else "nao"))
+    if blob is not None:
+        linha += " blob=%s" % hashlib.sha1(blob).hexdigest()[:8]
+    return linha + "\n"
 
 
 def _caminho_log(sufixo, carimbo=None):
@@ -280,6 +303,7 @@ def _ble(papeis, blobs, rodar, sem_log, nome=None):
             for papel in papeis:
                 logs[papel] = _caminho_log("_" + papel if dois else "", agora)
                 abertos[papel] = open(str(logs[papel]), "w", encoding="utf-8")
+                abertos[papel].write(_cabecalho_log(blobs[papel]))
         maker_pronto = asyncio.Event()
         tarefas = []
         for papel in papeis:

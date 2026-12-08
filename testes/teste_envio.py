@@ -80,7 +80,10 @@ def teste_ble_dois_hubs_maker_antes_e_logs(monkeypatch, tmp_path):
     logs = sorted(p.name for p in tmp_path.rglob("*.txt"))
     assert [n.split("_", 1)[1] for n in logs] == ["maker.txt", "robo.txt"]
     texto = next(p for p in tmp_path.rglob("*_robo.txt")).read_text()
-    assert texto == "ola do robo\n"
+    cabecalho, resto = texto.split("\n", 1)
+    # tmp_path não é um repositório: git=? e sujo=?, mas o blob identifica o programa.
+    assert cabecalho.startswith("# tbr git=") and cabecalho.endswith("blob=4dc7c9ec")
+    assert resto == "ola do robo\n"
 
 
 def teste_ble_erro_vira_codigo_1(monkeypatch, capsys):
