@@ -21,6 +21,7 @@ Erros são tratados em módulo (|erro|).
 import csv
 import math
 import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -110,10 +111,12 @@ def _novo_saida(rotulo, nome, arquivo=None):
     # largada: o que o giroscópio via na largada (graus, com sinal; None = a
     # largada que fixou a referência). passos: uma entrada por linha T.
     # n_falhas: giros e retas com ok=0. max_erro: maior |erro de rumo| de uma reta.
+    # corrigida: graus que o robô girou sozinho na largada (largada corrigida),
+    # "fora" = torto demais (o AVISO), None = largou como estava.
     return {"rotulo": rotulo, "nome": nome, "dur": None, "ok": None, "giro": 0.0, "reta": 0.0,
             "anexo": 0.0, "ajuste": 0.0, "n_giros": 0, "t_partida": None, "arquivo": arquivo,
             "largada": None, "passos": [], "motivo": None, "n_desvios": 0, "n_falhas": 0,
-            "max_erro": None}
+            "max_erro": None, "corrigida": None}
 
 
 def _pose(texto, chave):
@@ -315,16 +318,21 @@ def ler_texto(texto, dados=None, nome=None):
             continue
         # A largada no gabarito (o padrão): o rumo vale o nominal, e a leitura
         # do giroscópio diz quão torto ele via o robô.
-        m = re.match(r"^Largada no gabarito: direcao %s \(o giroscopio via (%s)\)" % (_NUM, _NUM),
-                     linha)
+        m = re.match(r"^Largada no gabarito: direcao %s \(o giroscopio via (%s)\)"
+                     r"(?: CORRIGE (%s))?" % (_NUM, _NUM, _NUM), linha)
         if m:
-            d.largadas.append({"desvio": abs(float(m.group(1))), "compensada": False})
+            d.largadas.append({"desvio": abs(float(m.group(1))), "compensada": bool(m.group(2))})
             if atual is not None:
                 atual["largada"] = float(m.group(1))
+                if m.group(2):
+                    atual["corrigida"] = float(m.group(2))
             continue
         m = re.match(r"^AVISO: largada (%s) graus" % _NUM, linha)
         if m:
             d.largadas.append({"desvio": abs(float(m.group(1))), "compensada": False})
+            if atual is not None and atual["largada"] is None:
+                atual["largada"] = float(m.group(1))
+                atual["corrigida"] = "fora"
         if linha.startswith("AVISO"):
             d.somar_aviso(linha[len("AVISO:"):])
     fechar()
@@ -672,12 +680,47 @@ def secao_largada_resultado(d):
     if not ss:
         return out + ["(nenhuma largada com leitura do giroscópio)", ""]
     mira = _config("LARGADA_MIRA_PERTO", 2.0)
+    # Relargada: a saída anterior do mesmo log era esta mesma (a leitura compara
+    # com a própria colocação, não com a da saída de antes).
+    relargada = set()
+    ant = None
+    for s in d.saidas:
+        if not (s["rotulo"] or "").isdigit():
+            continue
+        if ant is not None and ant["arquivo"] == s["arquivo"] and ant["rotulo"] == s["rotulo"]:
+            relargada.add(id(s))
+        ant = s
     ss.sort(key=lambda s: (int(s["rotulo"]), abs(s["largada"])))
-    linhas = [[s["arquivo"] or "-", s["rotulo"], "%+.1f" % s["largada"], s["motivo"] or "?",
-               _n(s["dur"], 1), s["n_falhas"], _n(s["max_erro"], 1), s["n_desvios"]]
+
+    def corrigiu(s):
+        c = s["corrigida"]
+        if c is None:
+            return "-"
+        return "não (torto demais)" if c == "fora" else "%+d" % c
+
+    linhas = [[s["arquivo"] or "-", s["rotulo"], "%+.1f" % s["largada"], corrigiu(s),
+               s["motivo"] or "?", _n(s["dur"], 1), s["n_falhas"], _n(s["max_erro"], 1),
+               s["n_desvios"]]
               for s in ss]
-    out += [tabela(["arquivo", "saída", "largada (°)", "resultado", "dur (s)", "passos ok=0",
-                    "maior erro de rumo", "desvios"], linhas), ""]
+    out += [tabela(["arquivo", "saída", "largada (°)", "corrigiu (°)", "resultado", "dur (s)",
+                    "passos ok=0", "maior erro de rumo", "desvios"], linhas), ""]
+    # Leitura de costume de cada saída: é o 4º item dela em saidas.SAIDAS.
+    costume = []
+    for rot in sorted({s["rotulo"] for s in ss}, key=int):
+        f = sorted(s["largada"] for s in ss if s["rotulo"] == rot and id(s) not in relargada
+                   and s["corrigida"] != "fora")
+        if f:
+            boas = sorted(s["largada"] for s in ss if s["rotulo"] == rot and s["ok"]
+                          and id(s) not in relargada and s["corrigida"] is None)
+            costume.append([rot, [s["nome"] for s in ss if s["rotulo"] == rot][-1], len(f),
+                            "%+.1f" % statistics.median(f), "%+.1f" % f[0], "%+.1f" % f[-1],
+                            ("%+.1f a %+.1f" % (boas[0], boas[-1])) if boas else "-"])
+    out += [tabela(["saída", "nome", "n", "mediana (°)", "mín", "máx", "completas entre"],
+                   costume), "",
+            "A mediana é a leitura de costume da saída e 'completas entre' é a faixa em que ela "
+            "chegou ao fim sem correção: o 4º item da saída em saidas.SAIDAS (a leitura esperada "
+            "da largada corrigida) sai daqui. Relargadas da mesma saída e largadas tortas demais "
+            "ficam fora desta conta.", ""]
     faixas = (("< 1", 0.0, 1.0), ("1 a %g" % mira, 1.0, mira), (">= %g (mira amarela)" % mira,
                                                                   mira, 1e9))
     resumo = []
@@ -747,7 +790,7 @@ def exportar_csv(d, pasta):
             ("retas.csv", d.retas, ["fmt", "tipo", "perfil", "cm", "rumo", "vel", "t_ms",
                                     "andou", "erro", "ok", "saida"]),
             ("saidas.csv", d.saidas, ["arquivo", "rotulo", "nome", "t_partida", "dur", "ok",
-                                      "motivo", "largada", "giro", "n_giros", "reta", "ajuste",
+                                      "motivo", "largada", "corrigida", "giro", "n_giros", "reta", "ajuste",
                                       "anexo", "n_falhas", "max_erro", "n_desvios"]),
             ("passos.csv", passos, ["arquivo", "saida", "i", "nome", "args", "t_ms", "x", "y",
                                     "rumo", "erro", "avisos"]),

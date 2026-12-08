@@ -222,3 +222,37 @@ def teste_csv_de_passos(tmp_path):
     linhas = (tmp_path / "passos.csv").read_text(encoding="utf-8").splitlines()
     assert linhas[0].startswith("arquivo,saida,i,nome,args")
     assert len(linhas) == 3 and linhas[2].startswith("dia/1,2,1,andar_no_rumo,")
+
+
+def teste_largada_corrigida_no_log():
+    # A largada corrigida põe um sufixo na linha do gabarito; torto demais sai no AVISO.
+    corrigida = V3.replace("(o giroscopio via +4.5)", "(o giroscopio via +4.5) CORRIGE +4")
+    d = analisar.ler_texto(corrigida, nome="dia/1")
+    m3 = d.saidas[1]
+    assert m3["largada"] == 4.5 and m3["corrigida"] == 4.0
+    assert d.saidas[0]["corrigida"] is None
+    linha = next(l for l in analisar.relatorio(d).splitlines() if "| +4.5" in l)
+    assert [c.strip() for c in linha.split("|")[3:5]] == ["+4.5", "+4"]
+    fora = V3.replace("Largada no gabarito: direcao 0 (o giroscopio via +4.5)",
+                      "AVISO: largada -9.0 graus fora de -4: sem compensar")
+    d = analisar.ler_texto(fora, nome="dia/1")
+    assert d.saidas[1]["largada"] == -9.0 and d.saidas[1]["corrigida"] == "fora"
+    assert "não (torto demais)" in analisar.relatorio(d)
+
+
+def teste_leitura_de_costume_por_saida_ignora_a_relargada():
+    def m3(t, leitura, ok):
+        return ("@S,ini,2,M3,%.1f,7800,90000\n"
+                "Largada no gabarito: direcao 0 (o giroscopio via %+.1f)\n"
+                "@S,fim,2,M3,5.0,%d,7700,95000\n" % (t, leitura, ok))
+
+    coleta = "@S,ini,1,Coleta,0.0,7800,90000\n@S,fim,1,Coleta,10.0,1,7800,95000\n"
+    # Três partidas: a M3 lê -1,0 / +0,4 / +3,0; na última ela é relargada (+0,1).
+    txt = (coleta + m3(14, -1.0, 1) + coleta + m3(14, 0.4, 1)
+           + coleta + m3(14, 3.0, 0) + m3(30, 0.1, 1))
+    d = analisar.ler_texto(txt, nome="dia/1")
+    rel = analisar.relatorio(d)
+    rel = rel[rel.index("## 9."):]
+    linha = next(l for l in rel.splitlines() if l.startswith("| 2 ") and "M3" in l)
+    assert [c.strip() for c in linha.split("|")[3:8]] == ["3", "+0.4", "-1.0", "+3.0",
+                                                         "-1.0 a +0.4"]
