@@ -65,9 +65,6 @@ def coleta1():
     # De frente para a base: volta reta e rápida (corrige o ponto).
     voltar_base()
     # Na base: termina no rumo -90.
-    virar_para(-90)
-    # Solto para a equipe ajeitar à mão; a próxima saída o segura (era o
-    # parar_tudo + esperar(2500)).
     soltar_anexo("anexo2")
 
 
@@ -87,7 +84,7 @@ def coleta2():
     esperar_anexos()
     andar(-C2_RE, RAPIDO)
     soltar_anexo("anexo2")
-    andar(20)
+    
 
 
 # M3 (m4_e_m8), a versão que volta à base (fora do menu desde 04/12; a
@@ -568,7 +565,7 @@ def m5():
 
     
 def m9():
-    andar(segundos=5  , vel=MAXIMO)
+    andar(segundos=4  , vel=MAXIMO)
     esperar(1000)
     andar(segundos=-0.9, vel=MAXIMO)
 
