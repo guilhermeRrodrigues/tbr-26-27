@@ -190,6 +190,9 @@ def _m4_ate_m8(sul=0, curva_volta=True):
     curva(M4C_R2, 40, parar=False)
     andar(M4C_M8, parar=False)
     andar_no_rumo(10, 3)
+    # Funcionários entregues na Área Industrial: avisa o Dispositivo Maker
+    # (o broadcast segue sozinho; o robô não espera).
+    avisar_maker()
     # Volta: ré reto (solta os funcionários sem girar encostado neles), curva
     # de ré para a diagonal e a diagonal por baixo do arco, sem parar.
     if not curva_volta:
