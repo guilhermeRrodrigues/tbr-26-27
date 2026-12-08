@@ -9,6 +9,9 @@ Cada LOG é um arquivo ou uma pasta (recursivo em *.txt). Entende os dois format
 * novo (linguagem v3): linhas `@S`, `@G`, `@R`, `@A`, `@K`, `@T`, `@W`, com campos
   separados por vírgula. Campos extras ou faltando são tolerados. A rotina T
   imprime também o rastro de cada giro, `@C,alvo,ms,erro,taxa` (~20 ms).
+  Cada linha `T` vira um PASSO da saída (pose e erro no fim do comando), e a
+  primeira linha do arquivo (`# tbr git=... sujo=... blob=...`, gravada pelo
+  `tbr rodar`) diz a versão do código.
 
 Percentis: "nearest rank" simples. Com os n valores ordenados, o percentil p é o
 elemento de posição ceil(p/100 * n) (contando de 1). Sem interpolação, sem numpy.
@@ -68,6 +71,7 @@ class Dados:
         self.anexos = []       # dict: anexo, acao, t_ms, ok
         self.comandos = []     # dict: nome, t_ms (linhas T)
         self.largadas = []     # dict: desvio, compensada
+        self.versoes = {}      # arquivo -> dict: git, sujo, blob (cabeçalho `# tbr`)
         self.avisos = {}       # texto -> contagem
         self.truques = []      # dict: truque, i, erro, t_ms
         self.k_perfis = []     # linhas @K,perfil
@@ -102,21 +106,36 @@ def _tipo_reta_antigo(nome, args):
     return "livre"
 
 
-def _novo_saida(rotulo, nome):
+def _novo_saida(rotulo, nome, arquivo=None):
+    # largada: o que o giroscópio via na largada (graus, com sinal; None = a
+    # largada que fixou a referência). passos: uma entrada por linha T.
+    # n_falhas: giros e retas com ok=0. max_erro: maior |erro de rumo| de uma reta.
     return {"rotulo": rotulo, "nome": nome, "dur": None, "ok": None, "giro": 0.0, "reta": 0.0,
-            "anexo": 0.0, "ajuste": 0.0, "n_giros": 0, "t_partida": None}
+            "anexo": 0.0, "ajuste": 0.0, "n_giros": 0, "t_partida": None, "arquivo": arquivo,
+            "largada": None, "passos": [], "motivo": None, "n_desvios": 0, "n_falhas": 0,
+            "max_erro": None}
 
 
-def ler_texto(texto, dados=None):
-    """Interpreta o texto de um log e acumula em `dados` (criado se None)."""
+def _pose(texto, chave):
+    m = re.search(r"\b%s=(%s)" % (chave, _NUM), texto)
+    return float(m.group(1)) if m else None
+
+
+def ler_texto(texto, dados=None, nome=None):
+    """Interpreta o texto de um log e acumula em `dados` (criado se None).
+    nome: como o arquivo aparece nas tabelas (pasta/arquivo)."""
     d = dados or Dados()
     d.arquivos += 1
     atual = None
+    pend = []                   # avisos @W desde o último passo (linha T)
     rastro = None               # rastro @C em curso (não atravessa arquivos)
     ultimo_fim_reta = None
     # Log v3: cada comando imprime as linhas @ E a linha "T ...". Nele a linha
     # T só conta como comando; giros, retas e tempos vêm das linhas @.
     novo = any(l.lstrip().startswith("@") for l in texto.splitlines())
+    # Com @S o `>>>` e o `<<<` são a mesma saída dita de novo: contá-los abria
+    # três saídas por saída, e a do `<<<` mostrava uma abortada como completa.
+    tem_s = any(l.lstrip().startswith("@S,") for l in texto.splitlines())
 
     def fechar(dur=None, ok=None):
         nonlocal atual
@@ -140,12 +159,19 @@ def ler_texto(texto, dados=None):
                 modo = _campo(campos, 1)
                 if modo == "ini":
                     fechar()
-                    atual = _novo_saida(_campo(campos, 2), _campo(campos, 3))
+                    atual = _novo_saida(_campo(campos, 2), _campo(campos, 3), nome)
                     atual["t_partida"] = _f(_campo(campos, 4))
+                    pend = []
                 elif modo == "fim":
                     if atual is None:
-                        atual = _novo_saida(_campo(campos, 2), _campo(campos, 3))
+                        atual = _novo_saida(_campo(campos, 2), _campo(campos, 3), nome)
                     ok = _campo(campos, 5)
+                    # Campos 8 e 9 (motivo, desvios) só existem com a vigia de desvio.
+                    atual["motivo"] = _campo(campos, 8) or (
+                        None if ok is None else "ok" if ok == "1"
+                        else "abortada" if atual.get("abortada") else "erro")
+                    if _i(_campo(campos, 9)) is not None:
+                        atual["n_desvios"] = _i(_campo(campos, 9))
                     fechar(_f(_campo(campos, 4)), None if ok is None else ok == "1")
             elif tag == "@G":
                 g = {"fmt": "novo", "perfil": _campo(campos, 1) or "?",
@@ -159,6 +185,7 @@ def ler_texto(texto, dados=None):
                 if atual is not None:
                     atual["giro"] += g["t_ms"] or 0
                     atual["n_giros"] += 1
+                    atual["n_falhas"] += g["ok"] == "0"
             elif tag == "@R":
                 r = {"fmt": "novo", "perfil": _campo(campos, 1), "cm": _f(_campo(campos, 2)),
                      "rumo": _f(_campo(campos, 3)), "vel": _f(_campo(campos, 4)),
@@ -170,6 +197,9 @@ def ler_texto(texto, dados=None):
                 d.retas.append(r)
                 if atual is not None:
                     atual["reta"] += r["t_ms"] or 0
+                    atual["n_falhas"] += r["ok"] == "0"
+                    if r["erro"] is not None and r["erro"] > (atual["max_erro"] or 0.0):
+                        atual["max_erro"] = r["erro"]
             elif tag == "@A":
                 a = {"anexo": _campo(campos, 1), "acao": _campo(campos, 2),
                      "t_ms": _f(_campo(campos, 3)), "ok": _campo(campos, 4)}
@@ -188,7 +218,11 @@ def ler_texto(texto, dados=None):
                 d.truques.append({"truque": _campo(campos, 1), "i": _i(_campo(campos, 2)),
                                   "erro": _f(_campo(campos, 3)), "t_ms": _f(_campo(campos, 4))})
             elif tag == "@W":
-                d.somar_aviso(",".join(campos[1:]))
+                aviso = ",".join(campos[1:])
+                d.somar_aviso(aviso)
+                pend.append(aviso)
+                if atual is not None and aviso.startswith("desvio"):
+                    atual["n_desvios"] += 1
             elif tag == "@C":
                 alvo, t = _f(_campo(campos, 1)), _f(_campo(campos, 2))
                 e, taxa = _f(_campo(campos, 3)), _f(_campo(campos, 4))
@@ -203,19 +237,26 @@ def ler_texto(texto, dados=None):
 
         m = re.match(r"^T\s+(\d+) ms\s+(\w+)\((.*)\)\s*(.*)$", linha)
         if m:
-            t, nome, args, pose = int(m.group(1)), m.group(2), m.group(3), m.group(4)
+            t, cmd, args, pose = int(m.group(1)), m.group(2), m.group(3), m.group(4)
             erro = re.search(r"erro=(%s)" % _NUM, pose)
             erro = abs(float(erro.group(1))) if erro else None
-            d.comandos.append({"nome": nome, "t_ms": t})
+            d.comandos.append({"nome": cmd, "t_ms": t})
+            if atual is not None:
+                e = _pose(pose, "erro")
+                atual["passos"].append({"nome": cmd, "args": args, "t_ms": t,
+                                        "x": _pose(pose, "x"), "y": _pose(pose, "y"),
+                                        "rumo": _pose(pose, "rumo"), "erro": e,
+                                        "avisos": pend})
+            pend = []
             if novo:
                 continue
-            cat = classificar(nome)
+            cat = classificar(cmd)
             if atual is not None and cat in ("giro", "reta", "anexo"):
                 atual[cat] += t
-            if cat == "reta" and nome.startswith("andar"):
+            if cat == "reta" and cmd.startswith("andar"):
                 d.retas.append({"fmt": "antigo", "perfil": None, "cm": None, "rumo": None,
                                 "vel": None, "t_ms": t, "andou": None, "erro": erro, "ok": None,
-                                "tipo": _tipo_reta_antigo(nome, args),
+                                "tipo": _tipo_reta_antigo(cmd, args),
                                 "saida": atual["rotulo"] if atual else None})
             continue
         m = re.match(r"^DIAG giro (%s): grosso (\d+) ms \(sobrou (%s)\) \+ (?:fino|creep) (\d+) ms "
@@ -243,16 +284,22 @@ def ler_texto(texto, dados=None):
             if atual is not None:
                 atual["ajuste"] += ms
             continue
+        m = re.match(r"^# tbr git=(\S+) sujo=(\S+)(?: blob=(\S+))?", linha)
+        if m:
+            d.versoes[nome] = {"git": m.group(1), "sujo": m.group(2), "blob": m.group(3)}
+            continue
+        if tem_s and linha.startswith((">>> ", "<<< ")):
+            continue
         m = re.match(r"^>>> (\S+) (.*?) \(partida em (%s) s\)" % _NUM, linha)
         if m:
             fechar()
-            atual = _novo_saida(m.group(1), m.group(2))
+            atual = _novo_saida(m.group(1), m.group(2), nome)
             atual["t_partida"] = float(m.group(3))
             continue
         m = re.match(r"^<<< (\S+) levou (%s) s" % _NUM, linha)
         if m:
             if atual is None:
-                atual = _novo_saida(m.group(1), "")
+                atual = _novo_saida(m.group(1), "", nome)
             fechar(float(m.group(2)), not (atual or {}).get("abortada"))
             continue
         if linha.startswith("ABORTADA"):
@@ -262,7 +309,18 @@ def ler_texto(texto, dados=None):
         m = re.match(r"^Largada: (%s) graus" % _NUM, linha)
         if m:
             d.largadas.append({"desvio": abs(float(m.group(1))),
-                               "compensada": "compensado" in linha})
+                               "compensada": "compensado" in linha or "corrige" in linha})
+            if atual is not None:
+                atual["largada"] = float(m.group(1))
+            continue
+        # A largada no gabarito (o padrão): o rumo vale o nominal, e a leitura
+        # do giroscópio diz quão torto ele via o robô.
+        m = re.match(r"^Largada no gabarito: direcao %s \(o giroscopio via (%s)\)" % (_NUM, _NUM),
+                     linha)
+        if m:
+            d.largadas.append({"desvio": abs(float(m.group(1))), "compensada": False})
+            if atual is not None:
+                atual["largada"] = float(m.group(1))
             continue
         m = re.match(r"^AVISO: largada (%s) graus" % _NUM, linha)
         if m:
@@ -290,7 +348,8 @@ def ler(caminhos):
     """Lê arquivos/pastas e devolve um Dados com tudo somado."""
     d = Dados()
     for arq in coletar_arquivos(caminhos):
-        ler_texto(arq.read_text(encoding="utf-8", errors="replace"), d)
+        ler_texto(arq.read_text(encoding="utf-8", errors="replace"), d,
+                  "%s/%s" % (arq.parent.name, arq.stem))
     return d
 
 
@@ -537,10 +596,112 @@ def secao_rastros(d):
     return out
 
 
+def _config(nome, padrao):
+    # Constante do hub/config.py (lido com ast, nunca importado).
+    try:
+        from ferramentas.hubconfig import constantes
+        v = constantes().get(nome)
+    except (OSError, SyntaxError, ValueError):
+        v = None
+    return padrao if v is None else v
+
+
+def partidas(d):
+    """As saídas do menu (rótulo numérico, com relógio e duração) agrupadas por
+    partida: muda de partida quando muda o arquivo ou o relógio volta (item N).
+    → lista de listas de saídas."""
+    grupos = []
+    fim_ant = None
+    arq_ant = None
+    for s in d.saidas:
+        if not (s["rotulo"] or "").isdigit() or s["t_partida"] is None or s["dur"] is None:
+            continue
+        if not grupos or s["arquivo"] != arq_ant or s["t_partida"] < fim_ant - 0.05:
+            grupos.append([])
+        grupos[-1].append(s)
+        fim_ant = s["t_partida"] + s["dur"]
+        arq_ant = s["arquivo"]
+    return grupos
+
+
+def secao_partida(d):
+    """Para onde vão os segundos da partida: robô andando e robô parado na base."""
+    out = ["## 8. Orçamento da partida", ""]
+    grupos = [g for g in partidas(d) if len(g) > 1]
+    if not grupos:
+        return out + ["(nenhuma partida com mais de uma saída)", ""]
+    partida_s = _config("PARTIDA_S", 120)
+    linhas = []
+    base_por = {}               # rótulo -> tempos na base antes dela
+    robo_por = {}               # rótulo -> durações das completas
+    for g in grupos:
+        fim = 0.0
+        robo = base = 0.0
+        for i, s in enumerate(g):
+            antes = s["t_partida"] - fim if i else None
+            fim = s["t_partida"] + s["dur"]
+            robo += s["dur"]
+            if antes is not None:
+                base += antes
+                base_por.setdefault(s["rotulo"], []).append(antes)
+            if s["ok"]:
+                robo_por.setdefault(s["rotulo"], []).append(s["dur"])
+            linhas.append([s["arquivo"] or "-", s["rotulo"], s["nome"], _n(antes, 1),
+                           _n(s["dur"], 1), _n(fim, 1), s["motivo"] or "?", ""])
+        todas = all(s["ok"] for s in g)
+        linhas.append(["", "", "total", _n(base, 1), _n(robo, 1), _n(fim, 1),
+                       "completa" if todas else "incompleta", "%+.1f" % (partida_s - fim)])
+    out += [tabela(["partida", "saída", "nome", "na base antes", "robô", "fim", "resultado",
+                    "folga"], linhas), "",
+            "Tempos em s. 'na base antes' = do fim da saída anterior até esta largar; "
+            "folga = %g s - fim da última saída." % partida_s, ""]
+    resumo = []
+    for rot in sorted(set(base_por) | set(robo_por), key=int):
+        b, r = base_por.get(rot, []), robo_por.get(rot, [])
+        resumo.append([rot, len(b), _n(percentil(b, 50), 1), _n(percentil(b, 90), 1),
+                       len(r), _n(percentil(r, 50), 1), _n(percentil(r, 90), 1)])
+    out += [tabela(["saída", "n", "na base antes p50", "p90", "n completas", "robô p50", "p90"],
+                   resumo), ""]
+    return out
+
+
+def secao_largada_resultado(d):
+    """A leitura do giroscópio na largada contra o que aconteceu na saída."""
+    out = ["## 9. Largada × resultado", ""]
+    ss = [s for s in d.saidas if (s["rotulo"] or "").isdigit() and s["largada"] is not None]
+    if not ss:
+        return out + ["(nenhuma largada com leitura do giroscópio)", ""]
+    mira = _config("LARGADA_MIRA_PERTO", 2.0)
+    ss.sort(key=lambda s: (int(s["rotulo"]), abs(s["largada"])))
+    linhas = [[s["arquivo"] or "-", s["rotulo"], "%+.1f" % s["largada"], s["motivo"] or "?",
+               _n(s["dur"], 1), s["n_falhas"], _n(s["max_erro"], 1), s["n_desvios"]]
+              for s in ss]
+    out += [tabela(["arquivo", "saída", "largada (°)", "resultado", "dur (s)", "passos ok=0",
+                    "maior erro de rumo", "desvios"], linhas), ""]
+    faixas = (("< 1", 0.0, 1.0), ("1 a %g" % mira, 1.0, mira), (">= %g (mira amarela)" % mira,
+                                                                  mira, 1e9))
+    resumo = []
+    for rot in sorted({s["rotulo"] for s in ss}, key=int):
+        for nome, a, b in faixas:
+            f = [s for s in ss if s["rotulo"] == rot and a <= abs(s["largada"]) < b]
+            if f:
+                resumo.append([rot, nome, len(f), sum(1 for s in f if s["ok"]),
+                               sum(s["n_falhas"] for s in f)])
+    out += [tabela(["saída", "largada em módulo (°)", "n", "completas", "passos ok=0"], resumo), "",
+            "'completa' = a função da saída chegou ao fim (não diz se a missão pontuou). "
+            "A primeira largada da partida fixa a referência e não tem leitura.", ""]
+    return out
+
+
 def relatorio(d):
     cab = ["# tbr analisar: %d arquivo(s), %d linhas" % (d.arquivos, d.linhas), ""]
+    if d.versoes:
+        vs = sorted({"%s%s" % (v["git"], "+sujo" if v["sujo"] == "sim" else "")
+                     for v in d.versoes.values()})
+        cab += ["Versões do código nos logs: %s" % ", ".join(vs), ""]
     partes = (secao_giros(d), secao_pulsos(d), secao_retas(d), secao_saidas(d),
-              secao_largadas(d), secao_truques(d), secao_rastros(d))
+              secao_largadas(d), secao_truques(d), secao_rastros(d), secao_partida(d),
+              secao_largada_resultado(d))
     return "\n".join(cab + [l for p in partes for l in p])
 
 
@@ -572,17 +733,24 @@ def comparar(a, b, nome_a="A", nome_b="B"):
 
 
 def exportar_csv(d, pasta):
-    """Grava giros.csv, retas.csv, saidas.csv e rastros.csv em `pasta`. → lista de caminhos."""
+    """Grava giros.csv, retas.csv, saidas.csv, passos.csv e rastros.csv em `pasta`.
+    → lista de caminhos."""
     pasta = Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     pontos = [{"giro": i + 1, "alvo": r["alvo"], "ms": t, "erro": e, "taxa": taxa}
               for i, r in enumerate(d.rastros) for t, e, taxa in r["pontos"]]
+    passos = [dict(p, arquivo=s["arquivo"], saida=s["rotulo"], i=i + 1,
+                   avisos="; ".join(p["avisos"]))
+              for s in d.saidas for i, p in enumerate(s["passos"])]
     spec = (("giros.csv", d.giros, ["fmt", "perfil", "alvo", "ang", "t_ms", "grosso_ms",
                                     "fino_ms", "erro", "passou", "ok", "saida"]),
             ("retas.csv", d.retas, ["fmt", "tipo", "perfil", "cm", "rumo", "vel", "t_ms",
                                     "andou", "erro", "ok", "saida"]),
-            ("saidas.csv", d.saidas, ["rotulo", "nome", "t_partida", "dur", "ok", "giro",
-                                      "n_giros", "reta", "ajuste", "anexo"]),
+            ("saidas.csv", d.saidas, ["arquivo", "rotulo", "nome", "t_partida", "dur", "ok",
+                                      "motivo", "largada", "giro", "n_giros", "reta", "ajuste",
+                                      "anexo", "n_falhas", "max_erro", "n_desvios"]),
+            ("passos.csv", passos, ["arquivo", "saida", "i", "nome", "args", "t_ms", "x", "y",
+                                    "rumo", "erro", "avisos"]),
             ("rastros.csv", pontos, ["giro", "alvo", "ms", "erro", "taxa"]))
     caminhos = []
     for nome, linhas, campos in spec:
