@@ -561,6 +561,8 @@ def _girar_ao_contrario():
     hub.light.on(Color.RED)
     print("ERRO: o robo girou AO CONTRARIO do giroscopio. Rode a rotina P e")
     print("confira PORTA_RODA_DIR/ESQ e SENTIDO_RODA_* em config.py.")
+    # 07/12: uma batida na M7 girou o robô e saiu aqui como rodas trocadas.
+    print("Se a rotina P ja passou, foi uma BATIDA que empurrou o rumo.")
 
 
 def _virar(alvo, vel, rel=None, travar_ms=0):
@@ -621,7 +623,7 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
         _aplicar_perfil(_modo)
     if motivo == "invertido":
         _girar_ao_contrario()
-    elif motivo != "ok" and motivo != "encostou":
+    if motivo != "ok" and motivo != "encostou":
         _aviso("giro para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
     return motivo
 
@@ -1404,8 +1406,10 @@ def largar(nominal=None):
     o 1º movimento corrige. Sem referência (1ª saída), esta largada vira a
     referência.
     """
-    global _base, _alvo, _mesa, _sem_cravar
+    global _base, _alvo, _mesa, _sem_cravar, _ref_solta
     _sem_cravar = False
+    # Uma emenda com curva interrompida na saída anterior não passa para esta.
+    _ref_solta = False
     _soltar_rodas()
     r = desvio_largada(nominal)
     if r is not None and abs(r[0]) > config.LARGADA_MAX_DESVIO:

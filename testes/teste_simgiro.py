@@ -224,6 +224,16 @@ def teste_largar_compensada_sinal_e_limite():
     assert abs(t.rumo()) <= 0.5
 
 
+def teste_largar_nao_herda_a_referencia_solta_da_saida_anterior():
+    robo = _robo_parado()
+    t = robo.tbr
+    t.curva(20, 30, parar=False)        # a saída acabou no meio de uma emenda
+    assert t._ref_solta
+    t.parar_tudo()
+    t.largar()
+    assert not t._ref_solta
+
+
 def teste_largar_com_nominal_depois_de_voltas():
     # Depois de voltas inteiras o db.angle() está em 720: o nominal explícito
     # tem de cair na mesma volta, senão rumo() mostraria ~720.
@@ -283,6 +293,17 @@ def teste_virar_ate_travar_no_batente():
     assert abs(t.rumo() - 40) <= 1.5, t.rumo()
     assert t._alvo - t._base == round(t.rumo())
     assert abs(t.db._c.rumo.pos - t.db._c.rumo_med()) < 1.0      # não força o batente
+
+
+def teste_giro_invertido_avisa_no_log_e_lembra_da_batida():
+    robo = _robo_parado(4, rodas_trocadas=True)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(90) is False
+    log = [l[1] for l in m.log]
+    assert any("AO CONTRARIO" in l for l in log)
+    assert any("BATIDA" in l for l in log)
+    # O @W faz o `tbr analisar` contar o caso (antes só saía o texto do ERRO).
+    assert any(l.startswith("@W,giro para 90: invertido") for l in log), log[-6:]
 
 
 def teste_giro_so_chega_assentado_no_alvo():
