@@ -388,6 +388,12 @@ M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
+# 08/12 18h30: com a entrada em 150,7 a ré da pista acabava em x~153,3 (era
+# ~151,2) e o arco do gancho, 2 cm mais curto, chegava mais virado (-25 em vez
+# de -18): o giro sem ré avançava mais e a linha da M7 saía 1,5 cm fora. A
+# última ré volta ao ponto de sempre (x~151,2 y~-8,0): 18,4 cm no rumo -39.
+M5_PISTA_VOLTA = 18.4
+M5_PISTA_VOLTA_RUMO = -39
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
 # mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
@@ -543,7 +549,7 @@ def m5():
     # gancho, sem girar ao lado do trilho. O ponto antes do gancho é onde o
     # arco de raio M5_R_CHEGA (giro sem ré) termina no gancho.
     andar_no_rumo(-M5_PISTA / 2, M5_PISTA_RUMO, parar=False)
-    andar_no_rumo(-M5_PISTA / 2, -40)
+    andar_no_rumo(-M5_PISTA_VOLTA, M5_PISTA_VOLTA_RUMO)
     # Da entrada até perto do gancho num ARCO só (raio ~80 cm, sem giro parado:
     # sai no rumo da pista e chega no rumo ~-18). 0,72 e 0,04: o arco de
     # chegada vem nesse rumo e acaba em 24.
