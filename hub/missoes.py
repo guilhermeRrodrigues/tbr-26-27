@@ -368,6 +368,15 @@ M5_DESVIO = 12       # cm dessa reta antes do arco. Maior = arco mais fechado,
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
 M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
 M5_NA_M2 = 9         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7 -> 9)
+# 08/12 18h: a chegada NA M2 também é um ponto da odometria (ir_para), e não
+# mais "vira para 70 e anda 9". O arco acima acaba em y de -8,1 a -8,9 quando o
+# giro do desvio passa ~6 graus e volta (13 corridas, todas as completas) e em
+# -9,9 a -10,7 quando ele para 2 a 3 graus depois do alvo (4 corridas, nenhuma
+# completa): a M2 ficava 1,5 cm mais funda, a reta até a pista saía empurrada
+# (erro +2 a +2,5, 1,45 s em vez de 1,13) e a M6 e a M7 erravam. O ponto é o da
+# partida perfeita (16h23: x=132,1 y=-17,2); a ré continua 4,5 + M5_NA_M2.
+M5_M2_FIM_X = 132.1
+M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
 M5_ENTRA_X = 149.2   # (07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
@@ -518,9 +527,7 @@ def m5():
     virar_para(M5_DESVIO_RUMO)
     andar(M5_DESVIO, RAPIDO, parar=False)
     ir_para(M5_M2_X, M5_M2_Y + M5_SUL, RAPIDO, arco=True)
-    virar_para(70)
-    if M5_NA_M2:
-        andar(M5_NA_M2)
+    ir_para(M5_M2_FIM_X, M5_M2_FIM_Y + M5_SUL)
     # O anexo2 gira ali, parado, antes do giro de volta (não pode girar
     # enquanto o robô vira; girar só na ré era tarde demais na mesa, 28/11).
     # Mesa, 28/11: por tempo não bastava (1 s; 1,6 s girou só 41 graus,
