@@ -7,7 +7,8 @@
 #
 # Com uma SAÍDA selecionada, a luz é a MIRA da largada (config.LARGADA_MIRA):
 #   verde     robô na direção da saída e giroscópio parado (pode apertar)
-#   amarela   perto: acerte o robô à mão
+#   amarela   perto: acerte o robô à mão (numa saída com leitura esperada,
+#             4º item de saidas.SAIDAS: o robô vai girar sozinho ao largar)
 #   vermelha  torto (no gabarito: robô fora do gabarito)
 # Os limites estão em config.py (LARGADA_MIRA_OK/PERTO, LARGADA_MAX_DESVIO).
 # Antes da 1ª saída não há referência da mesa e a luz fica verde.

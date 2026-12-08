@@ -126,12 +126,33 @@ O giroscópio lembra para onde o robô aponta **na mesa** entre uma saída e out
 
 | Comando | O que faz |
 |---|---|
-| `largar(nominal=None)` | O menu chama ao apertar: zera a posição, e o rumo começa no desvio em relação à direção `nominal` da saída (padrão: o múltiplo de 90° mais perto), fundindo o que a mão garante (`LARGADA_SIGMA_MAO`) com o que o giroscópio viu. Acima de `LARGADA_MAX_DESVIO` (8°) não compensa. |
+| `largar(nominal=None, esperado=None)` | O menu chama ao apertar: zera a posição e o rumo começa em 0 na direção `nominal` da saída (padrão: o múltiplo de 90° mais perto). No gabarito (o padrão), a largada confia na colocação e renova a referência. Com `esperado`, corrige a largada torta (abaixo). Devolve `True` se renovou a referência. |
 | `rumo_mesa()` | Rumo na mesa (0 = direção da referência), ou `None` sem referência. |
 | `desvio_largada(nominal=None)` | `(desvio, nominal)` que o `largar()` usaria agora, ou `None`. É o que a luz de mira mostra. |
 | `definir_mesa(nominal=0)` | O robô, parado, aponta exatamente para `nominal` na mesa: vira a referência. |
 
-No menu, numa saída, a luz é a **mira**: verde = desvio ≤ 0,5° e giroscópio parado; amarela = até 2°; vermelha = mais. Uma saída em diagonal declara a direção com um 3º item: `("M9", m9_patio, 45)`.
+No menu, numa saída, a luz é a **mira**: no gabarito, verde = o giroscópio vê o robô a até 2° (`LARGADA_MIRA_PERTO`) da direção da saída e parado; amarela = até 8° (`LARGADA_MAX_DESVIO`); vermelha = mais. Uma saída em diagonal declara a direção com um 3º item: `("M9", m9_patio, 45)`.
+
+### Largada corrigida
+
+O giroscópio sabe, antes de o robô sair, se ele foi solto torto. Uma saída liga a correção com um **4º item** em `saidas.SAIDAS`, a leitura que o giroscópio costuma dar na largada dela:
+
+```python
+("M3 M1 rampa", m4_m1_m3, None, 0),
+("M5 e M2", m5, None, -4),      # depois da M3 a leitura de costume é -4
+```
+
+| Leitura na largada | O que o robô faz | Luz antes de apertar |
+|---|---|---|
+| A até `LARGADA_CORRIGE` (2°) do esperado | Larga como sempre: nada muda | verde |
+| Mais longe, até `LARGADA_MAX_DESVIO` (8°) | **Gira no lugar** até o rumo de costume e só então começa a saída. No log: `... CORRIGE +6` e um passo `virar_para(0)` | amarela |
+| Mais longe ainda | Não corrige e avisa (`AVISO: largada ... sem compensar`) | vermelha: reassente o robô |
+
+- **Corrige o rumo, não a posição.** O robô gira em torno do eixo das rodas: se ele foi solto torto e também deslocado, sobra o deslocamento (1 a 2 cm numa largada 6° torta).
+- **O esperado é uma medida, não um chute.** A seção "Largada × resultado" do `tbr analisar` mostra a leitura de costume de cada saída e a faixa em que ela completou. O −4 da M5 vem das partidas de 08/12, em que ela largou depois da M3.
+- **Relargar a mesma saída** (largou, abortou, largou de novo): a conta passa a ser contra a própria colocação anterior, com esperado 0.
+- **A leitura inclui a deriva do giroscópio** no manuseio. Por isso só as saídas em que largar fora da faixa já é falha (M3 e M5) têm o 4º item, e dentro da faixa a largada não muda.
+- `LARGADA_CORRIGE = 0` no `config.py` desliga a correção em todas as saídas.
 
 ## Anexos (pelo nome: `anexo1` = porta C, `anexo2` = porta D, `anexo3` = porta A)
 

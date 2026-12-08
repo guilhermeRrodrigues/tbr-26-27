@@ -85,6 +85,8 @@ O que sobra é erro do **sensor** (escala e bias), não do controle: o giroscóp
 
 ### Largada
 
+> **Dezembro (robô da Final):** a largada padrão é a do **gabarito** (`LARGADA_COMPENSADA = False`), sem o filtro descrito abaixo. Desde 08/12 as saídas com leitura esperada (4º item de `saidas.SAIDAS`) têm a **largada corrigida**: solto a mais de `LARGADA_CORRIGE` graus do esperado, o robô gira no lugar antes de sair. Ver "Largada corrigida" em `docs/linguagem.md`.
+
 - **`largar(nominal=None)`**: chamado pelo menu ao apertar.
   - O rumo inicial é o desvio em relação à direção nominal, e não zero. O primeiro `virar_para`/`andar` corrige.
   - O desvio vem de um **filtro de Kalman de um estado**: o peso do giroscópio é `w = σ_mão² / (σ_mão² + σ_giro²)`, e a variância do giroscópio cresce com o tempo desde a última referência (`LARGADA_DERIVA`, em graus por minuto).
