@@ -183,6 +183,21 @@ LARGADA_MIRA = True
 LARGADA_MIRA_OK = 0.5
 LARGADA_MIRA_PERTO = 2.0
 
+# --- Vigia de desvio de rota (tbr._desvio) ----------------------------------------
+# Conferida no fim de cada movimento. Com DESVIO_VIGIA ela só CONTA e avisa
+# (`@W,desvio ...` e desvios()): nenhum movimento muda. Parar no desvio é
+# escolha da saída, com exigir_rota(). False: a vigia some.
+# Limiares tirados dos logs de 07 e 08/12:
+#   DESVIO_RUMO  reta com parar=False no mesmo rumo. Rodadas boas: até 7,2
+#                graus (92 passos); batidas: 12,3 ou mais.
+#   DESVIO_CM    reta com parar=True que para "ok" antes do fim. Normal: até
+#                0,9 cm; batidas: 2,4 ou mais. Vale o maior entre DESVIO_CM e
+#                DESVIO_PCT do pedido (uma reta boa de 82 cm ficou 2,7 curta).
+DESVIO_VIGIA = True
+DESVIO_RUMO = 10.0          # graus
+DESVIO_CM = 1.5             # cm
+DESVIO_PCT = 0.05           # fração da reta pedida
+
 # --- andar_com_forca: a reta mais forte e mais rápida -----------------------------
 VEL_FORCA = 450             # mm/s
 ACEL_FORCA = 2000           # mm/s^2

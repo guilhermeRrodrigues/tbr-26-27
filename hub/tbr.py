@@ -63,6 +63,11 @@ class SaidaAbortada(Exception):
     pass
 
 
+class Desvio(Exception):
+    """Levantada num desvio de rota quando a saída pediu exigir_rota()."""
+    pass
+
+
 # ===================================================================================
 # BOOT
 # ===================================================================================
@@ -173,6 +178,8 @@ _passando = False           # o último movimento terminou com parar=False
 # estiver solta, o comando emendado calcula o giro pelo rumo medido, e o fim
 # da emenda (ou o próximo movimento parado) crava o rumo com um giro absoluto.
 _ref_solta = False
+_desvios = 0                # sinais de desvio de rota desde a largada (ver _desvio)
+_exigir = False             # exigir_rota(): um desvio levanta Desvio
 _mesa = None                # StopWatch da referência da mesa (None = sem)
 _x = 0.0
 _y = 0.0
@@ -625,6 +632,8 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
         _girar_ao_contrario()
     if motivo != "ok" and motivo != "encostou":
         _aviso("giro para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
+        # "encostou" fica de fora: é o virar_ate_travar achando o que procurava.
+        _desvio("giro " + motivo)
     return motivo
 
 
@@ -672,6 +681,26 @@ def _nao_andou(nome):
     return False
 
 
+def _desvio(texto):
+    # VIGIA DE DESVIO: um sinal de que o robô saiu da rota (bateu, travou ou
+    # teve o rumo empurrado). Conferido UMA vez no fim de cada movimento, nunca
+    # no laço. Só conta e avisa (@W,desvio ...): a saída decide o que fazer,
+    # com desvios() ou exigir_rota(). Os limiares (config.DESVIO_*) saíram dos
+    # logs de 07 e 08/12: nas rodadas boas nenhum passo chega neles.
+    global _desvios, _sem_cravar
+    if not config.DESVIO_VIGIA:
+        return
+    _desvios += 1
+    _aviso("desvio " + texto)
+    if _exigir:
+        if _segura:
+            # Reta que deu "ok": o robô ainda anda (parar=False) ou empurra o
+            # que encostou (HOLD). Para e segura onde está.
+            _parar_onde_esta()
+        _sem_cravar = False
+        raise Desvio(texto)
+
+
 # --- Cronômetro e caixa-preta por comando -----------------------------------------
 def _fmt(v):
     if isinstance(v, float):
@@ -710,6 +739,9 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
     global _alvo, _segura, _passando
     mm = _inteiro(cm * 10)
     emenda = _emendado()
+    # Emenda depois de curva solta: o rumo de chegada varia até uns 19 graus
+    # numa rodada boa, e a vigia do rumo não vale.
+    solta = emenda and _ref_solta
     giro = 0
     if emenda:
         # Já andando (parar=False): não gira no lugar. Se o rumo pedido for
@@ -752,10 +784,23 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
     elif motivo != "ok":
         _aviso("%s: %s" % (nome, motivo))
     _atualizar_pose()
+    andou = db.distance() - d0
+    e = _alvo - db.angle()
     _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,%s"
-          % (_modo, cm, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
-             _alvo - db.angle(), 1 if motivo == "ok" else 0, tipo))
+          % (_modo, cm, _rumo_txt(_alvo), vel, ms, andou / 10.0, e,
+             1 if motivo == "ok" else 0, tipo))
     _passando = not parar and motivo == "ok"
+    if motivo != "ok":
+        _desvio("%s %s" % (nome, motivo))
+    elif parar:
+        # Parou "ok" antes do fim: encostou devagar (M5, 08/12: 11,2 de 13,55 cm).
+        if tipo != "centro" and abs(mm) - abs(andou) > max(config.DESVIO_CM * 10,
+                                                          config.DESVIO_PCT * abs(mm)):
+            _desvio("%s andou %.1f de %.1f cm" % (nome, andou / 10.0, cm))
+    elif not giro and not solta and abs(e) > config.DESVIO_RUMO:
+        # Reta que passa (parar=False) no mesmo rumo: só um empurrão tira o
+        # rumo tanto assim (M3 sob o arco, 08/12: 15,8 graus com ok=1).
+        _desvio("%s com o rumo %.1f fora" % (nome, e))
     if parar and motivo == "ok" and not _cravar():
         return False
     return motivo == "ok"
@@ -890,6 +935,8 @@ def andar_com_forca(cm=None, rumo=None, forca=100, ms=config.FORCA_TRAVOU_MS, se
     _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,forca"
           % (_modo, cm, _rumo_txt(_alvo), config.VEL_FORCA, t, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0))
+    if motivo != "ok":
+        _desvio("andar_com_forca " + motivo)
     return motivo == "ok"
 
 
@@ -1035,6 +1082,7 @@ def _virar_sem_re(alvo, vel):
         _aplicar_perfil(_modo)
     if motivo != "ok":
         _aviso("giro sem re para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
+        _desvio("giro sem re " + motivo)
     return motivo == "ok"
 
 
@@ -1213,6 +1261,8 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
           % (_modo, comp / 10.0, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0))
     _passando = not parar and motivo == "ok"
+    if motivo != "ok":
+        _desvio("curva " + motivo)
     if parar and motivo == "ok" and not _cravar():
         return False
     return motivo == "ok"
@@ -1297,6 +1347,27 @@ def modo_giro(perfil=PRECISO):
         raise ValueError("modo_giro: use PRECISO ou RELAMPAGO, veio %r" % (perfil,))
     _modo = perfil
     _aplicar_perfil(perfil)
+
+
+def desvios():
+    """Quantos sinais de desvio de rota desde a largada: movimento que travou,
+    bateu ou estourou o tempo, reta que parou antes do fim (config.DESVIO_CM)
+    e reta com parar=False que teve o rumo empurrado (config.DESVIO_RUMO).
+    Cada um sai no log como `@W,desvio ...`. Compare antes e depois de um
+    trecho: `n = desvios()` ... `if desvios() != n:`. Uma batida pode dar mais
+    de um sinal."""
+    return _desvios
+
+
+def exigir_rota(ligado=True):
+    """Ligado, o próximo desvio de rota (ver desvios()) PARA o robô e levanta
+    Desvio. A saída pode capturar (`try: ... except Desvio:`) e fazer a
+    própria volta; sem capturar, a saída acaba ali e o menu não avança. Depois
+    de capturar, comece por um movimento de rumo absoluto (virar_para,
+    andar_no_rumo): as rodas estão soltas e a posição vale só até a batida.
+    Vale só para a saída em curso."""
+    global _exigir
+    _exigir = bool(ligado)
 
 
 _giro_desligado = None      # (rumo, heading do IMU) no instante em que desligou
@@ -1406,8 +1477,10 @@ def largar(nominal=None):
     o 1º movimento corrige. Sem referência (1ª saída), esta largada vira a
     referência.
     """
-    global _base, _alvo, _mesa, _sem_cravar, _ref_solta
+    global _base, _alvo, _mesa, _sem_cravar, _ref_solta, _desvios, _exigir
     _sem_cravar = False
+    _desvios = 0
+    _exigir = False
     # Uma emenda com curva interrompida na saída anterior não passa para esta.
     _ref_solta = False
     _soltar_rodas()

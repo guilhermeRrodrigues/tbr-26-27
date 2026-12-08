@@ -39,6 +39,10 @@ class SaidaAbortada(Exception):
     pass
 
 
+class Desvio(Exception):
+    pass
+
+
 class _Qualquer:
     """Aceita qualquer atributo/chamada: substitui hub, db e Color."""
 
@@ -429,6 +433,16 @@ def modo_giro(perfil=PRECISO):
         raise ValueError("modo_giro: use PRECISO ou RELAMPAGO, veio %r" % (perfil,))
     _modo = perfil
     _passo("modo_giro(%s)" % perfil, 0.0)
+
+
+def desvios():
+    # No simulador o robô nunca bate nem trava: nenhum desvio. O ramo que a
+    # saída escreve para o desvio só é exercitado na mesa.
+    return 0
+
+
+def exigir_rota(ligado=True):
+    _passo("exigir_rota(%s)" % bool(ligado), 0.0)
 
 
 def sem_cravar():

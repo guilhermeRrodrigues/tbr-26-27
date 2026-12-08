@@ -39,7 +39,9 @@ def _executar(nome, extras=None):
 
 # Arquivos do hub que importam outros arquivos do hub (além de config,
 # calibracao e tbr, que o boot já instala).
-DEPENDENCIAS = {}
+# main importa musica: sem isto o menu só carregava no gêmeo quando outro teste
+# já tinha posto hub/ no sys.path (o simular faz isso).
+DEPENDENCIAS = {"main": ("musica",)}
 
 
 class Robo:

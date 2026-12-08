@@ -261,3 +261,13 @@ def teste_sensibilidade_a_largada(capsys):
     assert simular.main([1]) == 0
     saida = capsys.readouterr().out
     assert "cm/°" in saida and "largada torta: até" in saida
+
+
+def teste_vigia_de_desvio_no_duble():
+    # No simulador o robô nunca desvia: o ramo de recuperação de uma saída só
+    # roda na mesa.
+    assert t.desvios() == 0
+    t.exigir_rota()
+    t.exigir_rota(False)
+    assert issubclass(t.Desvio, Exception) and not issubclass(t.Desvio, t.SaidaAbortada)
+    assert t.desvios() == 0

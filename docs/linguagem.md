@@ -65,6 +65,45 @@ Quando um giro termina (`POUSO_*` no `config.py`):
 - **Preso:** além de 4° **antes** do alvo, sem andar 0,2° em 0,8 s (`POUSO_LONGE_*`), ou seja, encostado em algo. O giro desiste, solta as rodas, avisa `giro para X: travado` e devolve `False`. Antes ele esperava o teto inteiro, 3 s ou mais.
 - **Movimento depois de um giro que falhou:** `andar`, `andar_ate_travar`, `curva` e os outros primeiro voltam ao rumo desejado. Se esse giro também falha, o movimento **não anda**, avisa `andar NAO andou: o giro antes dele falhou` e devolve `False`.
 
+## Desvio de rota
+
+O retorno diz se um passo **falhou**. A vigia de desvio pega também o passo que terminou "ok" mas fora da rota, que é como uma batida costuma aparecer. Ela confere cada movimento **uma vez, no fim**, e conta um sinal quando:
+
+| Sinal | Limiar (`config.py`) |
+|---|---|
+| O movimento travou, bateu, estourou o tempo ou girou ao contrário (menos `andar_ate_travar` e `virar_ate_travar`, em que encostar é o esperado, e `andar(segundos=)`) | nenhum |
+| Uma reta com `parar=False`, no mesmo rumo, terminou com o rumo empurrado | `DESVIO_RUMO` (10°) |
+| Uma reta que para terminou "ok" antes do fim (encostou devagar) | o maior entre `DESVIO_CM` (1,5 cm) e `DESVIO_PCT` (5%) do pedido |
+
+Cada sinal sai no log como `@W,desvio ...`, e o `@S,fim` da saída traz o total. **Sozinha, a vigia não muda nenhum movimento.** A saída decide o que fazer:
+
+| Função | O que faz |
+|---|---|
+| `desvios()` | Quantos sinais desde a largada. Uma batida pode dar mais de um, então compare antes e depois de um trecho. |
+| `exigir_rota(ligado=True)` | Ligado, o próximo sinal **para o robô** e levanta `Desvio`. Vale até o fim da saída. |
+
+```python
+n = desvios()
+andar_no_rumo(27, -40, LENTO, parar=False)
+if desvios() != n:          # bateu no caminho: não segue para a próxima missão
+    ...
+```
+
+```python
+exigir_rota()
+try:
+    ...                     # o trecho que não pode seguir torto
+except Desvio:
+    exigir_rota(False)
+    virar_para(...)         # a volta que você escolher
+```
+
+- **Sem `try`**, um `Desvio` acaba a saída ali: o robô para, os anexos seguram, a luz fica vermelha e o menu **não avança** (aparece `DESVIO na saida N` no console).
+- **Depois de capturar**, comece por um movimento de rumo absoluto (`virar_para`, `andar_no_rumo`): as rodas estão soltas, e a posição da odometria vale só até a batida.
+- **O simulador não testa esse ramo.** No `tbr simular` o robô nunca desvia (`desvios()` é sempre 0), então o que você escrever para o desvio só roda na mesa. Confira com cuidado.
+- **Curvas com `parar=False` e retas logo depois delas** não entram na conta do rumo: o rumo de chegada varia até uns 19° numa rodada boa.
+- `DESVIO_VIGIA = False` desliga tudo.
+
 ## Sem sensor de cor
 
 O sensor de cor saiu da linguagem para liberar espaço no hub (28/11): não há `ate_linha`, `seguir_linha`, `reflexao`, `cor` nem a rotina C. O código antigo está no git, antes do commit que o removeu. Para corrigir o rumo, use o gabarito na largada ou um `andar_ate_travar` numa parede.

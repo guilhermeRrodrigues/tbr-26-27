@@ -946,12 +946,12 @@ class _FimDoTeste(BaseException):
     pass
 
 
-def _rodar_menu(fazer_saidas, apertos, ate_fins=1):
+def _rodar_menu(fazer_saidas, apertos, ate_fins=1, **mundo):
     """Executa o hub/main.py no gêmeo com a tabela de saídas fazer_saidas(tbr).
     O botão central fica apertado nos intervalos `apertos` (ms); um intervalo
     (ini, fim, botao) aperta outro botão. O menu é interrompido depois de
-    `ate_fins` linhas @S,fim."""
-    robo = novo_robo(Parametros(), semente=4)
+    `ate_fins` linhas @S,fim. `mundo`: parâmetros do mundo (parede, batente)."""
+    robo = novo_robo(Parametros(**mundo), semente=4)
     m = robo.mundo
     robo._modulos["rotinas_cal"] = robo.carregar("rotinas_cal")
     falso = types.ModuleType("saidas")
@@ -1394,3 +1394,190 @@ def teste_anexo_parado_antes_do_alvo_nao_espera_o_stalled(alvo, ok):
     assert t.anexo("anexo2", alvo) is ok
     assert m.t - t0 < 700, m.t - t0
     assert any(("travado em 145" in l[1]) for l in m.log) is (not ok)
+
+
+# ----------------------------------------------------------------------
+# Vigia de desvio de rota (tbr._desvio, desvios(), exigir_rota())
+def _desvios_no_log(m):
+    return [l[1] for l in m.log if l[1].startswith("@W,desvio")]
+
+
+def teste_desvio_reta_que_bate_no_meio():
+    robo = _robo_parado(4, parede_x=100.0)          # parede a 10 cm, reta de 30
+    t, m = robo.tbr, robo.mundo
+    assert t.desvios() == 0
+    assert t.andar(30) is False
+    assert t.desvios() == 1
+    assert _desvios_no_log(m) == ["@W,desvio andar encostou"]
+
+
+def teste_desvio_reta_que_para_ok_antes_do_fim():
+    # Perto do fim a reta curta "assenta" encostada antes da vigia de
+    # progresso e sai ok (M5, 08/12: 11,2 de 13,55 cm): quem acusa é a distância.
+    robo = _robo_parado(4, parede_x=125.0)
+    t, m = robo.tbr, robo.mundo
+    t.andar(15)
+    assert t.desvios() == 1, [l[1] for l in m.log][-6:]
+    r = [l[1] for l in m.log if l[1].startswith("@R,")][-1].split(",")
+    if r[8] == "1":
+        assert _desvios_no_log(m)[0].startswith("@W,desvio andar andou 12.")
+    # A menos de DESVIO_CM do fim não é desvio: é a folga normal de uma reta.
+    robo = _robo_parado(4, parede_x=140.0)
+    robo.tbr.andar(15)
+    assert robo.tbr.desvios() == 0
+
+
+def teste_desvio_giro_travado_mas_nao_o_virar_ate_travar():
+    robo = _robo_parado(4, batente_rumo=40.0)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_ate_travar(90) is True           # encostar é o esperado
+    assert t.desvios() == 0
+    assert t.virar_para(90) is False
+    assert t.desvios() == 1
+    assert _desvios_no_log(m) == ["@W,desvio giro travado"]
+
+
+def _empurrar_no_fim(robo, graus, depois_de_mm):
+    """Um empurrão de `graus` no rumo quando a reta em curso passa de `depois_de_mm`."""
+    t, m = robo.tbr, robo.mundo
+    d0 = t.db.distance()
+    feito = []
+
+    def gancho():
+        if not feito and t.db.distance() - d0 >= depois_de_mm:
+            feito.append(1)
+            m.manusear(graus, 60)
+
+    t._gancho = gancho
+
+
+def teste_desvio_rumo_empurrado_numa_reta_que_passa():
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    _empurrar_no_fim(robo, 25.0, 385)
+    assert t.andar_no_rumo(40, 0, parar=False) is True      # o passo sai "ok"
+    t._gancho = None
+    r = [l[1] for l in m.log if l[1].startswith("@R,")][-1].split(",")
+    assert r[8] == "1" and abs(float(r[7])) > robo.config.DESVIO_RUMO, r
+    assert t.desvios() == 1
+    assert _desvios_no_log(m)[0].startswith("@W,desvio andar_no_rumo com o rumo")
+    t.parar_tudo()
+
+
+def teste_desvio_sem_alarme_falso_numa_saida_normal():
+    for semente in range(4):
+        robo = _robo_parado(semente)
+        t, m = robo.tbr, robo.mundo
+        t.andar(30, t.RAPIDO, parar=False)
+        t.curva(15, 60)
+        t.andar_no_rumo(20, 60, parar=False)
+        t.andar_no_rumo(20, 30)                     # emenda em arco
+        t.virar_para(-45)
+        t.andar(-25)
+        t.curva(20, 40, parar=False)
+        t.andar(15)                                 # depois de curva solta
+        t.ir_para(10, 5)
+        t.voltar_base(de_re=True)
+        assert t.desvios() == 0, (semente, _desvios_no_log(m))
+        assert not _desvios_no_log(m)
+
+
+def teste_desvio_desligado_no_config():
+    robo = _robo_parado(4, config={"DESVIO_VIGIA": False}, parede_x=100.0)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    assert t.andar(30) is False                     # sem vigia nem a exceção sai
+    assert t.desvios() == 0 and not _desvios_no_log(m)
+
+
+def teste_exigir_rota_levanta_para_e_deixa_o_estado_limpo():
+    robo = _robo_parado(4, parede_x=100.0)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    with pytest.raises(t.Desvio, match="andar encostou"):
+        t.andar(30)
+    assert t._nivel == 0 and not t._segura and not t._passando
+    assert t.db.distance_control.limits()[2] == t._TORQUE_DIST
+    # A linha T do passo sai mesmo com a exceção, e a saída pode seguir.
+    assert any(l[1].startswith("T ") and "andar(30)" in l[1] for l in m.log)
+    t.exigir_rota(False)
+    assert t.andar_no_rumo(-8, 0) is True
+    assert abs(t.rumo()) < 2.0
+
+
+def teste_exigir_rota_para_a_reta_que_ainda_andava():
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    _empurrar_no_fim(robo, 25.0, 385)
+    with pytest.raises(t.Desvio, match="com o rumo"):
+        t.andar_no_rumo(40, 0, parar=False)
+    t._gancho = None
+    assert not t._passando and not t._segura
+    # Parou e segura ali (o DriveBase segurando não é "coast"), sem seguir a reta.
+    m.avancar(300)
+    assert "coast" not in {r[2] for r in m.roda.values()}
+    x0 = m.x
+    m.avancar(500)
+    assert abs(m.x - x0) < 1.0
+    assert m.x < 420.0
+
+
+def teste_largar_zera_os_desvios_e_o_exigir_rota():
+    robo = _robo_parado(4, parede_x=100.0)
+    t = robo.tbr
+    t.andar(30)
+    t.exigir_rota()
+    assert t.desvios() == 1 and t._exigir
+    t.largar()
+    assert t.desvios() == 0 and not t._exigir
+
+
+def teste_menu_desvio_nao_capturado_acaba_a_saida_e_segura_os_anexos():
+    def tabela(t):
+        def saida():
+            t.anexo("anexo1", 90)
+            t.exigir_rota()
+            t.andar(30)
+            t.andar(-30)                # não chega aqui
+        return (("X", saida),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060)], parede_x=100.0)
+    t = robo.tbr
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("DESVIO na saida 1: andar encostou") for l in log), log[-10:]
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "0" and fim[8:] == ["desvio", "1"]
+    assert t._anexos[0].motor.modo == "hold"            # como no botão central
+    assert not t._exigir
+    d = analisar.ler_texto("\n".join(log))
+    assert d.saidas[0]["motivo"] == "desvio" and d.saidas[0]["n_desvios"] == 1
+
+
+def teste_menu_desvio_capturado_a_saida_segue():
+    def tabela(t):
+        def saida():
+            t.exigir_rota()
+            try:
+                t.andar(30)
+            except t.Desvio:
+                t.exigir_rota(False)
+                t.andar_no_rumo(-5, 0)
+        return (("X", saida),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060)], parede_x=100.0)
+    log = [l[1] for l in robo.mundo.log]
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "1" and fim[8:] == ["ok", "1"]
+    assert not any(l.startswith("DESVIO na saida") for l in log)
+
+
+def teste_menu_botao_central_continua_abortada():
+    def tabela(t):
+        return (("X", lambda: t.andar(200, t.LENTO)),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060), (5000, 5060)])
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("ABORTADA pelo botao central") for l in log)
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "0" and fim[8:] == ["abortada", "0"]

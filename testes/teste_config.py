@@ -129,3 +129,13 @@ def teste_storage_v2_perfil_cabe_nos_campos():
     # os padrões têm de caber no formato (H até 65535, B até 255)
     struct.pack(fmt["preciso"], *C["PERFIL_PRECISO"])
     struct.pack(fmt["relampago"], *C["PERFIL_RELAMPAGO"])
+
+
+def teste_vigia_de_desvio_tem_limiares_acima_do_normal():
+    # Rodadas boas de 07 e 08/12: rumo até 7,2 graus numa reta que passa e
+    # até 0,9 cm de falta numa reta que para. Abaixo disso a vigia daria
+    # alarme falso; muito acima, deixaria passar as batidas (12,3 graus e 2,4 cm).
+    assert isinstance(C["DESVIO_VIGIA"], bool)
+    assert 7.2 < C["DESVIO_RUMO"] < 12.3
+    assert 0.9 < C["DESVIO_CM"] < 2.4
+    assert 0.0 < C["DESVIO_PCT"] <= 0.1

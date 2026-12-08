@@ -156,6 +156,7 @@ def _executar(item):
     cron = StopWatch()
     completa = False
     erro = False
+    motivo = "ok"
     try:
         # A largada fica dentro do try: um erro nela também volta ao menu.
         if e_saida:
@@ -166,16 +167,24 @@ def _executar(item):
             tbr.zerar_anexos()
         funcao()
         completa = True
-    except tbr.SaidaAbortada:
+    except (tbr.SaidaAbortada, tbr.Desvio) as e:
+        # Botão central, ou um desvio de rota com exigir_rota() que a saída
+        # não capturou: para ali, os anexos seguram e o menu não avança.
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(200, 300)
-        print("ABORTADA pelo botao central")
+        if isinstance(e, tbr.Desvio):
+            motivo = "desvio"
+            print("DESVIO na saida %s: %s" % (rotulo, e))
+        else:
+            motivo = "abortada"
+            print("ABORTADA pelo botao central")
         _soltar()
     except Exception as e:
         # Erro na saída: para tudo e volta ao menu (o Bluetooth continua
         # encerrando o programa: SystemExit não é Exception). Os anexos
         # ficam SOLTOS: um motor preso segurando esquenta.
         erro = True
+        motivo = "erro"
         tbr.parar_tudo()
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(150, 700)
@@ -186,11 +195,15 @@ def _executar(item):
         tbr.parar_tudo(segurar_anexos=not erro)     # rodas soltas: o bias reestima
         tbr.modo_giro(tbr.PRECISO)          # modo_giro() vale só na saída
         tbr.usar_giroscopio(True)           # usar_giroscopio() também
+        tbr.exigir_rota(False)              # e exigir_rota()
         tbr._despejar()
         gc.collect()
     mem = gc.mem_free()
-    print("@S,fim,%s,%s,%.1f,%d,%d,%d"
-          % (rotulo, nome, cron.time() / 1000.0, 1 if completa else 0, _bateria(), mem))
+    # Os dois últimos campos (motivo e sinais de desvio) vieram depois: os
+    # anteriores não mudam de lugar, o `tbr analisar` lê pelo índice.
+    print("@S,fim,%s,%s,%.1f,%d,%d,%d,%s,%d"
+          % (rotulo, nome, cron.time() / 1000.0, 1 if completa else 0, _bateria(), mem,
+             motivo, tbr.desvios()))
     print("<<< %s levou %.1f s | partida %.1f s | restam %.1f s"
           % (rotulo, cron.time() / 1000.0, tbr.tempo_partida(), tbr.tempo_restante()))
     if mem < config.MEMORIA_AVISO:
