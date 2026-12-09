@@ -485,6 +485,18 @@ M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
 #                      direita (02/12). Mais negativo = mais para a esquerda.
+# 09/12 17h (pedido da mesa): chegar como chega, mas andar 0,5 cm mais rente
+# ao trilho quando já está ao lado dele. A entrada e a 1ª metade não mudam; a
+# 2ª metade era um arco só de -43 a -45 (fecha 0,3 cm para o trilho) e agora
+# começa com 5 cm até o rumo M5_FECHA_RUMO e depois abre para M5_PISTA_RUMO:
+# fecha 0,8 cm (+0,5 no fim da pista, +0,4 já a 11 cm). As rés não mudam: a
+# volta passa 0,5 cm mais rente e acaba ~0,4 cm a oeste e ao norte do ponto de
+# sempre (x~151,6 y~-7,8 no log), e o arco do gancho chega ~2 graus menos
+# virado (a linha da M7 vai ~0,1 cm para longe do braço).
+# Raspa no trilho ou o carrinho escapa -> M5_FECHA_RUMO -46 (-0,15 cm); ainda
+# longe -> -48 (+0,15 cm). Com -44 a pista passa onde passava antes.
+# (Os 5 cm vão direto no código: o programa está no limite de bytes do hub.)
+M5_FECHA_RUMO = -47  # rumo no fim dos 5 cm que fecham para o trilho
 # 08/12 18h30: com a entrada em 150,7 a ré da pista acabava em x~153,3 (era
 # ~151,2) e o arco do gancho, 2 cm mais curto, chegava mais virado (-25 em vez
 # de -18): o giro sem ré avançava mais e a linha da M7 saía 1,5 cm fora. A
@@ -655,7 +667,10 @@ def m5():
     andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
     ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_ENTRA_RUMO, parar=False)
-    andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
+    # 2ª metade, virando andando (sem giro parado): fecha para o trilho e abre
+    # de novo para o rumo dele.
+    andar_no_rumo(5, M5_FECHA_RUMO, parar=False)
+    andar_no_rumo(M5_PISTA / 2 - 5, M5_PISTA_RUMO)
     # Ré pela pista até a entrada (reta: não arrasta o carrinho) e de lá ao
     # gancho, sem girar ao lado do trilho. O ponto antes do gancho é onde o
     # arco de raio M5_R_CHEGA (giro sem ré) termina no gancho.
