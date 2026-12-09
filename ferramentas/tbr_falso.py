@@ -14,6 +14,9 @@ depende da mesa usa o máximo pedido.
 """
 
 import math
+# O `from tbr import *` do hub também entrega estes nomes (vêm do umath), e as
+# missões podem usar: sem eles aqui o simulador parava num NameError.
+from math import sin, cos, atan2, sqrt, pi
 
 from ferramentas.hubconfig import constantes
 
