@@ -140,6 +140,9 @@ POUSO_PARADO_VEL = 3        # graus/s: abaixo disto o robô parou de girar
 # e a linguagem espera só a trajetória dele chegar lá (~0,1 s, + a margem), sem
 # esperar o robô assentar. O rumo segurado passa a ser o alvo, e a reta
 # seguinte corrige andando. Antes, esperava 0,5 a 1,3 s com o robô parado.
+# O giro que CRAVA o rumo no fim de uma emenda que passou por curva usa este
+# mesmo caminho até 3 x POUSO_PERTO (12 graus): encostado numa missão o robô
+# não gira, e esperar dava "travado" (M3 na M8, 09/12).
 GIRO_SEM_ESPERA = 3.0       # graus
 GIRO_CURTO_MARGEM_MS = 40
 # Giro PRESO: além de POUSO_PERTO, se o rumo não andar POUSO_LONGE_MIN graus em

@@ -58,7 +58,7 @@ No giro, também vale um número em graus/s: `virar_para(-180, 60)`. Giro mais l
 Quando um giro termina (`POUSO_*` no `config.py`):
 
 - **Assentou:** a até 1° do alvo (`POUSO_TOL`), parado. O robô continua segurando o rumo, e a reta seguinte corrige o resto andando.
-- **Giro curto:** até 3° (`GIRO_SEM_ESPERA`), por exemplo o rumo que sobra no fim de uma curva. O firmware recebe o alvo e segura, e o comando segue assim que a trajetória chega lá (~0,1 s), sem esperar o robô assentar: parado, o HOLD não vence esse atrito, e a reta seguinte corrige andando.
+- **Giro curto:** até 3° (`GIRO_SEM_ESPERA`), por exemplo o rumo que sobra no fim de uma curva. O firmware recebe o alvo e segura, e o comando segue assim que a trajetória chega lá (~0,1 s), sem esperar o robô assentar: parado, o HOLD não vence esse atrito, e a reta seguinte corrige andando. O giro que **crava** o rumo no fim de uma emenda que passou por curva usa esse caminho com resíduo de até 12°: encostado numa missão o robô não gira, e esperar ali dava "travado" (M3 na M8, 09/12).
 - **Parou perto sem assentar:** a até 4° (`POUSO_PERTO`), por atrito. O giro segue depois de 0,15 s, com um aviso `@W` do resíduo.
 - **Caçando perto do alvo:** se ainda oscila a até 4° depois do tempo teórico + 0,8 s, o giro segue segurando o rumo, com o aviso `giro oscilando a X grau do alvo`. Antes, ele ia até o teto, que leva 3 s ou mais.
 - **Passou do alvo e parou:** além de 4° **depois** do alvo (até `POUSO_PASSOU_MAX`, 6°), sem andar 0,2° em 0,8 s. Não é encosto, porque o caminho de volta é o que ele acabou de girar: é o HOLD que não vence o atrito. O giro segue **segurando** o rumo, avisa `giro passou X grau do alvo e parou (atrito)` e devolve `True`, e a reta seguinte corrige andando.

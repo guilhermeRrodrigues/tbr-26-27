@@ -1213,12 +1213,52 @@ def teste_curvas_emendadas_terminam_no_rumo(atraso):
     m.avancar(atraso)
     assert t.andar(5.5, 220, parar=False)
     assert t.curva(6.4, -90)
-    assert abs(_norm(m.theta - th0)) < 1.5, m.theta - th0
-    assert abs(t.rumo()) < 1.5
+    # 2,0 e não 1,5: o giro que crava o fim da emenda é curto (não espera
+    # assentar) com resíduo de até 12 graus, e o HOLD termina de puxar depois.
+    assert abs(_norm(m.theta - th0)) < 2.0, m.theta - th0
+    assert abs(t.rumo()) < 2.0
     # A referência do firmware ficou cravada no alvo: o giro seguinte acerta.
     assert t.virar_para(90)
     m.avancar(300)
     assert abs(_norm(m.theta - th0 - 90)) < 1.5, m.theta - th0
+
+
+@pytest.mark.parametrize("residuo", [5, 7, 11])
+def teste_cravar_encostado_nao_trava_e_a_re_seguinte_anda(residuo):
+    # M3 na M8 (09/12): o robô para encostado (parede) com o rumo empurrado
+    # (batente), e o giro que crava o fim da emenda não gira. Antes: "travado"
+    # depois de 0,8 s, rodas soltas, e os comandos seguintes "NAO andou".
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t.virar_para(-40)
+    t.curva(12, 40, parar=False)
+    t.andar(10, parar=False)
+    m.p.parede_x = m.x + 115.0          # encosta a ~11,5 dos 12 cm
+    m.p.batente_rumo = 0.3              # não passa do rumo ~0
+    n = len(m.log)
+    assert t.andar_no_rumo(12, residuo)
+    giros = [l[1] for l in m.log[n:] if l[1].startswith("@G,")]
+    assert len(giros) == 1 and giros[0].endswith(",1"), giros
+    assert int(giros[0].split(",")[4]) < 350, giros
+    assert not [l[1] for l in m.log[n:] if "travado" in l[1]]
+    # Sai de ré da missão: anda, e corrige o rumo andando.
+    m.p.parede_x = math.inf
+    m.p.batente_rumo = math.inf
+    assert t.andar(-4, parar=False)
+    assert t.andar(-12)
+    m.avancar(300)
+    assert abs(t.rumo() - residuo) < 2.0, t.rumo()
+
+
+def teste_cravar_com_residuo_grande_continua_giro_comum():
+    # Acima de 12 graus o giro de cravar espera assentar, como sempre.
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t._ref_solta = True
+    t._alvo = t._alvo + 30
+    assert t._cravar()
+    m.avancar(200)
+    assert abs(m.theta - 30) < 1.5, m.theta
 
 
 @pytest.mark.parametrize("de_re", [True, False])

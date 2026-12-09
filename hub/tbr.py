@@ -620,12 +620,13 @@ def _girar_ao_contrario():
     print("ERRO: girou AO CONTRARIO do giroscopio: BATIDA ou rodas trocadas (rotina P)")
 
 
-def _virar(alvo, vel, rel=None, travar_ms=0):
+def _virar(alvo, vel, rel=None, travar_ms=0, curto=False):
     """Gira até o rumo `alvo` (referencial do db, inteiro) e SEGURA.
 
     rel: giro relativo exato (inteiro) a partir do alvo segurado; usado quando
     o DriveBase já segura um rumo (o firmware soma ao alvo anterior, sem erro).
     travar_ms: para se o rumo não andar 1 grau nesse tempo (virar_ate_travar).
+    curto: trata como giro curto mesmo acima de GIRO_SEM_ESPERA (_cravar).
     → motivo de _esperar().
     """
     global _alvo, _segura, _passando, _ref_solta
@@ -661,7 +662,7 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     teto = _teto(giro / taxa * 1000.0 + taxa * 1000.0 / acel)
     if travar_ms:
         motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=travar_ms, minimo=1.0)
-    elif giro <= config.GIRO_SEM_ESPERA:
+    elif curto or giro <= config.GIRO_SEM_ESPERA:
         # Parado, o HOLD não vence o atrito de poucos graus: esperar assentar
         # só gastava tempo. Espera a trajetória (triangular, 2 x raiz(curso /
         # acel)) chegar ao alvo, para o rumo segurado ser o alvo.
@@ -717,7 +718,14 @@ def _cravar():
         # que é absoluto, crava o rumo sozinho.
         _sem_cravar = False
         return True
-    return _virar(_alvo, NORMAL) == "ok"
+    # Resíduo de até 3 x POUSO_PERTO (12 graus): giro CURTO, que não espera
+    # assentar nem dá "travado". Encostado numa missão o robô não gira (M3 na
+    # M8, 09/12: 0,4 a 0,9 s parado e, com mais de 4 graus, "travado": as
+    # rodas soltavam e os 3 comandos seguintes não andavam, 2 de 5 corridas).
+    # O rumo segurado passa a ser o alvo e o movimento seguinte corrige
+    # andando. Resíduo maior continua um giro comum.
+    return _virar(_alvo, NORMAL,
+                  curto=abs(_alvo - db.angle()) <= 3 * config.POUSO_PERTO) == "ok"
 
 
 _sem_cravar = False
