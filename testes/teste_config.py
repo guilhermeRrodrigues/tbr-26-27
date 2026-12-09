@@ -145,3 +145,18 @@ def teste_largada_corrigida_fica_entre_a_mira_e_o_limite():
     # 0 desliga. Ligada, não pode corrigir dentro da faixa em que a saída
     # funciona (a M3 completou até 1,4 grau) nem passar do limite do aviso.
     assert C["LARGADA_CORRIGE"] == 0 or 1.4 < C["LARGADA_CORRIGE"] < C["LARGADA_MAX_DESVIO"]
+
+
+def teste_vigia_de_derrapagem():
+    vezes, ms, minimo, fracao, fator, solta, agarrou, longe = C["DERRAPA"]
+    assert isinstance(vezes, int) and 0 <= vezes <= 3
+    assert 80 <= ms <= 300
+    # Abaixo de ~40 graus/s a folga das engrenagens entra na conta.
+    assert minimo * 1000.0 / ms >= 40
+    # Girando parado, sem derrapar, o robô faz ~0,85 do giro das rodas
+    # (rotina B, 14/11): o limiar tem de ficar bem abaixo disso.
+    assert 0.2 <= fracao <= 0.6
+    assert 0.5 <= fator < 1.0
+    assert 50 <= solta <= 500 and agarrou > 0
+    # Um giro mal afinado passa até ~11 graus do alvo (14/11) antes de voltar.
+    assert longe >= 12

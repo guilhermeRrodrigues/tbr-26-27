@@ -123,6 +123,10 @@ cal, cal_gravada = calibracao.carregar(hub)
 # gravados pela B, passava 15 a 20° e voltava devagar.
 db = DriveBase(_roda_esq, _roda_dir, cal["roda"], config.BITOLA_MM)
 db.use_gyro(True)
+# Graus de rumo por grau de diferença entre as rodas (esquerda - direita): o
+# rumo "das rodas", que a vigia de derrapagem compara com o do giroscópio.
+_KR = cal["roda"] / (2.0 * config.BITOLA_MM)
+_DP = config.DERRAPA
 # PID padrão do rumo, lido do firmware: os perfis são % dele.
 _PID0 = db.heading_control.pid()
 _TORQUE_DIST = db.distance_control.limits()[2]
@@ -292,8 +296,7 @@ def _centro_cm(nome, centro):
         return 0.0
     if centro is True:
         if not config.GIRO_CENTRO_CM:
-            _aviso("%s: GIRO_CENTRO_CM = 0 no config.py (nao medido): girou no eixo"
-                   " das rodas" % nome)
+            _aviso("%s: GIRO_CENTRO_CM = 0: girou no eixo" % nome)
         return float(config.GIRO_CENTRO_CM)
     _numero(nome, "centro", centro)
     if abs(centro) > 30:
@@ -305,8 +308,7 @@ def _rumo_db(nome, rumo):
     # Rumo da saída (pode ter fração) -> alvo inteiro no referencial do db.
     r = _inteiro(rumo)
     if abs(rumo - r) > 0.01:
-        _aviso("%s: rumo %s arredondado para %d (o firmware so gira graus inteiros)"
-               % (nome, rumo, r))
+        _aviso("%s: rumo %s arredondado para %d" % (nome, rumo, r))
     return r + _base
 
 
@@ -411,7 +413,7 @@ def _parar_onde_esta():
 
 
 def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, preso=False,
-             passa=0, passa_rumo=None, curto=0):
+             passa=0, passa_rumo=None, curto=0, derrapa=False):
     """Espera o DriveBase terminar: a vigia única de todo movimento nativo.
 
     alvo:      rumo (referencial do db) de um GIRO: liga o pouso, a medida de
@@ -439,8 +441,15 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                antes da distância, e esperar a distância era seguir girando.
     curto:     giro curto (GIRO_SEM_ESPERA): sai "ok" nesse ms, quando a
                trajetória do firmware já chegou ao alvo, assentado ou não.
+    derrapa:   liga a vigia de DERRAPAGEM (config.DERRAPA): a cada janela
+               compara quanto as rodas viraram o rumo (encoders) com quanto
+               o robô virou (giroscópio). Rodas virando e o robô menos que a
+               fração combinada disso, ainda longe do rumo final (_alvo, que
+               quem chama já pôs no fim do movimento): sai "derrapou", com as
+               rodas já agarradas de novo, e quem chamou reemite o resto mais
+               devagar (_derrapou).
     → (motivo, ms, passou). motivo: "ok", "encostou", "teto", "travado",
-    "invertido". Nos três últimos as rodas ficam soltas.
+    "invertido", "derrapou". Nos quatro últimos as rodas ficam soltas.
     """
     cron = StopWatch()
     e0 = 0.0
@@ -460,10 +469,27 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     teorico = (teto_ms - config.TETO_MIN_MS) / config.TETO_FATOR
     motivo = "ok"
     rastro_t = -_RASTRO_MS
+    dp_t = 0
+    dp_r = (_roda_esq.angle() - _roda_dir.angle()) * _KR
+    dp_g = db.angle()
     while True:
         _checar()
         t = cron.time()
         st = db.state()
+        if derrapa and t - dp_t >= _DP[1]:
+            r = (_roda_esq.angle() - _roda_dir.angle()) * _KR
+            g = db.angle()
+            a = r - dp_r
+            # (g - dp_g) / a = a fração do giro das rodas que virou giro do robô.
+            # Só longe do rumo final (_alvo): perto dele o robô passa do alvo e
+            # volta, e na inversão as rodas andam sem o rumo mudar.
+            if (abs(a) >= _DP[2] and abs(_alvo - g) > _DP[7]
+                    and (g - dp_g) * a < _DP[3] * a * a):
+                motivo = "derrapou"
+                break
+            dp_t = t
+            dp_r = r
+            dp_g = g
         if alvo is not None:
             e = alvo - db.angle()
             if (_rastro is not None and t - rastro_t >= _RASTRO_MS
@@ -561,15 +587,37 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
             stall = None
         wait(config.PERIODO_MS)
     _soltar_rodas()
+    if motivo == "derrapou":
+        # Soltas, as rodas perdem o giro a mais e voltam a agarrar no piso:
+        # espera o giro delas igualar o do robô (ou o tempo máximo).
+        while (cron.time() - t < _DP[5]
+               and abs((_roda_esq.speed() - _roda_dir.speed()) * _KR - db.state()[3]) > _DP[6]):
+            _checar()
+            wait(config.PERIODO_MS)
     return motivo, cron.time(), passou
+
+
+def _derrapou(n, vel, taxa, acel):
+    # DERRAPOU (motivo do _esperar): as rodas giravam e o robô não acompanhava.
+    # Elas já foram soltas e voltaram a agarrar; aqui entra a n-ésima redução
+    # para o que falta do movimento, que quem chamou reemite: velocidades x
+    # fator^n, aceleração do giro x fator^2n (é ela que arranca a roda do
+    # piso) e os ganhos do PRECISO (os do RELAMPAGO puxam as rodas com mais
+    # força pelo mesmo erro). A trajetória nova parte do rumo MEDIDO, sem o
+    # erro acumulado que fazia o firmware acelerar ainda mais as rodas.
+    # vel: mm/s de uma curva; None num giro parado.
+    f = _DP[4] ** n
+    _aviso("derrapou a %.1f do rumo: segue a %d%%" % (_alvo - db.angle(), f * 100))
+    _ajustar(vel and max(config.VEL_MIN, vel * f), None, taxa * f, acel * f * f)
+    _aplicar_perfil(PRECISO)
 
 
 def _girar_ao_contrario():
     hub.light.on(Color.RED)
-    print("ERRO: o robo girou AO CONTRARIO do giroscopio. Rode a rotina P e")
-    print("confira PORTA_RODA_DIR/ESQ e SENTIDO_RODA_* em config.py.")
-    # 07/12: uma batida na M7 girou o robô e saiu aqui como rodas trocadas.
-    print("Se a rotina P ja passou, foi uma BATIDA que empurrou o rumo.")
+    # Rodas trocadas (PORTA_RODA_DIR/ESQ ou SENTIDO_RODA_* no config.py: a
+    # rotina P confere) ou, com a P já aprovada, uma batida que empurrou o rumo
+    # (07/12: na M7). Mensagem curta: cada letra ocupa o hub.
+    print("ERRO: girou AO CONTRARIO do giroscopio: BATIDA ou rodas trocadas (rotina P)")
 
 
 def _virar(alvo, vel, rel=None, travar_ms=0):
@@ -621,13 +669,25 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
         motivo, ms, passou = _esperar(teto, alvo=alvo, curto=ms)
     else:
         # Giro comum: preso longe do alvo (encostado) desiste em vez de esperar o teto.
-        motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=config.POUSO_LONGE_MS,
-                                      minimo=config.POUSO_LONGE_MIN, preso=True)
+        ms = 0
+        n = 0
+        while True:
+            motivo, t, passou = _esperar(teto, alvo=alvo, progresso=config.POUSO_LONGE_MS,
+                                         minimo=config.POUSO_LONGE_MIN, preso=True,
+                                         derrapa=n < _DP[0])
+            ms += t
+            if motivo != "derrapou":
+                break
+            n += 1
+            _derrapou(n, None, taxa, acel)
+            db.turn(alvo, then=Stop.HOLD, wait=False, absolute=True)
+            _segura = True
+        if n:
+            _ajustar(None, None, taxa, acel)
     erro = alvo - db.angle()
     _tele("@G,%s,%d,%.1f,%d,%.2f,%.2f,%d"
           % (perfil, _rumo_txt(alvo), alvo - a0, ms, erro, passou, 1 if motivo == "ok" else 0))
-    if perfil != _modo:
-        _aplicar_perfil(_modo)
+    _aplicar_perfil(_modo)
     if motivo == "invertido":
         _girar_ao_contrario()
     if motivo != "ok" and motivo != "encostou":
@@ -1234,21 +1294,43 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
     _ajustar(vel, config.ACEL_RETA, perfil[7], perfil[8])
     then = Stop.HOLD if parar else Stop.NONE
     d0 = db.distance()
-    # curve(raio, ângulo) do firmware: raio negativo anda de ré e inverte o
-    # sentido do ângulo. Aqui `graus` é sempre quanto o rumo muda.
-    if r < 0:
-        db.curve(r, -g, then=then, wait=False)
-    else:
-        db.curve(r, g, then=then, wait=False)
-    _alvo = final
-    _segura = True
     comp = abs(r) * abs(g) * pi / 180.0
-    teto = _teto(comp / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7])
-    fim = d0 + (comp if r >= 0 else -comp)
-    motivo, ms, _ = _esperar(teto, progresso=config.STALL_ABORTA_MS,
-                             minimo=config.PROGRESSO_MIN_MM, fim=fim,
-                             passa=0 if parar else (1 if r >= 0 else -1),
-                             passa_rumo=None if parar else (final, 1 if g >= 0 else -1))
+    ms = 0
+    n = 0
+    while True:
+        c = abs(r) * abs(g) * pi / 180.0
+        fim = db.distance() + (c if r >= 0 else -c)
+        # curve(raio, ângulo) do firmware: raio negativo anda de ré e inverte o
+        # sentido do ângulo. Aqui `graus` é sempre quanto o rumo muda.
+        if r < 0:
+            db.curve(r, -g, then=then, wait=False)
+        else:
+            db.curve(r, g, then=then, wait=False)
+        _alvo = final
+        _segura = True
+        motivo, t, _ = _esperar(_teto(c / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7]),
+                                progresso=config.STALL_ABORTA_MS,
+                                minimo=config.PROGRESSO_MIN_MM, fim=fim,
+                                passa=0 if parar else (1 if r >= 0 else -1),
+                                passa_rumo=None if parar else (final, 1 if g >= 0 else -1),
+                                derrapa=n < _DP[0])
+        ms += t
+        if motivo != "derrapou":
+            break
+        # DERRAPOU (ver _derrapou): o resto do arco, no mesmo raio, é reemitido
+        # mais devagar a partir do rumo medido. O fim é cravado como o de uma
+        # curva emendada (_ref_solta).
+        n += 1
+        _ref_solta = True
+        t = final - _inteiro(db.angle())
+        if t * g <= 0:
+            motivo = "ok"           # o rumo já chegou: não sobra arco
+            break
+        g = t
+        _derrapou(n, vel, perfil[7], perfil[8])
+    if n:
+        _ajustar(None, None, perfil[7], perfil[8])
+        _aplicar_perfil(_modo)
     if not parar:
         _ref_solta = True
     if motivo == "encostou":
@@ -1294,7 +1376,7 @@ def ir_para(x, y, vel=NORMAL, de_re=False, arco=False):
         if abs(b) < 0.3:
             if a > 0:
                 return _andar("ir_para", _alvo, -dist if de_re else dist, vel, True, "livre")
-            _aviso("ir_para(arco): o ponto esta bem atras do sentido de andar; vai girando")
+            _aviso("ir_para(arco): ponto atras, vai girando")
         else:
             raio = dist * dist / (2.0 * abs(b))
             g = 2.0 * atan2(abs(b), a) * 180.0 / pi

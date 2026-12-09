@@ -1807,3 +1807,126 @@ def teste_menu_abortar_no_giro_da_largada_corrigida_volta_ao_menu():
     fim = [l.split(",") for l in log if l.startswith("@S,fim")][-1]
     assert fim[2] == "2" and fim[5] == "0" and fim[8] == "abortada"
     assert not any("ERRO na saida" in l for l in log)
+
+
+# ----------------------------------------------------------------------
+# Vigia de derrapagem (config.DERRAPA): rodas virando e o robô não.
+# Piso liso do gêmeo: tração estática baixa, cinética ainda menor e um arrasto
+# contra o giro (apoio e carga raspando), como o robô da Final em 09/12.
+_LISO = dict(bitola_mm=130.0, alfa_tracao=900.0, alfa_patinando=300.0, arrasto_giro=250.0)
+_SEM_VIGIA = {"DERRAPA": (0, 150, 8.0, 0.4, 0.7, 250, 30, 15)}
+
+
+def _derrapadas(m):
+    return [l[1] for l in m.log if l[1].startswith("@W,derrapou")]
+
+
+@pytest.mark.parametrize("semente", range(6))
+def teste_derrapagem_nao_dispara_em_piso_bom(semente):
+    # Robôs sorteados (atrito, folga, escala do giroscópio diferentes), sem o
+    # modelo de patinagem: giros, curvas, emendas e ré nos dois perfis.
+    # Nas sementes ímpares, com a bitola EFETIVA do robô da Final (rotina B,
+    # 14/11: 153,77 contra os 130 do config): girando, as rodas já viram ~18%
+    # a mais que o robô sem que isso seja derrapagem.
+    import dataclasses
+    import random
+    p = Parametros().sortear(random.Random(900 + semente))
+    if semente % 2:
+        p = dataclasses.replace(p, bitola_mm=153.77)
+    robo = novo_robo(p, semente=semente)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(1500)
+    t.zerar_rumo()
+    for perfil in (t.PRECISO, t.RELAMPAGO):
+        t.modo_giro(perfil)
+        t.virar_para(90)
+        t.virar_para(-90)
+        t.curva(12, 90)
+        t.andar(-20, t.RAPIDO, parar=False)
+        t.curva(-8, -120, parar=False)
+        t.curva(-8, -60, t.LENTO)
+        t.curva(25, 40, parar=False)
+        t.andar(10)
+        t.girar(180)
+    assert _derrapadas(m) == []
+
+
+@pytest.mark.parametrize("perfil", ["preciso", "relampago"])
+def teste_derrapagem_no_giro_reemite_mais_devagar_e_chega(perfil):
+    def girar(config):
+        robo = _robo_parado(4, config=config, **_LISO)
+        t, m = robo.tbr, robo.mundo
+        t.modo_giro(perfil)
+        ok = t.virar_para(90)
+        m.avancar(300)
+        return robo, ok
+
+    sem, _ = girar(_SEM_VIGIA)
+    com, ok = girar(None)
+    t, m = com.tbr, com.mundo
+    assert ok and _derrapadas(m), [l[1] for l in m.log][-6:]
+    assert _derrapadas(sem.mundo) == []
+    assert abs(m.theta - 90) < 1.5, m.theta
+    # As rodas patinam bem menos do que sem a vigia.
+    assert m.patinou_graus < sem.mundo.patinou_graus / 3, (m.patinou_graus,
+                                                           sem.mundo.patinou_graus)
+    # Depois do giro, velocidades e ganhos voltam aos da saída.
+    assert t._cfg[2:] == [t._perfis[perfil][7], t._perfis[perfil][8]]
+    assert t._aplicado == perfil
+
+
+def teste_derrapagem_na_curva_de_re_emendada_fecha_o_rumo():
+    # A volta da Coleta 1 (09/12): ré embalada, arco de ré de raio 8 sem parar
+    # e o resto em LENTO. Sem a vigia o arco vira metade do pedido.
+    def volta(config):
+        robo = _robo_parado(4, config=config, **_LISO)
+        t, m = robo.tbr, robo.mundo
+        t.andar(-25, t.RAPIDO, parar=False)
+        t.curva(-8, -120, parar=False)
+        ok = t.curva(-8, -60, t.LENTO)
+        m.avancar(300)
+        return robo, ok
+
+    sem, _ = volta(_SEM_VIGIA)
+    assert abs(_norm(sem.mundo.theta - 180)) > 20, sem.mundo.theta
+    com, ok = volta(None)
+    m = com.mundo
+    assert ok and _derrapadas(m)
+    assert abs(_norm(m.theta - 180)) < 2.0, m.theta
+    assert abs(_norm(com.tbr.rumo() - 180)) < 2.0
+    # O @R da curva soma as tentativas e continua uma linha só por comando.
+    curvas = [l[1] for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]
+    assert len(curvas) == 2 and all(c.split(",")[8] == "1" for c in curvas), curvas
+
+
+def teste_derrapagem_na_curva_que_para_crava_o_rumo():
+    robo = _robo_parado(4, **dict(_LISO, alfa_tracao=700.0))
+    t, m = robo.tbr, robo.mundo
+    assert t.curva(8, 120)
+    m.avancar(300)
+    assert _derrapadas(m)
+    assert abs(m.theta - 120) < 1.5, m.theta
+    # A referência do firmware ficou no alvo (o fim foi cravado).
+    assert abs(_ref_rumo(t) - t._alvo) < 0.01
+    assert t._cfg[2:] == [t._perfis[t.PRECISO][7], t._perfis[t.PRECISO][8]]
+
+
+def teste_derrapagem_desiste_depois_das_reducoes():
+    # Piso sem tração nenhuma para girar: reduz DERRAPA[0] vezes e a tentativa
+    # seguinte vai até o fim pelo caminho antigo (teto ou travado), sem laço.
+    robo = _robo_parado(4, bitola_mm=130.0, alfa_tracao=300.0, alfa_patinando=100.0,
+                        arrasto_giro=250.0)
+    t, m = robo.tbr, robo.mundo
+    t0 = m.t
+    assert t.virar_para(90) is False
+    assert len(_derrapadas(m)) == robo.config.DERRAPA[0]
+    assert any("giro para 90: t" in l[1] for l in m.log), [l[1] for l in m.log][-5:]
+    assert m.t - t0 < 6000
+
+
+def teste_robo_travado_no_batente_nao_e_derrapagem():
+    # Rodas paradas contra o batente: é "travado", como antes.
+    robo = _robo_parado(4, batente_rumo=30.0)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(90) is False
+    assert _derrapadas(m) == []

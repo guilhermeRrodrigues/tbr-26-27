@@ -163,7 +163,7 @@ def _conferir_giro(nome, rumo_, vel):
 def _rumo_int(nome, r):
     n = _inteiro(r)
     if abs(r - n) > 0.01:
-        _aviso("%s: rumo %s arredondado para %d (o firmware só gira graus inteiros)" % (nome, r, n))
+        _aviso("%s: rumo %s arredondado para %d" % (nome, r, n))
     return n
 
 

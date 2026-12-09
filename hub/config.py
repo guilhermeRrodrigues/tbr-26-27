@@ -206,6 +206,38 @@ DESVIO_RUMO = 10.0          # graus
 DESVIO_CM = 1.5             # cm
 DESVIO_PCT = 0.05           # fração da reta pedida
 
+# --- Vigia de derrapagem (giros comuns e curva) -----------------------------------
+# A cada janela a linguagem compara quanto as RODAS viraram o rumo (pelos
+# encoders) com quanto o ROBÔ virou (giroscópio). Rodas virando e o robô bem
+# menos é derrapagem: as rodas são soltas até pararem de patinar e o resto do
+# giro ou da curva é reemitido mais devagar e com os ganhos do PRECISO. No
+# log: `@W,derrapou a <graus que faltam> do rumo: segue a <%>`.
+# Sem derrapagem nada muda. Não vê as duas rodas patinando IGUAL numa reta (o
+# rumo não muda), nem o robô travado com as rodas paradas (isso continua
+# "travado"/"encostou").
+# Uma tupla só (cada nome custa bytes no hub). Ordem dos campos:
+#   vezes    reduções por movimento; a tentativa depois da última vai até o
+#            fim sem vigia. 0 DESLIGA a vigia inteira.
+#   ms       tamanho da janela
+#   minimo   graus de rumo que as rodas têm de virar na janela para ela valer
+#            (8 em 150 ms = 53 graus/s; abaixo disso, arco aberto ou fim de
+#            giro, a folga das engrenagens enganaria a conta)
+#   fracao   derrapou = o robô virou menos que isto do que as rodas viraram.
+#            Girando parado, sem carga, ele faz ~0,85 (rotina B, 14/11: bitola
+#            efetiva 153,77 contra 130), e no gêmeo a pior janela de um giro
+#            bom chega a 0,64 (arrancada). Nas derrapagens de 09/12 o robô
+#            girava a ~45 graus/s com 215 a 300 pedidos (~0,2). Disparou num
+#            giro bom -> menor; não pegou uma derrapagem -> maior.
+#   fator    a cada redução, velocidades x fator e aceleração do giro x
+#            fator ao quadrado (é a aceleração que arranca a roda do piso)
+#   solta    ms, no máximo, com as rodas soltas esperando voltarem a agarrar
+#   agarrou  ...ou até o giro das rodas ficar a estes graus/s do giroscópio
+#   longe    a vigia só vale a mais que estes graus do rumo final: perto dele
+#            o robô passa do alvo e volta, e nessa inversão as rodas andam
+#            sem o rumo mudar (não é derrapagem)
+#          vezes  ms  minimo fracao fator solta agarrou longe
+DERRAPA = (2,     150, 8.0,  0.4,   0.7,  250,  30,     15)
+
 # --- andar_com_forca: a reta mais forte e mais rápida -----------------------------
 VEL_FORCA = 450             # mm/s
 ACEL_FORCA = 2000           # mm/s^2

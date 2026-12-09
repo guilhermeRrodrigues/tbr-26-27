@@ -61,6 +61,15 @@ class Parametros:
     corpo_tau_s: float = 0.008      # elasticidade do pneu
     acel_tracao: float = 6000.0     # mm/s^2 antes de patinar (reta)
     alfa_tracao: float = 9000.0     # graus/s^2 antes de patinar (giro)
+    # Derrapagem no giro (ligada com alfa_patinando > 0). O apoio e a carga
+    # arrastam: arrasto_giro graus/s^2 contra o giro, que a tração tem de
+    # vencer além de acelerar o corpo. Passou de alfa_tracao (atrito estático),
+    # a roda solta do piso e a tração cai para alfa_patinando (cinético) até
+    # a roda voltar a menos de patina_solta graus/s do corpo: enquanto o
+    # firmware acelera as rodas para tirar o erro, o robô não acompanha.
+    arrasto_giro: float = 0.0
+    alfa_patinando: float = 0.0
+    patina_solta: float = 40.0
 
     # --- Giroscópio ----------------------------------------------------------
     gyro_ruido: float = 0.10        # graus/s rms por amostra de 1 ms
@@ -240,6 +249,8 @@ class Mundo:
         self.v = 0.0                    # mm/s do corpo
         self.w = 0.0                    # graus/s do corpo
         self.patinou_mm = 0.0           # quanto a roda andou sem o robô
+        self.patinando = False          # rodas soltas do piso no giro (alfa_patinando)
+        self.patinou_graus = 0.0        # quanto as rodas giraram o rumo sem o robô
         # rodas: [ângulo motor (graus), velocidade (graus/s), modo, alvo]
         self.roda = {"esq": [0.0, 0.0, "coast", 0.0], "dir": [0.0, 0.0, "coast", 0.0]}
         # --- giroscópio ---
@@ -382,7 +393,23 @@ class Mundo:
         a = (v_k - self.v) / p.corpo_tau_s
         a = max(-p.acel_tracao, min(p.acel_tracao, a))
         al = (w_k - self.w) / p.corpo_tau_s
-        al = max(-p.alfa_tracao, min(p.alfa_tracao, al))
+        if p.alfa_patinando:
+            # Tração pedida = acelerar o corpo + vencer o arrasto (que se opõe
+            # ao giro; parado, ao giro que as rodas pedem).
+            sg = math.copysign(1.0, self.w if abs(self.w) > 0.5 else al)
+            pedido = al + p.arrasto_giro * sg
+            if self.patinando:
+                if abs(w_k - self.w) < p.patina_solta:
+                    self.patinando = False
+            elif abs(pedido) > p.alfa_tracao:
+                self.patinando = True
+            lim = p.alfa_patinando if self.patinando else p.alfa_tracao
+            al = max(-lim, min(lim, pedido)) - p.arrasto_giro * sg
+            if abs(self.w) <= 0.5 and al * sg < 0:
+                al = 0.0                # parado, o arrasto não empurra para trás
+            self.patinou_graus += abs(w_k - self.w) * dt
+        else:
+            al = max(-p.alfa_tracao, min(p.alfa_tracao, al))
         self.acel_corpo = a
         self.v += a * dt
         self.w += al * dt

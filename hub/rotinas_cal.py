@@ -67,11 +67,11 @@ def _ok(gravou):
     if gravou:
         tbr.hub.light.on(Color.GREEN)
         tbr.hub.speaker.beep(900, 200)
-        print("Gravado. Reinicie o programa para usar os novos valores.")
+        print("Gravado. Reinicie o programa.")
     else:
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(200, 400)
-        print("NAO gravado (valor fora da faixa ou falha no storage).")
+        print("NAO gravado (fora da faixa ou storage).")
     wait(1000)
 
 def _gravar_geom(roda, bitola):
@@ -80,7 +80,7 @@ def _gravar_geom(roda, bitola):
     gravou = calibracao.salvar(tbr.hub, "geom", (roda, bitola))
     _ok(gravou)
     if gravou:
-        print("REINICIE o programa: a geometria nova vale a partir do proximo inicio.")
+        print("REINICIE: a geometria nova vale no proximo inicio.")
         raise SystemExit
 
 
@@ -110,8 +110,7 @@ def _rumo_rodas():
 def portas():
     """Gira cada motor, um por vez, e confere o giro."""
     print("=== Portas ===")
-    print("Cada roda deve girar PARA A FRENTE; o robo deve andar 10 cm RETO e")
-    print("PARA A FRENTE (se for de re, so o seu olho ve: confira).")
+    print("Cada roda gira e o robo anda 10 cm RETO, PARA A FRENTE (de re, so o olho ve).")
     tbr.parar_tudo()
     for porta, motor in ((config.PORTA_RODA_DIR, tbr._roda_dir),
                          (config.PORTA_RODA_ESQ, tbr._roda_esq)):
@@ -150,19 +149,17 @@ def portas():
     print("Reta de 10 cm: o giroscopio viu %+.0f graus (deve ser ~0)" % (inicio - h0))
     if 60 < visto < 120:
         print("Giro OK: comandado +90, giroscopio viu %+.0f" % visto)
-        print("Se a reta de 10 cm foi DE RE: troque so PORTA_RODA_DIR <-> PORTA_RODA_ESQ.")
+        print("Reta DE RE: troque so PORTA_RODA_DIR <-> PORTA_RODA_ESQ.")
         tbr.hub.display.char("V")
         tbr.hub.speaker.beep(900, 150)
     else:
         if -120 < visto < -60:
             print("GIRO INVERTIDO: comandado +90, giroscopio viu %+.0f." % visto)
-            print("Reta PARA A FRENTE: troque PORTA_RODA_DIR <-> PORTA_RODA_ESQ e")
-            print("SENTIDO_RODA_DIR <-> SENTIDO_RODA_ESQ em config.py.")
+            print("Reta PARA A FRENTE: troque DIR <-> ESQ nas PORTA_RODA_* e nos SENTIDO_RODA_*.")
             print("Reta DE RE: inverta os dois SENTIDO_RODA_* (so eles).")
         else:
             print("GIRO ESTRANHO: comandado +90, giroscopio viu %+.0f." % visto)
-            print("Se a reta de 10 cm girou no lugar, o SENTIDO_RODA_* de UMA roda")
-            print("esta trocado; senao, roda patinando ou motor solto.")
+            print("Reta girou no lugar: um SENTIDO_RODA_* trocado. Senao, roda patinando ou motor solto.")
         tbr.hub.display.char("X")
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(200, 600)
@@ -179,8 +176,8 @@ def giro():
     _esperar_central()
     b0 = tbr.hub.imu.rotation(-Axis.Z, calibrated=False)
     tbr.hub.light.on(Color.BLUE)
-    print("1) Gire %d voltas no sentido HORARIO, sempre apoiado e sem pressa," % VOLTAS_GIRO)
-    print("   volte ao gabarito e aperte o central.")
+    print("1) Gire %d voltas no sentido HORARIO, apoiado e devagar, volte ao gabarito e central."
+          % VOLTAS_GIRO)
     _esperar_central()
     b1 = tbr.hub.imu.rotation(-Axis.Z, calibrated=False)
     tbr.hub.light.on(Color.CYAN)
@@ -194,11 +191,11 @@ def giro():
     diverg = abs(hor - anti)
     print("Horario %.2f | anti-horario %.2f | media %.2f graus brutos por volta"
           % (hor, anti, por_volta))
-    print("Divergencia %.2f graus/volta; residuo depois de gravar: +-%.2f graus/volta"
+    print("Divergencia %.2f graus/volta; residuo +-%.2f"
           % (diverg, diverg / 2.0))
     if diverg > HC_DIVERGENCIA_MAX:
-        print("Divergencia acima de %.1f: o robo escorregou, saiu do gabarito ou a" % HC_DIVERGENCIA_MAX)
-        print("contagem de voltas errou. Repita.")
+        print("Acima de %.1f: escorregou, saiu do gabarito ou errou as voltas. Repita."
+              % HC_DIVERGENCIA_MAX)
         _ok(False)
         return
     if HC_MIN <= por_volta <= HC_MAX:
@@ -392,8 +389,7 @@ def teste_giro():
     erros.sort()
     print("Erro medio %.2f | maximo %.2f graus | tempo medio %d ms"
           % (sum(erros) / len(erros), erros[-1], sum(tempos) // len(tempos)))
-    print("Confira a marca no chao: o robo deve estar de novo na direcao inicial.")
-    print("(o giroscopio nao ve o proprio erro de escala: a marca e a prova real)")
+    print("Confira a marca no chao (o giroscopio nao ve o proprio erro de escala).")
     tbr.hub.display.number(min(99, int(round(erros[-1] * 10))))
     _esperar_central()
 
@@ -652,15 +648,13 @@ def _k_mostrar(perfil, p):
 def sintonia():
     """Afina PRECISO e RELAMPAGO girando ±90 no lugar, grava e aplica na hora."""
     print("=== Sintonia (K) ===")
-    print("Robo NO CHAO, ~40 cm livres em volta, maos fora. Ele gira +-90")
-    print("sozinho por ate ~5 min. Central comeca; durante, o central ABORTA e")
-    print("volta aos perfis de antes sem gravar nada.")
+    print("Robo NO CHAO, 40 cm livres. Gira +-90 por ate ~5 min. Central comeca;")
+    print("durante, ABORTA sem gravar.")
     mv = tbr.hub.battery.voltage()
     print("Bateria %.2f V" % (mv / 1000.0))
     if mv < config.BATERIA_AVISO_MV:
-        print("AVISO: bateria abaixo de %.1f V: carregue antes, a sintonia sai para"
+        print("AVISO: bateria abaixo de %.1f V: a sintonia sai para a bateria fraca."
               % (config.BATERIA_AVISO_MV / 1000.0))
-        print("a bateria fraca (central comeca mesmo assim).")
         tbr.hub.speaker.beep(300, 400)
     tbr.hub.display.char("K")
     _esperar_central()
@@ -714,11 +708,11 @@ def sintonia():
     if gravou:
         tbr.hub.light.on(Color.GREEN)
         tbr.hub.speaker.beep(900, 200)
-        print("Gravado. Os perfis novos JA valem (nao precisa reiniciar).")
+        print("Gravado. Os perfis novos JA valem.")
     else:
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(200, 400)
-        print("NAO gravado (valor fora da faixa ou falha no storage); valem so ate desligar.")
+        print("NAO gravado (fora da faixa ou storage); valem so ate desligar.")
     wait(1000)
 
 
