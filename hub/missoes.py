@@ -689,15 +689,12 @@ def m5():
     andar(segundos=-M5_FINAL_S, vel=MAXIMO)
 
 
-    
+# M9: 4 s em MAXIMO até o pátio e 0,9 s de ré. 09/12: saiu o esperar(1000) que
+# havia entre os dois (a equipe confirmou que a pausa não é necessária; -1 s).
+# Não terminou em cima do pátio -> ponha de volta um esperar(300) entre eles.
 def m9():
-    andar(segundos=4  , vel=MAXIMO)
-    esperar(1000)
+    andar(segundos=4, vel=MAXIMO)
     andar(segundos=-0.9, vel=MAXIMO)
-
-
-
-   
 
 
 def m8_maker():
