@@ -29,7 +29,7 @@ Tudo está **ligado**. Cada mudança tem uma chave em `hub/config.py` que volta 
    - **aperte.** O menu chama `tbr.largar(nominal)`.
 3. **Espere a luz verde** quando der: o firmware só reestima o bias do giroscópio com o robô parado ~1 s e os motores soltos. O menu já deixa tudo solto entre saídas.
 
-**Direção nominal:** o padrão é o múltiplo de 90° mais perto (`LARGADA_PASSO`), o que já cobre as saídas viradas. Uma saída em diagonal pode declarar a direção com um 3º item em `SAIDAS`, por exemplo `("M9", m9_patio, 45)`.
+**Direção nominal:** o padrão é o múltiplo de 90° mais perto (`LARGADA_PASSO`), o que já cobre as saídas viradas. Uma saída em diagonal pode declarar a direção com um 3º item em `SAIDAS`, por exemplo `("M9", m9, 45)`.
 
 **`LARGADA_SIGMA_MAO` tem de refletir como a equipe larga:**
 

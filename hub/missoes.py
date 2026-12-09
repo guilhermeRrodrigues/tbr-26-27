@@ -87,12 +87,13 @@ def coleta2():
     
 
 
-# M3 (m4_e_m8), a versão que volta à base (fora do menu desde 04/12; a
-# definitiva é a m4_m1_m3, que usa a mesma ida). Passa por baixo do arco na diagonal (rumo
-# -40) e os ganchos tiram as 3 caixas; depois vira para o rumo 0, entrega os
-# funcionários na M8 e volta de ré à base, passando de novo por baixo do arco.
-# Sem parar nos giros: cada giro é uma curva só, a reta de baixo do arco vai em
-# LENTO e a volta refaz de ré a mesma linha da ida (pontos A, C e B da odometria).
+# M3, a ida até a M8 (_m4_ate_m8), usada pela m4_m1_m3. Passa por baixo do arco
+# na diagonal (rumo -40) e os ganchos tiram as 3 caixas; depois vira para o rumo
+# 0 e entrega os funcionários na M8. Sem parar nos giros: cada giro é uma curva
+# só e a reta de baixo do arco vai em LENTO.
+# (A m4_e_m8, que voltava de ré à base, saiu do menu em 04/12 e do arquivo em
+# 09/12, com M4C_RE, M4C_R3 e M4C_VOLTA: está no git, até o commit 696f356. Os
+# comentários abaixo que citam a volta dela e o M4C_RE ficam como histórico.)
 #
 # Ajuste (uma coisa por corrida, pelo log):
 #   "m4 lado ida" fora de +-0,5 cm  -> M4C_RETA1. Cada 1 cm na reta muda o
@@ -158,9 +159,6 @@ M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
 # de onde o robô parou, então não muda; na m4_e_m8 a ré cresce igual (M4C_RE
 # 35,4 -> 37,4).
 M4C_FIM = 12         # cm finais até a M8, no rumo 3
-M4C_RE = 37.4        # cm de ré reto na M8, até o começo da curva de volta
-M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
-M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
 
 def _m4_lado(onde, sul=0):
@@ -173,15 +171,13 @@ def _m4_lado(onde, sul=0):
     print("m4 lado", onde, (x - 37.1) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
-def _m4_ate_m8(sul=0, curva_volta=True):
-    # Ida até a M8 e, na m4_e_m8, o começo da volta (ré reto e curva de ré
-    # para a diagonal). A ida é igual para a m4_e_m8 e para a m4_m1_m3.
+def _m4_ate_m8(sul=0):
+    # Ida até a M8: para lá, sem ré nenhuma, e devolve o ponto "ida2" (logo
+    # depois do arco), para a volta refazer a linha da ida.
     # sul = cm que a largada fica ao sul da de sempre. Para cair na MESMA
     # diagonal da mesa, a reta encurta sul/tan(40) e a diagonal alonga
     # sul/sen(40); daí em diante o caminho na mesa é o mesmo (na odometria,
     # tudo aparece `sul` cm mais ao norte).
-    # curva_volta=False: para na M8, sem ré nenhuma, e devolve o ponto "ida2"
-    # (logo depois do arco), para a volta refazer a linha da ida.
     andar_no_rumo(M4C_RETA1 - sul * 1.192, 0, parar=False)
     curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG + sul * 1.556, -40, parar=False)
@@ -195,25 +191,11 @@ def _m4_ate_m8(sul=0, curva_volta=True):
     # Funcionários entregues na Área Industrial: avisa o Dispositivo Maker
     # (o broadcast segue sozinho; o robô não espera).
     avisar_maker()
-    # Volta: ré reto (solta os funcionários sem girar encostado neles), curva
-    # de ré para a diagonal e a diagonal por baixo do arco, sem parar.
-    if not curva_volta:
-        return ida2
-    andar(-M4C_RE, parar=False)
-    curva(-M4C_R3, -43, parar=False)
-    _m4_lado("volta", sul)
+    return ida2
 
 
-def m4_e_m8():
-    _m4_ate_m8()
-    andar_no_rumo(-M4C_VOLTA, -40, parar=False)
-    # Depois do arco, um arco só de ré até a base, com o giro em RELAMPAGO.
-    modo_giro(RELAMPAGO)
-    voltar_base(de_re=True, arco=True)
-
-
-# M3 + M1 + rampa (item 3 do menu desde 04/12): a mesma ida da m4_e_m8, mas a volta é um
-# V em vez de ir para a base. Ré reta só na diagonal do arco (rumo -40), da M8
+# M3 + M1 + rampa (item 3 do menu desde 04/12): a ida acima e a volta num V, em
+# vez de ir para a base. Ré reta só na diagonal do arco (rumo -40), da M8
 # até um vértice a oeste da gangorra; giro curto; e de frente para leste, por
 # cima da barra da gangorra da M1 (a peça fixa baixa o lado leste), até o meio
 # da rampa da M3, que é empurrada até as 3 áreas dos blocos. Termina lá.
@@ -333,7 +315,7 @@ M4V_ARCO = 35        # cm de ré em NORMAL, da entrada na linha até livrar o ar
 
 
 def m4_m1_m3():
-    xa, ya, _ = _m4_ate_m8(M4N_SUL, curva_volta=False)
+    xa, ya, _ = _m4_ate_m8(M4N_SUL)
     # Da M8 até passar de ré por baixo do arco, pela linha da ida (rumo -40
     # pelo ponto xa, ya, o "ida2"). Ver os comentários de 09/12 acima.
     h = int(min(M4V_ABRE - 2.5 * (posicao()[1] - ya), M4V_RUMO))
@@ -718,22 +700,6 @@ def m9():
    
 
 
-def rascunho():
-    andar(90)
-    virar_para(90)
-    andar(15)
-    virar_para(0)
-    andar(52)
-    virar_para(-20)
-    esperar(1000)
-    virar_para(0)
-    andar(20)
-    virar_para(-40)
-    andar(35)
-    esperar(1000)
-    virar_para(90)
-
-
 def m8_maker():
     """M8 Missão Maker — até 68 pts (DP-Middle p.17-19).
 
@@ -743,11 +709,3 @@ def m8_maker():
     """
     pass
     avisar_maker()
-
-
-def m9_patio():
-    """M9 Entrada Inclusiva — 52 pts (DP-Middle p.20-21).
-
-    Robô termina SOBRE o pátio elevado (100% do peso no pátio).
-    """
-    pass
