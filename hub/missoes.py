@@ -351,6 +351,18 @@ M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
 M5_MEIO = -28        # rumo do giro da M5, onde anda M5_AVANCO (02/12)
 M5_AVANCO = 1        # cm para a frente depois do giro da M5
 M5_TRAVA_MS = 250    # ms com o rumo parado para o giro da M5 desistir
+# 09/12 15h30: o rumo em que esse giro trava MEDE onde o robô está. O normal é
+# -24 a -27,6 (18 corridas, 10 completas). Travando em -22 ou antes (6
+# corridas, 1 completa) o robô está mais perto da M5, ao NORTE de onde a
+# odometria diz: bateu no trilho da M6 em 5 das 6, errou a M7 e pegou na M5 na
+# volta. Aí a posição estimada sobe M5_TRAVA_CM por grau travado antes de
+# M5_TRAVA_RUMO, e os pontos fixos (M2, pista, gancho, volta) descem junto.
+# 0,3 cm/grau: com a entrada em 152,2 (folga ~1,6 cm) quem travou 3,5 graus
+# antes passou limpo e quem travou 5 raspou. M5_TRAVA_CM = 0 desliga.
+M5_TRAVA_RUMO = -25.5
+M5_TRAVA_FAIXA = 2.0  # graus antes de M5_TRAVA_RUMO que ainda são normais
+M5_TRAVA_CM = 0.3     # cm ao norte por grau
+M5_TRAVA_MAX = 6.0    # graus: acima disso corrige só isto (1,8 cm)
 M5_RE = 12           # cm de ré depois da M5, no rumo M5_MEIO
 # 07/12 15h49: na reta para a M2 o lado esquerdo bateu no bloco recém-colocado
 # (no log o rumo foi de 12,6 para 7,9 e o robô chegou 2,4 cm ao norte). Agora
@@ -548,6 +560,11 @@ def m5():
     # prendia (até 3 s no teto, e o andar seguinte nem andava). Agora, se o rumo
     # parar por M5_TRAVA_MS, ele segue dali; nunca passa de M5_MEIO.
     virar_ate_travar(M5_MEIO, NORMAL, M5_TRAVA_MS)
+    cedo = min(rumo() - M5_TRAVA_RUMO, M5_TRAVA_MAX)
+    if M5_TRAVA_CM and cedo > M5_TRAVA_FAIXA:
+        x, y, r = posicao()
+        definir_posicao(x, y + cedo * M5_TRAVA_CM)
+        print("M5: travou %.1f graus antes, y +%.1f cm" % (cedo, cedo * M5_TRAVA_CM))
     andar(M5_AVANCO)
     andar(-M5_RE, vel=MAXIMO)
     # Desvio do bloco num movimento só: reta para sudeste e arco até a M2.
