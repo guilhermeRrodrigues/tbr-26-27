@@ -402,6 +402,10 @@ def m4_mede():
 # Alvos (linhas T): batente x~100,8 y~0,4; depois do andar(5), x~131,7
 # y~-16,6. Ajuste: x do batente fora -> M5_RETA.
 M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
+# 09/12: o vai e volta do começo era de 5 cm em NORMAL (1,17 s nos logs). A
+# equipe disse que ele serve, mas pode encurtar: 2 cm em RAPIDO.
+M5_VAIVEM = 2        # cm para a frente e para trás antes de sair. Não fez o
+#                      efeito de antes -> 5
 # 07/12 (pedido da mesa): SEM o virar_ate_travar da M5. O robô vira para
 # M5_MEIO, anda M5_AVANCO e já dá a ré. Sem aquele giro a ré sai no rumo -28
 # (era ~-55), então ela cresce de 8 para 12: termina na MESMA reta de rumo 11
@@ -570,8 +574,26 @@ M5_M7_VOLTA = 0      # (0 = sem ré; era 9) cm de ré na mesma linha antes do gi
 # acabasse; com a linha errada o corredor ficou 8 cm ao norte (trilho da M6 e
 # bloco da M5). Agora ela vai de ré até um PONTO da odometria, o começo do
 # corredor nas corridas boas (x=153,9 y=-6,0 no log).
-M5_VOLTA_X = 153.9   # começo da volta (ir_para de ré). Toca a M2 logo no
+M5_VOLTA_X = 153.9   # começo do corredor da volta. Toca a M2 logo no
 M5_VOLTA_Y = -9.2    # começo -> Y maior
+# 09/12 noite: do fim da linha da M7 até o corredor era giro parado de ~57
+# graus, ré de 20 cm até o ponto acima e outro giro parado de ~70 para o rumo
+# 0: 3,2 a 4,9 s, e os dois giros falharam em 5 das 11 corridas de 09/12
+# (travado, derrapou, rumo 25 fora, invertido). Agora é UM arco de ré, que sai
+# no rumo da linha (M5_M7_RUMO) e chega no rumo 0 em y = M5_VOLTA_Y: o raio é
+# calculado do y medido, (y - M5_VOLTA_Y) / (1 - cos 130) = 0,609 por cm (~11,8
+# cm; nunca menos de 8). O x de chegada acompanha onde a linha acabou (~151),
+# e a ré seguinte vai até o x de sempre (M5_VOLTA_X - M5_V_RETA ~ 139), onde
+# os arcos do desvio começam. No gêmeo: 2,1 s (era 3,1; 4,3 no piso liso).
+# Pela conta, a quina traseira esquerda sobe até y~+5 (no giro parado de antes
+# ia a +8,6, o lado do trilho), a frente desce menos para o sul e a peça mole
+# passa a ~17 cm da ponta B da M7.
+# Ajuste, pela linha T da curva(-11.x, -130, 250) (deve acabar em x~151 y~-6
+# rumo ~0):
+#   toca a M2 ou passa perto dela no fim do arco -> M5_VOLTA_Y maior;
+#   traseira no trilho/carrinho -> M5_VOLTA_Y menor (mais ao sul);
+#   arco não fecha o rumo (erro > 5 na linha T) -> M5_V_VEL menor (200).
+M5_V_VEL = 250       # mm/s no arco de ré (roda de fora ~425; a 300 ela satura)
 # 07/12 17h: a volta pelo corredor reto + S batia na M5 de todo jeito (16h17,
 # 16h33, 16h48, 16h53): de ré no rumo ~0 a frente esquerda passa rente ao bloco
 # e o S joga a traseira para cima dele. Na IDA o desvio passa limpo, então a
@@ -619,8 +641,8 @@ M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 
 
 def m5():
-    andar(5)
-    andar(-5)
+    andar(M5_VAIVEM, RAPIDO)
+    andar(-M5_VAIVEM, RAPIDO)
     if M5_SUL:
         # Sobe M5_SUL no rumo -2 (1 cm de lado a cada 28,65 cm) e alinha em 0.
         # Os 2 graus entram num arco largo (raio 100, 3,5 cm), já andando:
@@ -655,9 +677,14 @@ def m5():
     # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
     # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
-    modo_giro(RELAMPAGO)
     andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
     ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
+    # 09/12 noite: os dois giros parados antes da pista (~65 e ~47 graus) saem
+    # em PRECISO. Em RELAMPAGO levavam 0,96 a 1,2 s e 0,54 a 1,16 s, passando 6
+    # a 10 graus do alvo; giros desse tamanho em PRECISO levam 0,6 a 0,85 s. O
+    # RELAMPAGO fica só da pista até o fim da linha da M7, afinadas nele.
+    virar_para(M5_PISTA_ENTRA_RUMO)
+    modo_giro(RELAMPAGO)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_ENTRA_RUMO, parar=False)
     # 2ª metade, virando andando (sem giro parado): fecha para o trilho e abre
     # de novo para o rumo dele.
@@ -681,10 +708,11 @@ def m5():
     andar(M5_M7)
     if M5_M7_VOLTA:
         andar(-M5_M7_VOLTA)
-    # Já longe da M7: ré em diagonal até o começo do corredor (ponto fixo).
-    ir_para(M5_VOLTA_X, M5_VOLTA_Y + M5_SUL, de_re=True)
-    # Volta: refaz de ré o desvio da ida (ver M5_V_RETA).
-    andar_no_rumo(-M5_V_RETA, 0, RAPIDO, parar=False)
+    modo_giro()
+    # Já longe da M7: um arco de ré só até o corredor, chegando no rumo 0
+    # (ver M5_VOLTA_Y), e a ré até onde o desvio começa (ver M5_V_RETA).
+    curva(min((posicao()[1] - M5_VOLTA_Y - M5_SUL) * 0.609, -8), -M5_M7_RUMO, M5_V_VEL)
+    andar_no_rumo(M5_VOLTA_X - M5_V_RETA - posicao()[0], 0, RAPIDO, parar=False)
     curva(-M5_V_R, M5_V_DESCE, parar=False)
     curva(-M5_V_R, M5_DESVIO_RUMO - M5_V_DESCE, parar=False)
     andar_no_rumo(-M5_V_LINHA, M5_DESVIO_RUMO, parar=False)
