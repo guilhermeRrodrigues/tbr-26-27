@@ -379,7 +379,7 @@ M5_M2_FIM_X = 132.1
 M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 150.7   # (07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 152.2   # (09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -390,6 +390,12 @@ M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm,
 # y >= -4,5 e passou limpo com y <= -5,2 (4 de 5). A entrada desce 0,9 cm
 # (0,7 cm mais longe do trilho); às 18h10 ela entrou em y = -6,0 e empurrou o
 # carrinho normalmente. Carrinho escapando do trilho -> voltar para -8,3.
+# 09/12 15h: bateu de novo com a entrada no lugar (150,6; -5,3): na 1ª reta da
+# pista o rumo foi empurrado 8,7 graus. Pedido da mesa: andar mais antes de
+# virar. A entrada vai 1,5 cm adiante e a 1ª reta sai em M5_PISTA_ENTRA_RUMO
+# (-43 em vez de -40), para acabar no mesmo ponto de antes (x~164,5 y~5,6):
+# a 2ª metade, a volta e a M7 não mudam.
+M5_PISTA_ENTRA_RUMO = -43
 M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
@@ -560,7 +566,7 @@ def m5():
         # longe da M2, ele termina o giro.
         anexo_ir_para("anexo2", M5_ANEXO, MAXIMO)
     ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
-    andar_no_rumo(M5_PISTA / 2, -40, parar=False)
+    andar_no_rumo(M5_PISTA / 2, M5_PISTA_ENTRA_RUMO, parar=False)
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_RUMO)    # vira andando, sem giro parado
     # Ré pela pista até a entrada (reta: não arrasta o carrinho) e de lá ao
     # gancho, sem girar ao lado do trilho. O ponto antes do gancho é onde o
