@@ -552,8 +552,8 @@ M5_R_CHEGA = 7       # cm de raio do arco de chegada ao gancho: o do giro sem
 #                      ré (BITOLA/2 + GIRO_SEM_RE_FOLGA_MM); só entra na conta
 #                      do ponto onde o arco começa
 M5_CHEGA_RUMO = 24   # rumo de chegada no gancho (o de sempre: 21 a 29 nos logs)
-M5_GANCHO_X = 182.8  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
-M5_GANCHO_Y = 3.5    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
+M5_GANCHO_X = 182.4  # ponto onde o arco começa, pela ODOMETRIA (ir_para): o fim
+M5_GANCHO_Y = 3.8    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 #                      herdou o erro: o arco acabou 1,9 cm longe demais do braço
 #                      e a peça mole não alcançou
 # 07/12 16h20: a peça mole passava a ~3 cm do braço (medida da mesa). A linha
@@ -561,6 +561,9 @@ M5_GANCHO_Y = 3.5    # da pista varia de x~176,4 a 179,2 e a reta fixa de 19h33
 # lado = +0,77 em X e -0,64 em Y) e agora sai em 130 cravado (era 134 nessa
 # corrida, mais ~0,7 cm). 16h30: bateu na M7; 1 cm de volta (183,2; 3,2)
 # e depois mais 0,5 (182,8; 3,5).
+# 09/12 17h (pedido da mesa): a linha mais 0,5 cm para longe do braço (182,4;
+# 3,8). A peça mole alcança o braço 0,5 cm a menos: se não alcançar, metade
+# do passo de volta (182,6; 3,65). A volta não muda (ponto fixo M5_VOLTA_X/Y).
 M5_R_M7 = 3          # cm de raio do arco que alinha com o braço. Na mesa ele
 #                      anda (-0,5; -4,1) cm (19h33); fim em x~181 y~0,6
 M5_M7_RUMO = 130     # rumo do braço da M7 (e da linha). Passa longe do braço
@@ -620,7 +623,9 @@ M5_SUL = 3.0         # cm da largada ao sul da antiga (0 = largada antiga)
 # em diagonal sobe o que a reta desceu (11,5 -> 15,1 cm; desde 07/12 é o
 # ponto M5_VOLTA_X/Y) e o corredor
 # encurta o que as duas andaram para oeste (51,5 -> 46,8).
-# Ajuste (olhe a linha T do arco, que deve parar em x~181 y~0,6):
+# Ajuste (olhe a linha T do arco, a curva(3, 106): nos logs de 09/12 ela parava
+# em x~182,5 y~2,6 e, com a linha 0,5 cm mais longe, deve parar em x~182,1
+# y~2,9):
 #   carroceria perto demais do braço  -> M5_GANCHO_X menor (1 cm afasta ~0,8);
 #   peça mole só com a ponta no braço -> M5_GANCHO_X maior;
 #   peça mole cai já depois da ponta A -> M5_GANCHO_Y maior;
