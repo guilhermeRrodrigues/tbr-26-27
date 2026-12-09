@@ -34,15 +34,43 @@ C1_RETA = 47      # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 7.8      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
-C1_SOBE = 27         # cm de ré reta (para o norte) logo depois de pegar as caixas
-C1_RE = 25           # cm de ré no rumo 0 (para oeste), depois de virar para 0
-C1_R_M5 = 8          # cm de raio do arco de ré que pega o bloco da M5
-#   Volta: ré C1_SOBE, vira para 0, ré C1_RE emendada num arco de ré de 180
-#   pelo norte (a frente, com o anexo2 abaixado, varre o bloco da M5): 120
-#   graus na velocidade normal e os 60 finais em LENTO, para não jogar o bloco.
-#   O arco termina ~2R ao sul, de frente para a base, e a reta fecha na base.
-#   No gêmeo, a ré embalada leva o robô ~13 cm mais a oeste antes de girar.
-#   O arco de ré direto até a base não tinha espaço para o bloco (27/11).
+# Volta (09/12 noite, sem robô; conferir na mesa). O caminho é o das corridas
+# boas de 08/12, pedido de um jeito que o robô consegue fazer:
+#   1. ré reta C1_SOBE para o norte (a equipe pediu ~20 cm antes de virar:
+#      girar encostado nas caixas as arrastava) emendada num arco de ré de 90
+#      que PARA no rumo 0. Acaba onde acabava a ré de 27 + giro parado
+#      (x~52 y~7,6 rumo 0). Esse giro parado em RELAMPAGO levava 1,0 a 3,5 s e
+#      em 09/12 derrapou em 9 de 9 corridas.
+#   2. ré para oeste: C1_RE em NORMAL e C1_RE_U em LENTO, para entrar devagar
+#      no U.
+#   3. o U de ré pelo norte (a frente, com o anexo2 abaixado, varre o bloco da
+#      M5): 120 graus de raio C1_R_M5 e 60 de raio C1_R_FIM em LENTO. Antes eram
+#      dois arcos de raio 8 a 300 mm/s, que pedem ~590 mm/s da roda de fora (o
+#      motor dá ~520): o rumo fechava e a distância ficava para trás. Em 08/12
+#      isso dava, na prática, um arco de ~3,5 cm (11 a 13 cm andados em vez de
+#      16,8) e um de ~9,5; com o piso liso de 09/12, nem isso. Agora os raios
+#      pedidos são os que o robô fazia, com a roda de fora abaixo de 400 mm/s.
+#   4. voltar_base de frente.
+# Alvos na linha T (médias de 08/12):
+#   curva(-7, -90, 180)      x~52   y~7,6  rumo 0
+#   curva(-3.5, -120, 120)   x~27   y~1    rumo -120
+#   curva(-9.5, -60, 150)    x~35,5 y~-2,3 rumo -178
+# Ajuste:
+#   arrasta as caixas ao sair -> C1_SOBE maior e C1_R_SAI menor, na mesma soma
+#     (os dois juntos dão os 27 cm para o norte);
+#   U muito a leste/oeste para o bloco da M5 -> C1_RE (menor = U mais a leste);
+#   U fecha muito ao norte/sul -> C1_R_FIM (maior = acaba mais ao sul);
+#   joga o bloco -> C1_V_M5 menor;
+#   algum arco não fecha o rumo (erro > 5 na linha T) -> a vel dele menor.
+# O arco de ré direto até a base não tinha espaço para o bloco (27/11).
+C1_SOBE = 20         # cm de ré reta (para o norte) logo depois de pegar as caixas
+C1_R_SAI = 7         # cm de raio do arco de ré que sai para o rumo 0
+C1_V_SAI = 180       # mm/s nele (roda de fora ~380)
+C1_RE = 12           # cm de ré no rumo 0 (para oeste) em NORMAL
+C1_RE_U = 10.4       # cm seguintes em LENTO, até o começo do U (x~29,6)
+C1_R_M5 = 3.5        # cm de raio dos primeiros 120 graus do U
+C1_V_M5 = 120        # mm/s neles (roda de fora ~385)
+C1_R_FIM = 9.5       # cm de raio dos 60 graus finais do U, em LENTO
 
 
 def coleta1():
@@ -53,15 +81,15 @@ def coleta1():
     anexo_ate_travar("anexo2", ANTI_HORARIO, forca=67, teto_ms=1500, esperar=False)
     andar(C1_FECHA)
     esperar_anexos()
-    modo_giro(RELAMPAGO)
-    # Sai das caixas de ré antes de girar (girar encostado nelas as arrastava).
-    andar(-C1_SOBE, RAPIDO)
-    virar_para(0)
-    andar(-C1_RE, RAPIDO, parar=False)
-    # De 0 para 180 anti-horário (a frente passa pelo norte), sem parar,
-    # desacelerando: o fim do giro em LENTO.
-    curva(-C1_R_M5, -120, parar=False)
-    curva(-C1_R_M5, -60, LENTO)
+    # Sai das caixas de ré antes de virar, e vira andando (ver a Volta acima).
+    andar(-C1_SOBE, parar=False)
+    curva(-C1_R_SAI, -90, C1_V_SAI)
+    andar(-C1_RE, parar=False)
+    andar(-C1_RE_U, LENTO, parar=False)
+    # De 0 para 180 anti-horário (a frente passa pelo norte), sem parar.
+    curva(-C1_R_M5, -120, C1_V_M5, parar=False)
+    sem_cravar()                    # o voltar_base já gira para a base
+    curva(-C1_R_FIM, -60, LENTO)
     # De frente para a base: volta reta e rápida (corrige o ponto).
     voltar_base()
     # Na base: termina no rumo -90.
