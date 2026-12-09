@@ -1200,6 +1200,24 @@ def teste_anexo_por_segundos():
         t.anexo("anexo2")
 
 
+@pytest.mark.parametrize("bitola", [130.0, 153.77])
+def teste_gemeo_curva_depois_de_reta_emendada_bate_com_a_mesa(bitola):
+    # Ida da Coleta 1, logs de 08/12 (10 corridas): andar(47, RAPIDO,
+    # parar=False) + curva(12, 90) acaba em x=59,0 y=-10,6 rumo=90,8 em ~820 ms.
+    # O firmware estica a trajetória mais curta do curve para as duas acabarem
+    # juntas (pbio_trajectory_stretch). Sem isso o gêmeo acabava a distância
+    # com o rumo a ~10 graus do fim (x=62,9 y=-7,0 rumo=82).
+    robo = _robo_parado(4, bitola_mm=bitola)
+    t, m = robo.tbr, robo.mundo
+    assert t.andar(47, t.RAPIDO, parar=False)
+    t0 = m.t
+    assert t.curva(12, 90)
+    x, y, rumo = t.posicao()
+    assert abs(x - 59.0) < 1.5 and abs(y + 10.6) < 1.5, (x, y)
+    assert abs(rumo - 90.8) < 2.0, rumo
+    assert abs(m.t - t0 - 820) < 120, m.t - t0
+
+
 @pytest.mark.parametrize("atraso", [0, 60, 120])
 def teste_curvas_emendadas_terminam_no_rumo(atraso):
     # Mesa, 26/11 (m213): curva(parar=False) + andar(parar=False) + curva.
@@ -1915,23 +1933,36 @@ def teste_derrapagem_no_giro_reemite_mais_devagar_e_chega(perfil):
     assert t._aplicado == perfil
 
 
+def _derrapou_em_curva(m):
+    # Cada "@W,derrapou" sai dentro de um movimento, antes da linha dele: @G
+    # num giro parado, @R num curva.
+    linhas = [l[1] for l in m.log]
+    fora = []
+    for i, l in enumerate(linhas):
+        if l.startswith("@W,derrapou"):
+            dono = next((x for x in linhas[i:] if x.startswith(("@G,", "@R,"))), "")
+            if not dono.startswith("@G,"):
+                fora.append((l, dono))
+    return fora
+
+
 def teste_curva_nao_tem_vigia_de_derrapagem():
     # A vigia solta as rodas, e num arco o robô segue RETO enquanto isso
     # (09/12: a Coleta 1 andou 24 cm num arco de 17 e a M5 passou 4 cm na M7).
-    # Ela vale só nos giros parados: no piso liso a curva não a dispara e sai
-    # uma linha @R só, emendada ou parando.
+    # Ela vale só nos giros parados: no piso liso o arco não a dispara,
+    # emendado ou parando. (O giro parado que acerta o rumo depois de um arco
+    # que derrapou continua com ela.)
     robo = _robo_parado(4, **_LISO)
     t, m = robo.tbr, robo.mundo
     t.andar(-25, t.RAPIDO, parar=False)
     t.curva(-8, -120, parar=False)
     t.curva(-8, -60, t.LENTO)
     m.avancar(300)
-    assert _derrapadas(m) == []
-    curvas = [l[1] for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]
-    assert len(curvas) == 2, curvas
+    assert _derrapou_em_curva(m) == []
+    assert len([l for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]) == 2
     robo = _robo_parado(4, **dict(_LISO, alfa_tracao=700.0))
     robo.tbr.curva(8, 120)
-    assert _derrapadas(robo.mundo) == []
+    assert _derrapou_em_curva(robo.mundo) == []
 
 
 def teste_derrapagem_nao_dispara_depois_de_passar_do_alvo():

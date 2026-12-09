@@ -179,10 +179,12 @@ class Trajetoria:
         self.vmax = 0.0
         self.acel = 1.0
         self.terminou = True
+        self.plano = None       # trajetória esticada (ver esticar)
 
     def iniciar_taxa(self, pos, vel, alvo_vel, acel):
         if self.modo == Trajetoria.PARADA:
             self.pos, self.vel = pos, vel
+        self.plano = None
         self.modo = Trajetoria.TAXA
         self.vmax = alvo_vel
         self.acel = acel
@@ -191,11 +193,83 @@ class Trajetoria:
     def iniciar_alvo(self, pos, vel, alvo, vmax, acel, passa=False):
         if self.modo == Trajetoria.PARADA:
             self.pos, self.vel = pos, vel
+        self.plano = None
         self.modo = Trajetoria.PASSA if passa else Trajetoria.ALVO
         self.alvo = alvo
         self.vmax = abs(vmax)
         self.acel = acel
         self.terminou = False
+
+    def _tempos(self, dt=0.001):
+        """(t1, t2, t3) desta trajetória, simulada numa cópia: fim da
+        aceleração, começo da frenagem e fim (segundos). O fim é quando a
+        velocidade cai a 2% do pico: a cauda em que o gerador se arrasta até o
+        alvo não é movimento (e dura diferente em mm e em graus)."""
+        c = Trajetoria()
+        c.__dict__.update(self.__dict__)
+        v = [c.vel]
+        while not c.terminou and len(v) < 60000:
+            c.passo(dt)
+            v.append(c.vel)
+        n = len(v) - 1
+        if self.modo == Trajetoria.ALVO:
+            pico = max(abs(x) for x in v)
+            while n > 1 and abs(v[n]) < 0.02 * pico:
+                n -= 1
+        eps = self.acel * dt * 0.25
+        i1 = 0
+        if n:
+            s0 = 1.0 if v[1] >= v[0] else -1.0
+            while i1 < n and (v[i1 + 1] - v[i1]) * s0 > eps:
+                i1 += 1
+        i2 = n
+        if self.modo == Trajetoria.ALVO:
+            while i2 > i1 and abs(v[i2 - 1]) - abs(v[i2]) > eps:
+                i2 -= 1
+        return i1 * dt, i2 * dt, n * dt
+
+    def esticar(self, lider):
+        """pbio_trajectory_stretch: esta trajetória passa a ter os tempos da
+        `lider` (a mais longa das duas de um curve), andando o mesmo que antes.
+        Sem isto a mais curta acabava antes: numa curva depois de uma reta
+        emendada a distância chegava com o rumo ainda a ~10 graus do fim."""
+        t1, t2, t3 = lider._tempos()
+        if t3 <= 0:
+            return
+        w0 = self.vel
+        d = self.alvo - self.pos
+        if self.modo == Trajetoria.PASSA:
+            t2 = t3
+            wt = (2.0 * d - w0 * t1) / (2.0 * t3 - t1)
+        else:
+            wt = (2.0 * d - w0 * t1) / (t3 + t2 - t1)
+        self.plano = [0.0, t1, t2, t3, self.pos, w0, wt]
+
+    def _passo_plano(self, dt):
+        pl = self.plano
+        pl[0] += dt
+        t, t1, t2, t3, p0, w0, wt = pl
+        if t >= t3:
+            self.plano = None
+            self.pos = self.alvo
+            self.terminou = True
+            if self.modo == Trajetoria.ALVO:
+                self.vel = 0.0
+            else:
+                self.vel = wt
+                self.modo = Trajetoria.TAXA
+                self.vmax = self.vel
+        elif t < t1:
+            self.vel = w0 + (wt - w0) * t / t1
+            self.pos = p0 + w0 * t + (wt - w0) * t * t / (2.0 * t1)
+        elif t < t2:
+            self.vel = wt
+            self.pos = p0 + (w0 + wt) * t1 / 2.0 + wt * (t - t1)
+        else:
+            u = t - t2
+            self.vel = wt * (1.0 - u / (t3 - t2))
+            self.pos = (p0 + (w0 + wt) * t1 / 2.0 + wt * (t2 - t1) + wt * u
+                        - wt * u * u / (2.0 * (t3 - t2)))
 
     def passo(self, dt):
         if self.modo == Trajetoria.TAXA:
@@ -206,6 +280,8 @@ class Trajetoria:
         elif self.modo in (Trajetoria.ALVO, Trajetoria.PASSA):
             if self.terminou:
                 return
+            if self.plano:
+                return self._passo_plano(dt)
             resta = self.alvo - self.pos
             s = 1.0 if resta >= 0 else -1.0
             if self.modo == Trajetoria.ALVO:
@@ -586,19 +662,27 @@ class ControleDB:
                                self.taxa_giro, self.acel_giro, passa)
 
     def curve(self, raio_mm, graus, passa=False):
+        """drivebase.c (pbio_drivebase_drive_relative): a distância parte com a
+        velocidade e a aceleração das retas, o rumo com a taxa e a aceleração
+        dos giros, e a trajetória mais curta é esticada para os tempos da mais
+        longa (pbio_trajectory_stretch): as duas acabam juntas."""
         self._ligar()
         comp = abs(raio_mm) * abs(graus) * GRAU
         sentido_d = 1.0 if raio_mm >= 0 else -1.0
-        t_min = max(comp / self.vel_reta, abs(graus) / self.taxa_giro, 1e-3)
-        vel = comp / t_min
-        taxa = abs(graus) / t_min
-        k = taxa / vel if vel else 1.0
         base_d = self.dist.pos if self.dist.modo != Trajetoria.PARADA else self.dist_med()
         base_r = self.rumo.pos if self.rumo.modo != Trajetoria.PARADA else self.rumo_med()
         self.dist.iniciar_alvo(self.dist_med(), self.vel_med(), base_d + sentido_d * comp,
-                               vel, self.acel_reta, passa)
+                               self.vel_reta, self.acel_reta, passa)
         self.rumo.iniciar_alvo(self.rumo_med(), self.taxa_med(), base_r + graus,
-                               taxa, self.acel_reta * k if vel else self.acel_giro, passa)
+                               self.taxa_giro, self.acel_giro, passa)
+        if self.dist._tempos()[2] >= self.rumo._tempos()[2]:
+            lider, outra = self.dist, self.rumo
+        else:
+            lider, outra = self.rumo, self.dist
+        outra.esticar(lider)
+        # A líder vira o mesmo trapézio (os próprios tempos): as duas ficam
+        # proporcionais a cada instante, como no firmware.
+        lider.esticar(lider)
 
     def desligar(self):
         """Controle desligado sem mexer nas rodas (um motor foi comandado sozinho)."""
