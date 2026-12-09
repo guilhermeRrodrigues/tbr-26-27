@@ -498,9 +498,14 @@ M5_V_RETA = 15       # cm de ré no rumo 0 antes de descer (x~154 -> 139)
 # os arcos descem mais: a reta de ré fica ~4 cm a sudoeste (2,5 além da linha
 # da ida), com o fundo em x~114 y~-11,6.
 M5_V_R = 25          # cm de raio dos dois arcos do desvio (ida: ~37)
-M5_V_DESCE = -30     # rumo no fim do 1º arco (-21 -> -30). Ainda bate na M5
+M5_V_DESCE = -32     # rumo no fim do 1º arco (-21 -> -30). Ainda bate na M5
 #                      -> -34 (cada 4 graus = ~1,7 cm mais longe); toca algo
 #                      ao sul -> -26
+#                      09/12 15h10: -32 (no simulador, 2 graus = 1,5 cm
+#                      mais longe da M5, e não 0,85). A ré em diagonal foi
+#                      empurrada 5,3 graus e a volta começou 1,9 cm a oeste;
+#                      a reta do desvio passou em y=-7,8 (x~100) e pegou na
+#                      M5. Nas voltas limpas ela passa em y de -8,6 a -12,7.
 M5_V_LINHA = 14.9    # cm de ré na reta do desvio (rumo M5_DESVIO_RUMO), de
 #                      x~103 y~-9 até x~90 y~-2
 M5_V_R2 = 25         # cm de raio da curva que volta ao rumo 0 (fim: x~78 y~0,6)
