@@ -152,8 +152,13 @@ M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 26.9      # cm em NORMAL na diagonal, antes do arco
 M4C_ARCO = 27        # cm em LENTO, por baixo do arco
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
-M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais 10 no rumo 3)
-M4C_RE = 35.4        # cm de ré reto na M8, até o começo da curva de volta
+M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
+# 09/12 (pedido da mesa): a entrega dos funcionários 2 cm mais funda (M4C_FIM
+# 10 -> 12). Entrega curta ou funda demais -> M4C_FIM. A volta da saída 3 parte
+# de onde o robô parou, então não muda; na m4_e_m8 a ré cresce igual (M4C_RE
+# 35,4 -> 37,4).
+M4C_FIM = 12         # cm finais até a M8, no rumo 3
+M4C_RE = 37.4        # cm de ré reto na M8, até o começo da curva de volta
 M4C_R3 = 15          # cm de raio da curva de ré de 43 graus para a diagonal
 M4C_VOLTA = 30       # cm de ré em NORMAL na diagonal, por baixo do arco
 
@@ -169,14 +174,14 @@ def _m4_lado(onde, sul=0):
 
 
 def _m4_ate_m8(sul=0, curva_volta=True):
-    # Ida até a M8 e o começo da volta (ré reto e curva de ré para a diagonal),
-    # igual para a m4_e_m8 e para a m4_m1_m3.
+    # Ida até a M8 e, na m4_e_m8, o começo da volta (ré reto e curva de ré
+    # para a diagonal). A ida é igual para a m4_e_m8 e para a m4_m1_m3.
     # sul = cm que a largada fica ao sul da de sempre. Para cair na MESMA
     # diagonal da mesa, a reta encurta sul/tan(40) e a diagonal alonga
     # sul/sen(40); daí em diante o caminho na mesa é o mesmo (na odometria,
     # tudo aparece `sul` cm mais ao norte).
-    # curva_volta=False: para depois da ré da M8 (sem a curva de ré) e devolve
-    # o ponto "ida2" (logo depois do arco), para a volta refazer a linha da ida.
+    # curva_volta=False: para na M8, sem ré nenhuma, e devolve o ponto "ida2"
+    # (logo depois do arco), para a volta refazer a linha da ida.
     andar_no_rumo(M4C_RETA1 - sul * 1.192, 0, parar=False)
     curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG + sul * 1.556, -40, parar=False)
@@ -186,14 +191,13 @@ def _m4_ate_m8(sul=0, curva_volta=True):
     ida2 = posicao()
     curva(M4C_R2, 40, parar=False)
     andar(M4C_M8, parar=False)
-    andar_no_rumo(10, 3)
+    andar_no_rumo(M4C_FIM, 3)
     # Funcionários entregues na Área Industrial: avisa o Dispositivo Maker
     # (o broadcast segue sozinho; o robô não espera).
     avisar_maker()
     # Volta: ré reto (solta os funcionários sem girar encostado neles), curva
     # de ré para a diagonal e a diagonal por baixo do arco, sem parar.
     if not curva_volta:
-        andar(-M4C_RE)
         return ida2
     andar(-M4C_RE, parar=False)
     curva(-M4C_R3, -43, parar=False)
@@ -263,7 +267,8 @@ def m4_e_m8():
 # ou longa -> M4N_EMPURRA.
 M4N_MEDE = False     # True = para no rumo 0 ao lado da gangorra; False = inteira
 M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 0
-# 07/12: a volta passou a ser por PONTOS da odometria. No log das 15h07 a curva
+# 07/12 (trocada em 09/12 pela volta contínua, ver M4V_ abaixo; hoje é só a
+# reserva dela): a volta passou a ser por PONTOS da odometria. No log das 15h07 a curva
 # de ré emendada depois da M8 travou (virou 13 dos 43 graus, erro -29,5) e a
 # ré da diagonal virou o resto andando, torta por baixo do arco; a parada da
 # gangorra caiu 14 cm ao norte. Agora: ré da M8 parando, ré até o ponto "ida2"
@@ -284,17 +289,73 @@ M4N_EMPURRA = 32     # cm em LENTO no rumo 0, até o fim do empurrão (x~67,5)
 # o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
 # continuam na conta da largada antiga; os "m4n ..." do log saem com y + 3.
 M4N_SUL = 3.0        # cm da largada ao sul da antiga (0 = largada antiga)
+# 09/12: a volta da M8 até a linha do arco virou UM movimento contínuo, que já
+# chega alinhado antes dos pés. Do jeito de 07/12 o robô parava no ponto "ida2"
+# e girava ali, parado, até 73 graus (log de 08/12 17h10), com a traseira (13
+# cm) ao lado do pé esquerdo do arco: a quina traseira esquerda passava a ~12,5
+# cm da linha, e na ida, que não bate, ela não passa de ~11. Além disso a ré
+# saía com o resto do giro (até 3,6 graus) para corrigir já debaixo do arco.
+# Agora, sem parar: ré reta curta (solta os funcionários sem girar encostado
+# neles), arco suave que abre o rumo para M4V_RUMO, reta de ré e arco de raio
+# M4V_R que entra na diagonal no rumo -40. A reta do meio é CALCULADA da
+# posição medida, para o arco acabar em cima da linha da
+# ida, uns 4 cm ANTES do "ida2" (a M8 varia ~3 cm de lado de uma corrida para
+# outra e isso não muda onde ele entra na linha). Daí para a frente é a ida
+# de trás para a frente: a quina traseira fica ~1,5 cm por dentro de onde a
+# ida passa. Debaixo do arco vai em M4V_VEL e depois acelera.
+# Se a emenda acabar a mais de 2,5 cm da linha ou a mais de 5 graus de -40
+# (batida, curva que não virou), ele para e volta ao jeito de 07/12: ré até o
+# "ida2" e giro parado. No log aparece um ir_para(..., de_re=True) depois.
+# Ajuste, pela linha "m4 volta" do log (cm à direita de onde devia passar, e
+# o rumo, no fim do arco; o normal é até 1 cm e de -39 a -42):
+#   bate no pé ESQUERDO do robô na volta -> M4V_LADO maior (volta mais à
+#       direita da ida); no DIREITO -> menor (negativo = à esquerda);
+#   ainda girando quando a traseira chega nos pés -> M4V_RUMO maior (alinha
+#       mais cedo; cada grau dá ~0,4 cm);
+#   passa perto de alguma coisa ao norte, entre a M8 e o arco -> M4V_RUMO menor;
+#   arrasta os funcionários ao sair da M8 -> M4V_SOLTA maior (e M4V_RUMO +1
+#       para cada 2 cm, para não alinhar mais tarde);
+#   rumo longe de -40 no "m4 volta" -> M4V_VEL menor.
+M4V_SOLTA = 7        # cm de ré reta na M8, antes de começar a virar
+M4V_RUMO = 22        # rumo da reta de ré entre os dois arcos (o 1º tem raio 20)
+M4V_R = 12           # cm de raio do arco que entra na diagonal (o da ida)
+M4V_LADO = 0.0       # cm à direita da linha da ida por onde a volta passa
+M4V_VEL = 200        # mm/s dos arcos e da passagem por baixo do arco
+M4V_ARCO = 35        # cm de ré em M4V_VEL, da entrada na linha até livrar o arco
 
 
 def m4_m1_m3():
     xa, ya, _ = _m4_ate_m8(M4N_SUL, curva_volta=False)
-    # Volta pela linha da ida: ré até o ponto "ida2" e giro parado para -40.
-    ir_para(xa, ya, de_re=True)
+    # Da M8 até passar de ré por baixo do arco, pela linha da ida (rumo -40
+    # pelo ponto xa, ya, o "ida2"). Ver o comentário de 09/12 acima.
+    andar(-M4V_SOLTA, M4V_VEL, parar=False)
+    curva(-20, M4V_RUMO - 3, M4V_VEL, parar=False)
+    # Reta até onde o arco de raio M4V_R acaba em cima da linha: o arco anda
+    # R.(1 - cos) de lado, e a reta, sen por cm (ângulo = rumo + 40). O rumo
+    # da conta é o meio entre o medido e o pedido: no fim do arco o medido
+    # ainda vem atrás, e a reta termina de chegar no pedido.
+    x, y, r = posicao()
+    a = ((r + M4V_RUMO) / 2 + 40) * pi / 180
+    d = ((x - xa) * 0.643 - (y - ya) * 0.766 - M4V_LADO - M4V_R * (1 - cos(a))) / sin(a)
+    andar(-max(d, 2), M4V_VEL, parar=False)
+    curva(-M4V_R, -40 - M4V_RUMO, M4V_VEL, parar=False)
+    x, y, r = posicao()
+    d = (x - xa) * 0.643 - (y - ya) * 0.766 - M4V_LADO
+    # k = quanto o y desce por cm de ré: 0,643 no rumo -40. Emendada, a ré
+    # segue no rumo em que o robô chegou (perto de -40), e a conta usa o medido.
+    k = 0.643
+    if abs(d) > 2.5 or abs(r + 40) > 5:
+        ir_para(xa, ya, de_re=True)
+    else:
+        andar_no_rumo(-M4V_ARCO, -40, M4V_VEL, parar=False)
+        k = sin(-rumo() * pi / 180)
+    # Só depois do comando: parado no print, o robô seguiria girando.
+    print("m4 volta", d, r)
     # A curva de ré de 40 graus anda 2R.sen(20) no rumo -20: 0,643R para oeste
-    # e 0,234R para o sul. A ré na diagonal (0,643 de y por cm) termina onde a
-    # curva deixa o robô em y = M4N_PARA_Y.
+    # e 0,234R para o sul. A ré na diagonal termina onde a curva deixa o robô
+    # em y = M4N_PARA_Y.
     y_curva = M4N_PARA_Y + M4N_R * 0.234
-    andar_no_rumo(-(posicao()[1] - y_curva) / 0.643, -40)
+    andar_no_rumo(-(posicao()[1] - y_curva) / k, -40)
     _m4_lado("volta", M4N_SUL)
     curva(-M4N_R, 40)
     print("m4n mede", posicao())
