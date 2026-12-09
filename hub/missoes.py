@@ -265,7 +265,10 @@ M4N_PARA_X = 10.0    # parada ao lado da gangorra, rumo 0, pela ODOMETRIA (y já
 M4N_PARA_Y = -19.7   # com M4N_SUL). Longe da gangorra -> Y menor (mais ao sul)
 M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
 M4N_Y = -38.0        # (ir_para): no meio da rampa, antes de encostar nela
-M4N_EMPURRA = 32     # cm em LENTO no rumo 0, até o fim do empurrão (x~67,5)
+M4N_EMPURRA = 32     # cm no rumo 0, até o fim do empurrão (x~67,5). 09/12: em
+#                      NORMAL (era LENTO, 2,6 s; a equipe liberou só o empurrão,
+#                      a diagonal sobre a gangorra segue em LENTO). Joga os
+#                      blocos da rampa -> LENTO de volta no andar_no_rumo dele
 # 03/12 noite: esta saída passa a largar 3 cm mais ao sul (à direita do robô,
 # lado da M1/M3/M2). A ida compensa (reta 3,6 cm menor, diagonal 4,7 maior) e
 # o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
@@ -359,13 +362,15 @@ def m4_m1_m3():
     print("m4n parada", posicao())
     ir_para(M4N_X, M4N_Y + M4N_SUL, LENTO)
     print("m4n na rampa", posicao())
-    andar_no_rumo(M4N_EMPURRA, 0, LENTO)
+    andar_no_rumo(M4N_EMPURRA, 0)
     print("m4n fim", posicao())
-    # Volta à base (04/12): giro curto de ~25 graus em RELAMPAGO e ré reta
-    # até a largada. A reta passa ~8 cm ao norte de onde o robô parou ao lado
-    # da gangorra, longe dela. (De frente o giro seria de ~155 graus; o arco
-    # de ré direto, raio ~86, passaria por cima da gangorra.)
-    modo_giro(RELAMPAGO)
+    # Volta à base (04/12): giro curto de ~25 graus e ré reta até a largada.
+    # A reta passa ~8 cm ao norte de onde o robô parou ao lado da gangorra,
+    # longe dela. (De frente o giro seria de ~155 graus; o arco de ré direto,
+    # raio ~86, passaria por cima da gangorra.)
+    # 09/12: o giro saiu do RELAMPAGO. Nos logs ele levava 0,86 a 1,26 s
+    # "oscilando" (e derrapou no piso liso); os giros de 30 graus em PRECISO
+    # desta mesma saída levam 0,47 a 0,8 s.
     voltar_base(RAPIDO, de_re=True)
 
 
