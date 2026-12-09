@@ -480,9 +480,11 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
             g = db.angle()
             a = r - dp_r
             # (g - dp_g) / a = a fração do giro das rodas que virou giro do robô.
-            # Só longe do rumo final (_alvo): perto dele o robô passa do alvo e
-            # volta, e na inversão as rodas andam sem o rumo mudar.
-            if (abs(a) >= _DP[2] and abs(_alvo - g) > _DP[7]
+            # Só ANTES do alvo e longe dele: perto, o robô passa do alvo e
+            # volta, e na inversão as rodas andam sem o rumo mudar; já além
+            # do alvo, as rodas freiam de volta e soltá-las deixava o robô
+            # seguir girando (M5, 09/12 17h24: foi a 99 graus além).
+            if (abs(a) >= _DP[2] and (alvo - g) * s > _DP[7]
                     and (g - dp_g) * a < _DP[3] * a * a):
                 motivo = "derrapou"
                 break

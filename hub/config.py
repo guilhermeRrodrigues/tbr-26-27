@@ -235,9 +235,10 @@ DESVIO_PCT = 0.05           # fração da reta pedida
 #            fator ao quadrado (é a aceleração que arranca a roda do piso)
 #   solta    ms, no máximo, com as rodas soltas esperando voltarem a agarrar
 #   agarrou  ...ou até o giro das rodas ficar a estes graus/s do giroscópio
-#   longe    a vigia só vale a mais que estes graus do rumo final: perto dele
-#            o robô passa do alvo e volta, e nessa inversão as rodas andam
-#            sem o rumo mudar (não é derrapagem)
+#   longe    a vigia só vale ANTES do alvo e a mais que estes graus dele:
+#            perto, o robô passa do alvo e volta, e nessa inversão as rodas
+#            andam sem o rumo mudar (não é derrapagem); além do alvo, as
+#            rodas estão freando e não podem ser soltas
 #          vezes  ms  minimo fracao fator solta agarrou longe
 DERRAPA = (2,     150, 8.0,  0.4,   0.7,  250,  30,     15)
 

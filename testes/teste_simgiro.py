@@ -1894,6 +1894,31 @@ def teste_curva_nao_tem_vigia_de_derrapagem():
     assert _derrapadas(robo.mundo) == []
 
 
+def teste_derrapagem_nao_dispara_depois_de_passar_do_alvo():
+    # M5, 09/12 17h24: o robô passou 43 graus do alvo, as rodas freavam de
+    # volta e a vigia as soltou; ele seguiu girando até 99 graus além. A
+    # vigia só vale ANTES do alvo. Aqui um empurrão no meio do giro (piso
+    # liso) joga o robô para além dos 90: nenhum "derrapou" pode sair com o
+    # resto negativo (robô já além do alvo).
+    robo = _robo_parado(4, **_LISO)
+    t, m = robo.tbr, robo.mundo
+    feito = []
+    avancar = m.avancar
+
+    def com_empurrao(ms):
+        avancar(ms)
+        if not feito and m.theta >= 40:
+            feito.append(1)
+            m.w += 500
+
+    m.avancar = com_empurrao
+    t.virar_para(90)
+    m.avancar = avancar
+    assert feito and m.theta > 150, m.theta          # passou mesmo do alvo
+    alem = [l for l in _derrapadas(m) if l.startswith("@W,derrapou a -")]
+    assert alem == [], _derrapadas(m)
+
+
 def teste_derrapagem_desiste_depois_das_reducoes():
     # Piso sem tração nenhuma para girar: reduz DERRAPA[0] vezes e a tentativa
     # seguinte vai até o fim pelo caminho antigo (teto ou travado), sem laço.
