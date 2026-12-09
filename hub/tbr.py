@@ -441,13 +441,12 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                antes da distância, e esperar a distância era seguir girando.
     curto:     giro curto (GIRO_SEM_ESPERA): sai "ok" nesse ms, quando a
                trajetória do firmware já chegou ao alvo, assentado ou não.
-    derrapa:   liga a vigia de DERRAPAGEM (config.DERRAPA): a cada janela
-               compara quanto as rodas viraram o rumo (encoders) com quanto
-               o robô virou (giroscópio). Rodas virando e o robô menos que a
-               fração combinada disso, ainda longe do rumo final (_alvo, que
-               quem chama já pôs no fim do movimento): sai "derrapou", com as
-               rodas já agarradas de novo, e quem chamou reemite o resto mais
-               devagar (_derrapou).
+    derrapa:   liga a vigia de DERRAPAGEM (config.DERRAPA), só nos giros
+               parados: a cada janela compara quanto as rodas viraram o rumo
+               (encoders) com quanto o robô virou (giroscópio). Rodas virando
+               e o robô menos que a fração combinada disso, ainda longe do
+               alvo: sai "derrapou", com as rodas já agarradas de novo, e o
+               _virar reemite o resto mais devagar (_derrapou).
     → (motivo, ms, passou). motivo: "ok", "encostou", "teto", "travado",
     "invertido", "derrapou". Nos quatro últimos as rodas ficam soltas.
     """
@@ -597,18 +596,17 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     return motivo, cron.time(), passou
 
 
-def _derrapou(n, vel, taxa, acel):
-    # DERRAPOU (motivo do _esperar): as rodas giravam e o robô não acompanhava.
-    # Elas já foram soltas e voltaram a agarrar; aqui entra a n-ésima redução
-    # para o que falta do movimento, que quem chamou reemite: velocidades x
+def _derrapou(n, taxa, acel):
+    # DERRAPOU (motivo do _esperar) num giro parado: as rodas giravam e o robô
+    # não acompanhava. Elas já foram soltas e voltaram a agarrar; aqui entra a
+    # n-ésima redução para o que falta do giro, que o _virar reemite: taxa x
     # fator^n, aceleração do giro x fator^2n (é ela que arranca a roda do
     # piso) e os ganhos do PRECISO (os do RELAMPAGO puxam as rodas com mais
     # força pelo mesmo erro). A trajetória nova parte do rumo MEDIDO, sem o
     # erro acumulado que fazia o firmware acelerar ainda mais as rodas.
-    # vel: mm/s de uma curva; None num giro parado.
     f = _DP[4] ** n
     _aviso("derrapou a %.1f do rumo: segue a %d%%" % (_alvo - db.angle(), f * 100))
-    _ajustar(vel and max(config.VEL_MIN, vel * f), None, taxa * f, acel * f * f)
+    _ajustar(None, None, taxa * f, acel * f * f)
     _aplicar_perfil(PRECISO)
 
 
@@ -679,7 +677,7 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
             if motivo != "derrapou":
                 break
             n += 1
-            _derrapou(n, None, taxa, acel)
+            _derrapou(n, taxa, acel)
             db.turn(alvo, then=Stop.HOLD, wait=False, absolute=True)
             _segura = True
         if n:
@@ -1294,43 +1292,24 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
     _ajustar(vel, config.ACEL_RETA, perfil[7], perfil[8])
     then = Stop.HOLD if parar else Stop.NONE
     d0 = db.distance()
+    # curve(raio, ângulo) do firmware: raio negativo anda de ré e inverte o
+    # sentido do ângulo. Aqui `graus` é sempre quanto o rumo muda.
+    if r < 0:
+        db.curve(r, -g, then=then, wait=False)
+    else:
+        db.curve(r, g, then=then, wait=False)
+    _alvo = final
+    _segura = True
     comp = abs(r) * abs(g) * pi / 180.0
-    ms = 0
-    n = 0
-    while True:
-        c = abs(r) * abs(g) * pi / 180.0
-        fim = db.distance() + (c if r >= 0 else -c)
-        # curve(raio, ângulo) do firmware: raio negativo anda de ré e inverte o
-        # sentido do ângulo. Aqui `graus` é sempre quanto o rumo muda.
-        if r < 0:
-            db.curve(r, -g, then=then, wait=False)
-        else:
-            db.curve(r, g, then=then, wait=False)
-        _alvo = final
-        _segura = True
-        motivo, t, _ = _esperar(_teto(c / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7]),
-                                progresso=config.STALL_ABORTA_MS,
-                                minimo=config.PROGRESSO_MIN_MM, fim=fim,
-                                passa=0 if parar else (1 if r >= 0 else -1),
-                                passa_rumo=None if parar else (final, 1 if g >= 0 else -1),
-                                derrapa=n < _DP[0])
-        ms += t
-        if motivo != "derrapou":
-            break
-        # DERRAPOU (ver _derrapou): o resto do arco, no mesmo raio, é reemitido
-        # mais devagar a partir do rumo medido. O fim é cravado como o de uma
-        # curva emendada (_ref_solta).
-        n += 1
-        _ref_solta = True
-        t = final - _inteiro(db.angle())
-        if t * g <= 0:
-            motivo = "ok"           # o rumo já chegou: não sobra arco
-            break
-        g = t
-        _derrapou(n, vel, perfil[7], perfil[8])
-    if n:
-        _ajustar(None, None, perfil[7], perfil[8])
-        _aplicar_perfil(_modo)
+    teto = _teto(comp / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7])
+    fim = d0 + (comp if r >= 0 else -comp)
+    # Sem a vigia de derrapagem: ela solta as rodas, e num arco o robô segue
+    # RETO enquanto isso (09/12: a Coleta 1 andou 24 cm num arco de 17 e a M5
+    # passou 4 cm na M7). Arco que derrapa se resolve com vel menor na saída.
+    motivo, ms, _ = _esperar(teto, progresso=config.STALL_ABORTA_MS,
+                             minimo=config.PROGRESSO_MIN_MM, fim=fim,
+                             passa=0 if parar else (1 if r >= 0 else -1),
+                             passa_rumo=None if parar else (final, 1 if g >= 0 else -1))
     if not parar:
         _ref_solta = True
     if motivo == "encostou":

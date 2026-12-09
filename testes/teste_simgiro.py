@@ -1875,40 +1875,23 @@ def teste_derrapagem_no_giro_reemite_mais_devagar_e_chega(perfil):
     assert t._aplicado == perfil
 
 
-def teste_derrapagem_na_curva_de_re_emendada_fecha_o_rumo():
-    # A volta da Coleta 1 (09/12): ré embalada, arco de ré de raio 8 sem parar
-    # e o resto em LENTO. Sem a vigia o arco vira metade do pedido.
-    def volta(config):
-        robo = _robo_parado(4, config=config, **_LISO)
-        t, m = robo.tbr, robo.mundo
-        t.andar(-25, t.RAPIDO, parar=False)
-        t.curva(-8, -120, parar=False)
-        ok = t.curva(-8, -60, t.LENTO)
-        m.avancar(300)
-        return robo, ok
-
-    sem, _ = volta(_SEM_VIGIA)
-    assert abs(_norm(sem.mundo.theta - 180)) > 20, sem.mundo.theta
-    com, ok = volta(None)
-    m = com.mundo
-    assert ok and _derrapadas(m)
-    assert abs(_norm(m.theta - 180)) < 2.0, m.theta
-    assert abs(_norm(com.tbr.rumo() - 180)) < 2.0
-    # O @R da curva soma as tentativas e continua uma linha só por comando.
-    curvas = [l[1] for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]
-    assert len(curvas) == 2 and all(c.split(",")[8] == "1" for c in curvas), curvas
-
-
-def teste_derrapagem_na_curva_que_para_crava_o_rumo():
-    robo = _robo_parado(4, **dict(_LISO, alfa_tracao=700.0))
+def teste_curva_nao_tem_vigia_de_derrapagem():
+    # A vigia solta as rodas, e num arco o robô segue RETO enquanto isso
+    # (09/12: a Coleta 1 andou 24 cm num arco de 17 e a M5 passou 4 cm na M7).
+    # Ela vale só nos giros parados: no piso liso a curva não a dispara e sai
+    # uma linha @R só, emendada ou parando.
+    robo = _robo_parado(4, **_LISO)
     t, m = robo.tbr, robo.mundo
-    assert t.curva(8, 120)
+    t.andar(-25, t.RAPIDO, parar=False)
+    t.curva(-8, -120, parar=False)
+    t.curva(-8, -60, t.LENTO)
     m.avancar(300)
-    assert _derrapadas(m)
-    assert abs(m.theta - 120) < 1.5, m.theta
-    # A referência do firmware ficou no alvo (o fim foi cravado).
-    assert abs(_ref_rumo(t) - t._alvo) < 0.01
-    assert t._cfg[2:] == [t._perfis[t.PRECISO][7], t._perfis[t.PRECISO][8]]
+    assert _derrapadas(m) == []
+    curvas = [l[1] for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]
+    assert len(curvas) == 2, curvas
+    robo = _robo_parado(4, **dict(_LISO, alfa_tracao=700.0))
+    robo.tbr.curva(8, 120)
+    assert _derrapadas(robo.mundo) == []
 
 
 def teste_derrapagem_desiste_depois_das_reducoes():

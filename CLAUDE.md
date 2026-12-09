@@ -23,7 +23,7 @@ Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase 
 
 | Caminho | Papel |
 |---|---|
-| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, posição, anexos por nome, telemetria `@`, vigia de desvio: `desvios()` e `exigir_rota()`, vigia de derrapagem: `config.DERRAPA`) |
+| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, posição, anexos por nome, telemetria `@`, vigia de desvio: `desvios()` e `exigir_rota()`, vigia de derrapagem, só nos giros parados: `config.DERRAPA`) |
 | `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas; largada corrigida nas saídas com leitura esperada (4º item de `SAIDAS`, `LARGADA_CORRIGE`) |
 | `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage v3 (MAGIC 0xCB, blocos com crc8: geom, cor reservado, preciso, relampago). A v3 invalida a calibração do CoopBot: no robô novo, refaça P, G, R, B e K |
 | `hub/missoes.py` / `hub/saidas.py` | Código do usuário (hoje, esqueleto vazio) |

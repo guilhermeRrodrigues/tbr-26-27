@@ -206,12 +206,15 @@ DESVIO_RUMO = 10.0          # graus
 DESVIO_CM = 1.5             # cm
 DESVIO_PCT = 0.05           # fração da reta pedida
 
-# --- Vigia de derrapagem (giros comuns e curva) -----------------------------------
+# --- Vigia de derrapagem (só giros parados) ---------------------------------------
 # A cada janela a linguagem compara quanto as RODAS viraram o rumo (pelos
 # encoders) com quanto o ROBÔ virou (giroscópio). Rodas virando e o robô bem
 # menos é derrapagem: as rodas são soltas até pararem de patinar e o resto do
-# giro ou da curva é reemitido mais devagar e com os ganhos do PRECISO. No
-# log: `@W,derrapou a <graus que faltam> do rumo: segue a <%>`.
+# giro é reemitido mais devagar e com os ganhos do PRECISO. No log:
+# `@W,derrapou a <graus que faltam> do rumo: segue a <%>`.
+# NÃO vale no `curva` (09/12 16h45 valia): soltar as rodas com o robô andando
+# o faz seguir reto. Na Coleta 1 o arco de ré andou 24 cm em vez de 17 (3 de 3
+# corridas) e na M5 a curva do gancho passou 4 cm e bateu na M7.
 # Sem derrapagem nada muda. Não vê as duas rodas patinando IGUAL numa reta (o
 # rumo não muda), nem o robô travado com as rodas paradas (isso continua
 # "travado"/"encostou").

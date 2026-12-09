@@ -106,16 +106,16 @@ except Desvio:
 
 ## Derrapagem
 
-Nos giros comuns e no `curva`, a linguagem compara a cada 150 ms quanto as **rodas** viraram o rumo (encoders) com quanto o **robô** virou (giroscópio). Rodas virando e o robô menos de 40% disso, ainda a mais de 15 graus do rumo final, é derrapagem. Aí ela:
+Nos giros parados comuns, a linguagem compara a cada 150 ms quanto as **rodas** viraram o rumo (encoders) com quanto o **robô** virou (giroscópio). Rodas virando e o robô menos de 40% disso, ainda a mais de 15 graus do rumo final, é derrapagem. Aí ela:
 
 1. solta as rodas até pararem de patinar (no máximo 0,25 s);
-2. reemite só o que falta do giro ou do arco, com a velocidade a 70% e a aceleração do giro a 49%, e com os ganhos do PRECISO;
+2. reemite só o que falta do giro, com a velocidade a 70% e a aceleração do giro a 49%, e com os ganhos do PRECISO;
 3. se derrapar de novo, reduz mais uma vez (49% e 24%). A tentativa seguinte vai até o fim sem vigia, como era antes.
 
 No log sai `@W,derrapou a <graus que faltam> do rumo: segue a <%>`, e o `tbr analisar` conta na tabela de avisos. O `@G` ou `@R` do comando continua uma linha só, com o tempo somado.
 
 - **Sem derrapagem, nenhum movimento muda.** Os números ficam em `config.DERRAPA`; o primeiro em 0 desliga a vigia.
-- **O que ela não vê:** as duas rodas patinando igual numa reta (o rumo não muda), o robô travado com as rodas paradas (continua "travado" ou "encostou"), o `virar_ate_travar`, o giro `sem_re=True` e a mudança de rumo de uma reta emendada.
+- **O que ela não vê:** as duas rodas patinando igual numa reta (o rumo não muda), o robô travado com as rodas paradas (continua "travado" ou "encostou"), o `virar_ate_travar`, o giro `sem_re=True`, a mudança de rumo de uma reta emendada e o `curva`. No `curva` ela existiu por um dia (09/12) e saiu: soltar as rodas com o robô andando o faz seguir reto, e o arco acabava mais longe e mais torto. Arco que derrapa se resolve na saída, com `vel` menor ou raio maior.
 - **A posição estimada piora numa derrapagem:** a roda que patina conta distância que o robô não andou. Depois de um `@W,derrapou`, confie no rumo e desconfie do x, y.
 - É um remendo. Derrapagem se resolve no robô: pneu limpo, peso nas rodas, apoio que não arrasta.
 
