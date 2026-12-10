@@ -19,7 +19,7 @@ if not andar(40):
     return
 ```
 
-O **botão central durante uma saída** aborta tudo e volta ao menu. A saída larga no instante em que o central é **apertado** (sem esperar soltar e sem bipe): o toque que largou não aborta, só um novo toque depois de o botão ser solto.
+O **botão central durante uma saída** aborta tudo e volta ao menu.
 
 ## Movimento
 

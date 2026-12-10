@@ -560,37 +560,6 @@ def teste_andar_com_forca_travado_desiste_e_solta():
     assert t.db.distance_control.limits()[2] == t._TORQUE_DIST   # torque devolvido
 
 
-def teste_central_que_largou_a_saida_nao_aborta_e_o_toque_seguinte_aborta():
-    # O menu larga ao APERTAR e zera tbr._solto: o dedo ainda no botão não
-    # aborta. Solto por 5 laços (50 ms), o central volta a abortar.
-    robo = _robo_parado()
-    t, m = robo.tbr, robo.mundo
-    t0 = m.t
-    aperto = [(0, 150)]
-    t.hub.buttons.pressed = lambda: ({t.Button.CENTER}
-                                     if any(a <= m.t - t0 < b for a, b in aperto) else set())
-    t._solto = 0
-    assert t.andar(10) is True                  # ~0,7 s: passa pelo aperto e pela soltura
-    assert t._solto == 5
-    t0 = m.t
-    aperto[0] = (200, 400)
-    with pytest.raises(t.SaidaAbortada):
-        t.andar(30)
-    assert 200 <= m.t - t0 < 260, m.t - t0
-
-
-def teste_repique_do_central_na_largada_nao_aborta():
-    # Solto por menos de 5 laços e apertado de novo (repique): não arma.
-    robo = _robo_parado()
-    t, m = robo.tbr, robo.mundo
-    t0 = m.t
-    t.hub.buttons.pressed = lambda: ({t.Button.CENTER}
-                                     if (m.t - t0 < 100 or 120 <= m.t - t0 < 160) else set())
-    t._solto = 0
-    assert t.andar(10) is True
-    assert t._solto == 5
-
-
 def teste_central_aborta_e_solta_as_rodas():
     robo = _robo_parado()
     t, m = robo.tbr, robo.mundo

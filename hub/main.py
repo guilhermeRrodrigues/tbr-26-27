@@ -14,10 +14,9 @@
 # Antes da 1ª saída não há referência da mesa e a luz fica verde.
 #
 #   ◀ ▶       escolhem o item
-#   central    roda a SAÍDA ao ser APERTADO (sem esperar soltar e sem bipe);
-#              N e as letras só rodam com o central SEGURADO
-#              config.MENU_SEGURAR_MS (bipa ao valer). Durante uma saída, um NOVO toque no
-#              central ABORTA e volta ao menu.
+#   central    roda a SAÍDA com um toque; N e as letras só rodam com o central
+#              SEGURADO config.MENU_SEGURAR_MS (bipa ao valer). Durante uma
+#              saída, o central ABORTA e volta ao menu.
 #   Bluetooth  encerra o programa
 #
 # Depois de uma saída completa o menu avança sozinho para a próxima. O
@@ -167,15 +166,9 @@ def _mostrar_item(item):
 def _executar(item):
     global _dono
     rotulo, nome, funcao, e_saida, nominal, _ = item
-    if e_saida:
-        # Larga ao APERTAR (10/12): esperar o dedo soltar e o bipe de 80 ms
-        # gastavam ~0,2 s do cronômetro por saída. O toque que disparou não
-        # aborta: o tbr só volta a abortar depois de ver o central solto.
-        tbr._solto = 0
-    else:
-        _soltar()                   # rotinas: o central que disparou não pode abortar
-        tbr.hub.speaker.beep(800, 80)
+    _soltar()                       # o central que disparou não pode abortar
     tbr.hub.light.on(Color.YELLOW)
+    tbr.hub.speaker.beep(800, 80)
     bat = _bateria()
     print(">>> %s %s (partida em %.1f s)" % (rotulo, nome, tbr.tempo_partida()))
     print("@S,ini,%s,%s,%.1f,%d,%d" % (rotulo, nome, tbr.tempo_partida(), bat, gc.mem_free()))
@@ -242,7 +235,6 @@ def _executar(item):
         print("AVISO: memoria livre baixa (%d bytes)" % mem)
     if 0 < _bateria() < config.BATERIA_AVISO_MV:
         print("AVISO: bateria baixa (%d mV)" % _bateria())
-    _soltar()                       # acabou com o dedo no botão: não larga a próxima
     return completa
 
 
