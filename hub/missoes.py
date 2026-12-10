@@ -545,7 +545,7 @@ M5_M2_FIM_X = 132.1
 M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 154.7   # (10/12 14h: 152,2 -> 153,7 -> 154,7, ver M5_PISTA_VOLTA; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 154.2   # (10/12 14h: 152,2 -> 153,7 -> 154,7 -> 154,2, ver M5_PISTA_VOLTA; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -601,8 +601,11 @@ M5_FECHA_RUMO = -47  # rumo no fim dos 5 cm que fecham para o trilho
 # Pedido da mesa: andar um pouco mais. Entrada mais 1 cm (154,7), e a última
 # ré acompanha pela mesma conta (+0,7 cm e 2 graus mais rasa por cm de
 # entrada): 18,9 -> 19,6 e -34 -> -32.
-M5_PISTA_VOLTA = 19.6
-M5_PISTA_VOLTA_RUMO = -32
+# 14h07 (entrada em 154,7): saída inteira, pista limpa no log, mas passou
+# demais (mesa). Meio-termo entre a que bateu (153,7) e essa: 154,2, com a
+# última ré em 19,2 e -33.
+M5_PISTA_VOLTA = 19.2
+M5_PISTA_VOLTA_RUMO = -33
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
 # mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
