@@ -530,7 +530,10 @@ M5_M2_Y = -11.2      # vira para ~70 e vai ao ponto M5_M2_FIM
 # batidas de hoje vieram com o robô largando com o dedo no botão (ver o
 # comentário da linha do arco, M4C_RETA1). Ainda bate na M5 com a largada
 # antiga -> menor (não menos que ~8: a frente precisa livrar a M2).
-M5_M2_RE = 13.5      # cm de ré depois da M2 (era 4,5 + M5_NA_M2 = 13,5)
+# 14h04 (largada ao soltar, ré 13,5): bateu de novo no bloco da M5. Hoje a ré
+# bateu com 13,5 (4 corridas) e com 11,5 e não bateu com 8,5 (13h51): não era a
+# largada. Fica em 9.
+M5_M2_RE = 9         # cm de ré depois da M2 (até 09/12: 13,5)
 # 08/12 18h: a chegada NA M2 também é um ponto da odometria (ir_para), e não
 # mais "vira para 70 e anda 9". O arco acima acaba em y de -8,1 a -8,9 quando o
 # giro do desvio passa ~6 graus e volta (13 corridas, todas as completas) e em
@@ -542,7 +545,7 @@ M5_M2_FIM_X = 132.1
 M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 153.7   # (10/12 14h: 152,2 -> 153,7, ver M5_PISTA_VOLTA; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 154.7   # (10/12 14h: 152,2 -> 153,7 -> 154,7, ver M5_PISTA_VOLTA; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -593,8 +596,13 @@ M5_FECHA_RUMO = -47  # rumo no fim dos 5 cm que fecham para o trilho
 # 18,9 e -37 -> -34).
 # Ainda bate no trilho -> M5_ENTRA_X +0,5; carrinho escapando ou passando da
 # área verde -> M5_ENTRA_X de volta e M5_PISTA menor.
-M5_PISTA_VOLTA = 18.9
-M5_PISTA_VOLTA_RUMO = -34
+# 14h04 (entrada em 153,7): o giro para -43 passou 3 graus para o lado do
+# trilho e a 1ª reta foi empurrada 11 graus (bateu no começo do trilho).
+# Pedido da mesa: andar um pouco mais. Entrada mais 1 cm (154,7), e a última
+# ré acompanha pela mesma conta (+0,7 cm e 2 graus mais rasa por cm de
+# entrada): 18,9 -> 19,6 e -34 -> -32.
+M5_PISTA_VOLTA = 19.6
+M5_PISTA_VOLTA_RUMO = -32
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
 # mole da frente esquerda (9 cm para fora, ~4,5 cm à frente do eixo) tem de
