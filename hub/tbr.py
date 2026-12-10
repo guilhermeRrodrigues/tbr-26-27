@@ -374,14 +374,26 @@ def _manter():
 _gancho = None                          # musica.tick, ligado por musica.comecar()
 
 
+# Laços seguidos com o central SOLTO (5 = armado: o central aborta). O menu
+# zera ao largar uma saída, que sai com o dedo ainda no botão: esse toque não
+# aborta, e o abortar só volta a valer com o botão solto por 5 laços (50 ms,
+# o repique do botão).
+_solto = 5
+
+
 def _checar():
     # Chamado em TODO laço: abortar, manter a pose e vigiar os anexos.
+    global _solto
     _manter()
     if _gancho is not None:
         _gancho()
     if Button.CENTER in hub.buttons.pressed():
-        parar_tudo()
-        raise SaidaAbortada()
+        if _solto > 4:
+            parar_tudo()
+            raise SaidaAbortada()
+        _solto = 0
+    elif _solto < 5:
+        _solto += 1
 
 
 def _emendado():
