@@ -34,6 +34,11 @@ C1_RETA = 47      # cm em RAPIDO até a curva
 C1_RAIO = 12         # cm, curva de 90 que para no fim (rumo firme na descida)
 C1_DESCE = 7.8      # cm da curva até a carga (os últimos C1_FECHA já fechando)
 C1_FECHA = 4         # cm finais com o anexo2 já fechando
+# 10/12 (decisão da equipe, sem robô; conferir na mesa): a ré sai com o anexo2
+# ainda terminando de fechar. Antes o robô esperava ele travar (esperar_anexos,
+# ~0,45 s parado: o anexo trava 660 a 970 ms depois de começar, nos logs).
+# Caixa ficou para trás -> C1_ESPERA maior (450 = como era) ou esperar_anexos().
+C1_ESPERA = 200      # ms parado na carga antes da ré
 # Volta (09/12 noite, sem robô; conferir na mesa). O caminho é o das corridas
 # boas de 08/12, pedido de um jeito que o robô consegue fazer:
 #   1. ré reta C1_SOBE para o norte (a equipe pediu ~20 cm antes de virar:
@@ -77,10 +82,10 @@ def coleta1():
     andar(C1_RETA, RAPIDO, parar=False)
     curva(C1_RAIO, 90)
     andar(C1_DESCE - C1_FECHA, parar=False)
-    # O anexo2 começa a fechar nos últimos cm; o robô só sai depois de fechado.
+    # O anexo2 começa a fechar nos últimos cm e acaba de fechar já na ré.
     anexo_ate_travar("anexo2", ANTI_HORARIO, forca=67, teto_ms=1500, esperar=False)
     andar(C1_FECHA)
-    esperar_anexos()
+    esperar(C1_ESPERA)
     # Sai das caixas de ré antes de virar, e vira andando (ver a Volta acima).
     andar(-C1_SOBE, parar=False)
     curva(-C1_R_SAI, -90, C1_V_SAI)
@@ -103,13 +108,18 @@ def coleta1():
 C2_FECHA = 4         # cm finais da chegada com o anexo2 já fechando
 C2_GIRO = 480        # graus de motor do anexo2 (sentido anti-horário)
 C2_RE = 40           # cm de ré: a largada + 2 de folga
+# 10/12 (decisão da equipe, sem robô; conferir na mesa): a ré sai com o anexo2
+# ainda apertando a carga. Antes esperava o anexo acabar (esperar_anexos, ~0,75
+# s parado, dos quais 250 ms só confirmavam que ele travou).
+# Carga ficou para trás -> C2_ESPERA maior (750 = como era) ou esperar_anexos().
+C2_ESPERA = 350      # ms parado na carga antes da ré
 
 
 def coleta2():
     andar(20 - C2_FECHA, RAPIDO, parar=False)
     anexo("anexo2", -C2_GIRO, forca=42, esperar=False)
     andar(C2_FECHA)
-    esperar_anexos()
+    esperar(C2_ESPERA)
     andar(-C2_RE, RAPIDO)
     soltar_anexo("anexo2")
     
