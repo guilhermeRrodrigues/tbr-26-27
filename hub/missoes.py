@@ -544,7 +544,19 @@ M5_M2_Y = -11.2      # vira para ~70 e vai ao ponto M5_M2_FIM
 # é fixo na odometria, então o robô anda sozinho o que a ré deixou de andar.
 # Ainda bate na M5 -> menor (não menos que ~8: a frente precisa livrar a M2
 # antes do giro); gira em cima da M2 -> maior.
-M5_M2_RE = 11.5      # cm de ré depois da M2 (era 4,5 + 9 = 13,5)
+# 12h21 (ré 11,5): ainda bateu no bloco da M5 e chegou curto na M6; o robô
+# parou perto demais da M2 e derrubou um bloco para fora. Pedido da mesa:
+#   - girar o anexo 1 cm mais longe da M2: ponto M5_M2_FIM 1 cm para trás na
+#     direção da chegada (rumo ~70): X 132,1 -> 131,8 e Y -20,2 -> -19,3;
+#   - ré menor: 11,5 -> 8,5 (com o ponto recuado, acaba 2 cm mais longe da M5
+#     que às 12h21 e 4 cm mais longe que em 09/12);
+#   - mais para a frente na M6: entrada 1 cm adiante (M5_ENTRA_X 152,2 ->
+#     153,2) com a 1ª reta no rumo -45 (era -43), como em 09/12 15h: a pista
+#     segue na MESMA linha e acaba 0,7 cm mais adiante (empurra o carrinho 0,7
+#     cm a mais). A última ré cresce igual (M5_PISTA_VOLTA 17,8 -> 18,5), para
+#     o arco do gancho da M7 partir do ponto de sempre.
+# Carrinho passando da área verde -> M5_PISTA menor (0,7 desfaz o avanço).
+M5_M2_RE = 8.5       # cm de ré depois da M2 (09/12: 13,5; 10/12 11h50: 11,5)
 # 08/12 18h: a chegada NA M2 também é um ponto da odometria (ir_para), e não
 # mais "vira para 70 e anda 9". O arco acima acaba em y de -8,1 a -8,9 quando o
 # giro do desvio passa ~6 graus e volta (13 corridas, todas as completas) e em
@@ -552,11 +564,11 @@ M5_M2_RE = 11.5      # cm de ré depois da M2 (era 4,5 + 9 = 13,5)
 # completa): a M2 ficava 1,5 cm mais funda, a reta até a pista saía empurrada
 # (erro +2 a +2,5, 1,45 s em vez de 1,13) e a M6 e a M7 erravam. O ponto é o da
 # partida perfeita (16h23: x=132,1 y=-17,2).
-M5_M2_FIM_X = 132.1
-M5_M2_FIM_Y = -20.2  # + M5_SUL
+M5_M2_FIM_X = 131.8
+M5_M2_FIM_Y = -19.3  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 152.2   # (09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 153.2   # (10/12: 152,2 -> 153,2, ver M5_M2_RE; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -572,7 +584,7 @@ M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm,
 # virar. A entrada vai 1,5 cm adiante e a 1ª reta sai em M5_PISTA_ENTRA_RUMO
 # (-43 em vez de -40), para acabar no mesmo ponto de antes (x~164,5 y~5,6):
 # a 2ª metade, a volta e a M7 não mudam.
-M5_PISTA_ENTRA_RUMO = -43
+M5_PISTA_ENTRA_RUMO = -45
 M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
@@ -597,7 +609,7 @@ M5_FECHA_RUMO = -47  # rumo no fim dos 5 cm que fecham para o trilho
 # das 18h23 (x=152,0 y=-8,2), que fez a M7: 17,8 cm na direção -41. Emendada,
 # essa ré anda uns 4 graus além do rumo pedido (nos logs: pedido -39/-40,
 # andou em -43 a -43,6), então o rumo pedido é -37.
-M5_PISTA_VOLTA = 17.8
+M5_PISTA_VOLTA = 18.5
 M5_PISTA_VOLTA_RUMO = -37
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
