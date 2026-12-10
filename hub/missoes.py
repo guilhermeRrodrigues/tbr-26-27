@@ -319,10 +319,20 @@ M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 
 # (M4C_RETA1/DIAG) não mexe mais na parada.
 # Parada = média dos "m4n mede" das 8 corridas de 04/12 depois do ef5d400
 # (gangorra boa): x de 8,2 a 11,6, y de -17,4 a -21,8.
+# 10/12, mesa (11h28 e 11h30, já com a linha do arco 2 cm à direita): a peça
+# deixou de tocar a ponta leste da gangorra na diagonal, passando uns 2 cm
+# fora (medida da equipe), com a parada e a diagonal no lugar de sempre pela
+# odometria. No empurrão a rampa virou o robô +8,5 e +2,1 graus (em 20
+# corridas de 04/12 a 10/12: -0,1 a -2,3): o robô estava ao NORTE do costume.
+# Parada e ponto da rampa 2 cm ao sul: M4N_PARA_Y -19,7 -> -21,7 e M4N_Y -38
+# -> -40. Quem manda na ponta da gangorra é o M4N_Y (ela fica no fim da
+# diagonal). Ainda não toca -> os dois 1 cm mais ao sul; arrasta a gangorra
+# ou a rampa vira o robô para a esquerda ("m4n fim" com rumo < -3) -> 1 cm
+# de volta ao norte.
 M4N_PARA_X = 10.0    # parada ao lado da gangorra, rumo 0, pela ODOMETRIA (y já
-M4N_PARA_Y = -19.7   # com M4N_SUL). Longe da gangorra -> Y menor (mais ao sul)
+M4N_PARA_Y = -21.7   # com M4N_SUL). Longe da gangorra -> Y menor (mais ao sul)
 M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
-M4N_Y = -38.0        # (ir_para): no meio da rampa, antes de encostar nela
+M4N_Y = -40.0        # (ir_para): no meio da rampa, antes de encostar nela
 M4N_EMPURRA = 32     # cm no rumo 0, até o fim do empurrão (x~67,5). 09/12: em
 #                      NORMAL (era LENTO, 2,6 s; a equipe liberou só o empurrão,
 #                      a diagonal sobre a gangorra segue em LENTO). Joga os
