@@ -364,9 +364,9 @@ M4N_FINAL_S = 1.4    # s de ré em MAXIMO até a base. Parou antes da base ->
 # posição medida, para o arco acabar em cima da linha da ida (a M8 varia
 # vários cm de lado de uma corrida para outra e isso não muda onde ele entra
 # na linha). Daí para a frente é a ida de trás para a frente.
-# Se a emenda acabar a mais de 2,5 cm da linha ou a mais de 5 graus de -40
-# (batida, curva que não virou), ele para e volta ao jeito de 07/12: ré até o
-# "ida2" e giro parado. No log aparece um ir_para(..., de_re=True) depois.
+# Se a emenda acabar a mais de 5 graus de -40 (curva que não virou), ele gira
+# parado o que falta (virar_para(-40) no log); a mais de 2,5 cm da linha
+# (batida), volta ao jeito de 07/12: ré até o "ida2" (ir_para de ré) e giro.
 # 09/12 15h48, mesa: a volta entrou certa na linha ("m4 volta" -1,1 cm, rumo
 # -40,5), mas com o rumo fixo de 22 ela abriu demais para o norte: saiu do
 # tapete e bateu na M9. Nesse dia o robô parou na M8 4 cm mais ao norte que
@@ -392,6 +392,15 @@ M4V_ABRE = 5.3       # rumo da ré com a M8 na altura do "ida2" (o arco de abrir
 M4V_RUMO = 18        # teto do rumo da ré (M8 4,5 cm ou mais ao sul do "ida2")
 M4V_R = 12           # cm de raio do arco que entra na diagonal (o da ida)
 M4V_LADO = 1.0       # cm à direita da linha da ida por onde a volta passa (a de 15h48 ficou 1,1 à esquerda do pedido)
+# 10/12, mesa: o arco que entra na diagonal, em NORMAL, acabou 7 a 23 graus
+# antes do rumo em 4 de 4 corridas ("m4 volta" com rumo -17 a -33; a roda de
+# fora pede 490 mm/s), e a reserva era um ir_para de ré até o "ida2", que
+# estava a 1 cm: o robô virava de lado (até 95 graus, derrapando ao lado dos
+# pés), andava 1 cm e desvirava, ~2 s. Agora o arco vai a M4V_V (a 200 fechou
+# em 09/12 15h48 e fecha no gêmeo) e a reserva é só o giro que falta, no
+# lugar; o ir_para fica para quando o robô acabou a mais de 2,5 cm da linha.
+# "m4 volta" ainda com rumo longe de -40 -> M4V_V menor (150).
+M4V_V = 200          # mm/s do arco que entra na diagonal
 M4V_ARCO = 35        # cm de ré em NORMAL, da entrada na linha até livrar o arco
 
 
@@ -413,14 +422,16 @@ def m4_m1_m3():
     a = ((r + h) / 2 + 40) * pi / 180
     d = ((x - xa) * 0.643 - (y - ya) * 0.766 - M4V_LADO - M4V_R * (1 - cos(a))) / sin(a)
     andar(-max(d, 2), parar=False)
-    curva(-M4V_R, -40 - h, parar=False)
+    curva(-M4V_R, -40 - h, M4V_V, parar=False)
     x, y, r = posicao()
     d = (x - xa) * 0.643 - (y - ya) * 0.766 - M4V_LADO
     # k = quanto o y desce por cm de ré: 0,643 no rumo -40. Emendada, a ré
     # segue no rumo em que o robô chegou (perto de -40), e a conta usa o medido.
     k = 0.643
-    if abs(d) > 2.5 or abs(r + 40) > 5:
+    if abs(d) > 2.5:
         ir_para(xa, ya, de_re=True)
+    elif abs(r + 40) > 5:
+        virar_para(-40)
     else:
         andar_no_rumo(-M4V_ARCO, -40, parar=False)
         k = sin(-rumo() * pi / 180)
