@@ -536,15 +536,22 @@ M5_DESVIO_RUMO = 27  # rumo da reta que sai para o sul do bloco. Ainda raspa
 M5_DESVIO = 12       # cm dessa reta antes do arco. Maior = arco mais fechado,
 #                      mais ao sul na altura do bloco
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
-M5_M2_Y = -11.2      # vira para 70 e anda M5_NA_M2
-M5_NA_M2 = 9         # cm até a M2 no rumo 70 (02/12: 6 -> 4,5 -> 2,5 -> 1,5 -> 0; 07/12: 2 -> 3,5 -> 5 -> 7 -> 9)
+M5_M2_Y = -11.2      # vira para ~70 e vai ao ponto M5_M2_FIM
+# 10/12, mesa (11h49 e 11h50): a ré depois da M2 (13,5 cm, a mesma de 08/12
+# e 09/12) batia a traseira na M5, e o giro logo depois dela derrapou nas duas
+# corridas, parou 3 graus antes e deixou o robô ~1 cm ao sul na entrada da M6
+# (y=-7,1; pedido -6,2). Ré 2 cm mais curta: o ponto seguinte (entrada da M6)
+# é fixo na odometria, então o robô anda sozinho o que a ré deixou de andar.
+# Ainda bate na M5 -> menor (não menos que ~8: a frente precisa livrar a M2
+# antes do giro); gira em cima da M2 -> maior.
+M5_M2_RE = 11.5      # cm de ré depois da M2 (era 4,5 + 9 = 13,5)
 # 08/12 18h: a chegada NA M2 também é um ponto da odometria (ir_para), e não
 # mais "vira para 70 e anda 9". O arco acima acaba em y de -8,1 a -8,9 quando o
 # giro do desvio passa ~6 graus e volta (13 corridas, todas as completas) e em
 # -9,9 a -10,7 quando ele para 2 a 3 graus depois do alvo (4 corridas, nenhuma
 # completa): a M2 ficava 1,5 cm mais funda, a reta até a pista saía empurrada
 # (erro +2 a +2,5, 1,45 s em vez de 1,13) e a M6 e a M7 erravam. O ponto é o da
-# partida perfeita (16h23: x=132,1 y=-17,2); a ré continua 4,5 + M5_NA_M2.
+# partida perfeita (16h23: x=132,1 y=-17,2).
 M5_M2_FIM_X = 132.1
 M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
@@ -771,14 +778,13 @@ def m5():
     # -1 -> 40, freado pela carga); até travar anti-horário era o lado errado.
     # Agora M5_ANEXO graus no sentido horário, velocidade e força máximas.
     anexo("anexo2", M5_ANEXO, vel=MAXIMO)
-    andar(-(4.5 + M5_NA_M2))        # volta sempre ao mesmo ponto
-    ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
-    # 09/12 noite: os dois giros parados antes da pista (~65 e ~47 graus) saem
-    # em PRECISO. Em RELAMPAGO levavam 0,96 a 1,2 s e 0,54 a 1,16 s, passando 6
-    # a 10 graus do alvo; giros desse tamanho em PRECISO levam 0,6 a 0,85 s. O
-    # RELAMPAGO fica só da pista até o fim da linha da M7, afinadas nele.
-    virar_para(M5_PISTA_ENTRA_RUMO)
+    # RELAMPAGO daqui até o fim da linha da M7, como em 08/12 e 09/12. Na
+    # noite de 09/12 os dois giros antes da pista foram para o PRECISO (sem
+    # robô) e na mesa ficaram piores: 1,45 e 1,53 s derrapando, 3 graus antes
+    # do alvo (em RELAMPAGO: 1,0 a 1,2 s, a menos de 1 grau).
     modo_giro(RELAMPAGO)
+    andar(-M5_M2_RE)
+    ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
     andar_no_rumo(M5_PISTA / 2, M5_PISTA_ENTRA_RUMO, parar=False)
     # 2ª metade, virando andando (sem giro parado): fecha para o trilho e abre
     # de novo para o rumo dele.
