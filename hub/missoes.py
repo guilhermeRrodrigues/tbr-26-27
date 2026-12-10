@@ -186,22 +186,18 @@ def coleta2():
 # cm antes na M8 (M4C_M8 22,9 -> 20,4) e a ré encurta igual (M4C_RE 30,7 ->
 # 28,2), para a curva de volta começar no mesmo ponto e a linha do arco não
 # mudar. Na saída nova, o ponto de encostar na rampa recua igual (M4N_X).
-# 10/12, mesa (logs de 11h17): bateu no pé ESQUERDO do arco em 2 de 3 corridas
-# (e em 1 de 2 no fim de 09/12), com o "m4 lado ida" em -0,2 a -0,5: o robô
-# andava em cima da linha, e a linha é que estava à esquerda do meio. Desde a
-# régua de 07/12 ela tinha ido 3,5 cm para a esquerda (corrigindo batidas à
-# direita que eram da largada torta: giroscópio a +2,3 a +5,5 graus em 08/12).
-# Linha 2 cm à direita (decisão da equipe): RETA1 25,6 -> 28,7 e DIAG 26,9 ->
-# 24,5. Desta vez o resto do caminho NÃO desce junto: a reta de baixo do arco
-# cresce o que a diagonal encurtou (M4C_ARCO 27 -> 29,4) e a reta da M8 encurta
-# o que a primeira cresceu (M4C_M8 22,9 -> 19,8), então a curva para a M8
-# começa na mesma altura e a entrega cai no mesmo ponto.
-# Ainda bate à esquerda -> mais 1 cm à direita: RETA1 +1,6, DIAG -1,2, ARCO
-# +1,2, M8 -1,6 e +1,6 no 40,2 do _m4_lado. À direita -> o contrário.
-M4C_RETA1 = 28.7     # cm em NORMAL, da largada até o começo da primeira curva
+# 10/12: a linha foi 2 cm à direita de manhã (batia no pé esquerdo) e voltou
+# no mesmo dia, com a parada da gangorra e o ponto da rampa (2 cm ao sul): o
+# robô largava com o dedo ainda no botão (largada ao apertar, de 09/12 à noite)
+# e chegava fora do lugar, variando de corrida para corrida (4 passagens limpas
+# e 1 batida no pé DIREITO com a linha deslocada). A largada voltou a ser ao
+# soltar e as constantes, às de 09/12. Com a largada antiga, se ainda passar
+# fora do meio: 1 cm à direita = RETA1 +1,6 e DIAG -1,2 (e +1,6 no 37,1 do
+# _m4_lado); à esquerda, o contrário.
+M4C_RETA1 = 25.6     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
-M4C_DIAG = 24.5      # cm em NORMAL na diagonal, antes do arco
-M4C_ARCO = 29.4      # cm por baixo do arco, a M4C_V_ARCO
+M4C_DIAG = 26.9      # cm em NORMAL na diagonal, antes do arco
+M4C_ARCO = 27        # cm por baixo do arco, a M4C_V_ARCO
 # 10/12 (decisão da equipe, sem robô; conferir na mesa): a ida por baixo do
 # arco em NORMAL (era LENTO, 1,8 s; a volta já passa ali em NORMAL): ~0,8 s.
 # Os últimos 6 cm continuam em LENTO, para a curva da M8 começar na velocidade
@@ -209,7 +205,7 @@ M4C_ARCO = 29.4      # cm por baixo do arco, a M4C_V_ARCO
 # Caixa que não sair dos ganchos -> 200, ou LENTO de volta.
 M4C_V_ARCO = NORMAL  # mm/s por baixo do arco, na ida (menos os 6 cm finais)
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
-M4C_M8 = 19.8        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
+M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
 # 09/12 (pedido da mesa): a entrega dos funcionários 2 cm mais funda (M4C_FIM
 # 10 -> 12). Entrega curta ou funda demais -> M4C_FIM. A volta da saída 3 parte
 # de onde o robô parou, então não muda; na m4_e_m8 a ré cresce igual (M4C_RE
@@ -220,12 +216,11 @@ M4C_FIM = 12         # cm finais até a M8, no rumo 3
 def _m4_lado(onde, sul=0):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
     # x=40,1 y=1,7 (log de 26/11; 03/12: 1,2 cm a oeste; 04/12: 1,6 a oeste e
-    # depois 0,8 + 0,8 + 0,8 + 0,8 a leste; 07/12: 3,9 + 3,1 a oeste e 1,6 a leste;
-    # 10/12: 3,1 a leste).
+    # depois 0,8 + 0,8 + 0,8 + 0,8 a leste; 07/12: 3,9 + 3,1 a oeste e 1,6 a leste).
     # + = à direita.
     # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 40.2) * 0.643 - (y - 1.7 - sul) * 0.766, r)
+    print("m4 lado", onde, (x - 37.1) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
 def _m4_ate_m8(sul=0):
@@ -319,20 +314,10 @@ M4N_R = 20           # cm de raio da curva de ré de 40 graus que deixa no rumo 
 # (M4C_RETA1/DIAG) não mexe mais na parada.
 # Parada = média dos "m4n mede" das 8 corridas de 04/12 depois do ef5d400
 # (gangorra boa): x de 8,2 a 11,6, y de -17,4 a -21,8.
-# 10/12, mesa (11h28 e 11h30, já com a linha do arco 2 cm à direita): a peça
-# deixou de tocar a ponta leste da gangorra na diagonal, passando uns 2 cm
-# fora (medida da equipe), com a parada e a diagonal no lugar de sempre pela
-# odometria. No empurrão a rampa virou o robô +8,5 e +2,1 graus (em 20
-# corridas de 04/12 a 10/12: -0,1 a -2,3): o robô estava ao NORTE do costume.
-# Parada e ponto da rampa 2 cm ao sul: M4N_PARA_Y -19,7 -> -21,7 e M4N_Y -38
-# -> -40. Quem manda na ponta da gangorra é o M4N_Y (ela fica no fim da
-# diagonal). Ainda não toca -> os dois 1 cm mais ao sul; arrasta a gangorra
-# ou a rampa vira o robô para a esquerda ("m4n fim" com rumo < -3) -> 1 cm
-# de volta ao norte.
 M4N_PARA_X = 10.0    # parada ao lado da gangorra, rumo 0, pela ODOMETRIA (y já
-M4N_PARA_Y = -21.7   # com M4N_SUL). Longe da gangorra -> Y menor (mais ao sul)
+M4N_PARA_Y = -19.7   # com M4N_SUL). Longe da gangorra -> Y menor (mais ao sul)
 M4N_X = 35.5         # ponto onde começa o empurrão da rampa, pela ODOMETRIA
-M4N_Y = -40.0        # (ir_para): no meio da rampa, antes de encostar nela
+M4N_Y = -38.0        # (ir_para): no meio da rampa, antes de encostar nela
 M4N_EMPURRA = 32     # cm no rumo 0, até o fim do empurrão (x~67,5). 09/12: em
 #                      NORMAL (era LENTO, 2,6 s; a equipe liberou só o empurrão,
 #                      a diagonal sobre a gangorra segue em LENTO). Joga os
@@ -537,26 +522,12 @@ M5_DESVIO = 12       # cm dessa reta antes do arco. Maior = arco mais fechado,
 #                      mais ao sul na altura do bloco
 M5_M2_X = 129.1      # ponto de chegada na M2, pela ODOMETRIA (ir_para); lá ele
 M5_M2_Y = -11.2      # vira para ~70 e vai ao ponto M5_M2_FIM
-# 10/12, mesa (11h49 e 11h50): a ré depois da M2 (13,5 cm, a mesma de 08/12
-# e 09/12) batia a traseira na M5, e o giro logo depois dela derrapou nas duas
-# corridas, parou 3 graus antes e deixou o robô ~1 cm ao sul na entrada da M6
-# (y=-7,1; pedido -6,2). Ré 2 cm mais curta: o ponto seguinte (entrada da M6)
-# é fixo na odometria, então o robô anda sozinho o que a ré deixou de andar.
-# Ainda bate na M5 -> menor (não menos que ~8: a frente precisa livrar a M2
-# antes do giro); gira em cima da M2 -> maior.
-# 12h21 (ré 11,5): ainda bateu no bloco da M5 e chegou curto na M6; o robô
-# parou perto demais da M2 e derrubou um bloco para fora. Pedido da mesa:
-#   - girar o anexo 1 cm mais longe da M2: ponto M5_M2_FIM 1 cm para trás na
-#     direção da chegada (rumo ~70): X 132,1 -> 131,8 e Y -20,2 -> -19,3;
-#   - ré menor: 11,5 -> 8,5 (com o ponto recuado, acaba 2 cm mais longe da M5
-#     que às 12h21 e 4 cm mais longe que em 09/12);
-#   - mais para a frente na M6: entrada 1 cm adiante (M5_ENTRA_X 152,2 ->
-#     153,2) com a 1ª reta no rumo -45 (era -43), como em 09/12 15h: a pista
-#     segue na MESMA linha e acaba 0,7 cm mais adiante (empurra o carrinho 0,7
-#     cm a mais). A última ré cresce igual (M5_PISTA_VOLTA 17,8 -> 18,5), para
-#     o arco do gancho da M7 partir do ponto de sempre.
-# Carrinho passando da área verde -> M5_PISTA menor (0,7 desfaz o avanço).
-M5_M2_RE = 8.5       # cm de ré depois da M2 (09/12: 13,5; 10/12 11h50: 11,5)
+# 10/12: a ré depois da M2 foi a 11,5 e a 8,5 cm na mesa (batia no bloco da
+# M5) e voltou aos 13,5 de 08/12 e 09/12 junto com a largada ao soltar: as
+# batidas de hoje vieram com o robô largando com o dedo no botão (ver o
+# comentário da linha do arco, M4C_RETA1). Ainda bate na M5 com a largada
+# antiga -> menor (não menos que ~8: a frente precisa livrar a M2).
+M5_M2_RE = 13.5      # cm de ré depois da M2 (era 4,5 + M5_NA_M2 = 13,5)
 # 08/12 18h: a chegada NA M2 também é um ponto da odometria (ir_para), e não
 # mais "vira para 70 e anda 9". O arco acima acaba em y de -8,1 a -8,9 quando o
 # giro do desvio passa ~6 graus e volta (13 corridas, todas as completas) e em
@@ -564,11 +535,11 @@ M5_M2_RE = 8.5       # cm de ré depois da M2 (09/12: 13,5; 10/12 11h50: 11,5)
 # completa): a M2 ficava 1,5 cm mais funda, a reta até a pista saía empurrada
 # (erro +2 a +2,5, 1,45 s em vez de 1,13) e a M6 e a M7 erravam. O ponto é o da
 # partida perfeita (16h23: x=132,1 y=-17,2).
-M5_M2_FIM_X = 131.8
-M5_M2_FIM_Y = -19.3  # + M5_SUL
+M5_M2_FIM_X = 132.1
+M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 153.2   # (10/12: 152,2 -> 153,2, ver M5_M2_RE; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_X = 152.2   # (09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
 M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
@@ -584,7 +555,7 @@ M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm,
 # virar. A entrada vai 1,5 cm adiante e a 1ª reta sai em M5_PISTA_ENTRA_RUMO
 # (-43 em vez de -40), para acabar no mesmo ponto de antes (x~164,5 y~5,6):
 # a 2ª metade, a volta e a M7 não mudam.
-M5_PISTA_ENTRA_RUMO = -45
+M5_PISTA_ENTRA_RUMO = -43
 M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
@@ -609,7 +580,7 @@ M5_FECHA_RUMO = -47  # rumo no fim dos 5 cm que fecham para o trilho
 # das 18h23 (x=152,0 y=-8,2), que fez a M7: 17,8 cm na direção -41. Emendada,
 # essa ré anda uns 4 graus além do rumo pedido (nos logs: pedido -39/-40,
 # andou em -43 a -43,6), então o rumo pedido é -37.
-M5_PISTA_VOLTA = 18.5
+M5_PISTA_VOLTA = 17.8
 M5_PISTA_VOLTA_RUMO = -37
 # M7 e volta (02/12 19h10). A M7 é uma gangorra: braço diagonal sobre a base
 # redonda C, ponta de cima A (nordeste) e ponta de baixo B (sudoeste). A peça
