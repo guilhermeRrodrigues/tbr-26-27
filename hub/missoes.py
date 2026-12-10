@@ -498,7 +498,7 @@ def m4_mede():
 M5_RETA = 99.5       # cm em RAPIDO até a M5 (02/12: 102 -> 101; 07/12: 99,5)
 # 09/12: o vai e volta do começo era de 5 cm em NORMAL (1,17 s nos logs). A
 # equipe disse que ele serve, mas pode encurtar: 2 cm em RAPIDO.
-M5_VAIVEM = 2        # cm para a frente e para trás antes de sair. Não fez o
+M5_VAIVEM = 3        # cm para a frente e para trás antes de sair. Não fez o
 #                      efeito de antes -> 5
 # 07/12 (pedido da mesa): SEM o virar_ate_travar da M5. O robô vira para
 # M5_MEIO, anda M5_AVANCO e já dá a ré. Sem aquele giro a ré sai no rumo -28
