@@ -128,7 +128,7 @@ def coleta2():
 # M3, a ida até a M8 (_m4_ate_m8), usada pela m4_m1_m3. Passa por baixo do arco
 # na diagonal (rumo -40) e os ganchos tiram as 3 caixas; depois vira para o rumo
 # 0 e entrega os funcionários na M8. Sem parar nos giros: cada giro é uma curva
-# só e a reta de baixo do arco vai em LENTO.
+# só (a reta de baixo do arco ia em LENTO até 09/12; ver M4C_V_ARCO).
 # (A m4_e_m8, que voltava de ré à base, saiu do menu em 04/12 e do arquivo em
 # 09/12, com M4C_RE, M4C_R3 e M4C_VOLTA: está no git, até o commit 696f356. Os
 # comentários abaixo que citam a volta dela e o M4C_RE ficam como histórico.)
@@ -189,7 +189,13 @@ def coleta2():
 M4C_RETA1 = 25.6     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
 M4C_DIAG = 26.9      # cm em NORMAL na diagonal, antes do arco
-M4C_ARCO = 27        # cm em LENTO, por baixo do arco
+M4C_ARCO = 27        # cm por baixo do arco, a M4C_V_ARCO
+# 10/12 (decisão da equipe, sem robô; conferir na mesa): a ida por baixo do
+# arco em NORMAL (era LENTO, 1,8 s; a volta já passa ali em NORMAL): ~0,8 s.
+# Os últimos 6 cm continuam em LENTO, para a curva da M8 começar na velocidade
+# de sempre: entrando nela em NORMAL o gêmeo entregava ~1 cm mais ao norte.
+# Caixa que não sair dos ganchos -> 200, ou LENTO de volta.
+M4C_V_ARCO = NORMAL  # mm/s por baixo do arco, na ida (menos os 6 cm finais)
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
 M4C_M8 = 22.9        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
 # 09/12 (pedido da mesa): a entrega dos funcionários 2 cm mais funda (M4C_FIM
@@ -220,7 +226,8 @@ def _m4_ate_m8(sul=0):
     curva(M4C_R1, -40)
     andar_no_rumo(M4C_DIAG + sul * 1.556, -40, parar=False)
     _m4_lado("ida", sul)
-    andar_no_rumo(M4C_ARCO, -40, LENTO, parar=False)
+    andar_no_rumo(M4C_ARCO - 6, -40, M4C_V_ARCO, parar=False)
+    andar_no_rumo(6, -40, LENTO, parar=False)
     _m4_lado("ida2", sul)
     ida2 = posicao()
     curva(M4C_R2, 40, parar=False)
