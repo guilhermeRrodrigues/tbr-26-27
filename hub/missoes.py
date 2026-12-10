@@ -193,15 +193,16 @@ def coleta2():
 # e 1 batida no pé DIREITO com a linha deslocada). A largada voltou a ser ao
 # soltar e as constantes, às de 09/12. Com a largada antiga, se ainda passar
 # fora do meio: 1 cm à direita = RETA1 +1,6, DIAG -1,2, ARCO +1,2, M8 -1,6 (e
-# +1,6 no 39,4 do _m4_lado); à esquerda, o contrário.
-# 10/12 tarde (medida da mesa, já com a largada ao soltar): 1,5 cm à direita.
-# RETA1 25,6 -> 27,9 e DIAG 26,9 -> 25,1; a reta de baixo do arco cresce o que
-# a diagonal encurtou (M4C_ARCO 27 -> 28,8) e a da M8 encurta o que a primeira
-# cresceu (M4C_M8 22,9 -> 20,6), para a entrega na M8 cair no mesmo ponto.
-M4C_RETA1 = 27.9     # cm em NORMAL, da largada até o começo da primeira curva
+# +1,6 no 38,7 do _m4_lado); à esquerda, o contrário.
+# 10/12 tarde (medida da mesa, já com a largada ao soltar): 1,5 cm à direita
+# e, em seguida, 0,5 de volta: 1,0 cm à direita da linha de 09/12.
+# RETA1 25,6 -> 27,2 e DIAG 26,9 -> 25,7; a reta de baixo do arco cresce o que
+# a diagonal encurtou (M4C_ARCO 27 -> 28,2) e a da M8 encurta o que a primeira
+# cresceu (M4C_M8 22,9 -> 21,3), para a entrega na M8 cair no mesmo ponto.
+M4C_RETA1 = 27.2     # cm em NORMAL, da largada até o começo da primeira curva
 M4C_R1 = 25          # cm de raio da curva de 40 graus para a diagonal
-M4C_DIAG = 25.1      # cm em NORMAL na diagonal, antes do arco
-M4C_ARCO = 28.8      # cm por baixo do arco, a M4C_V_ARCO
+M4C_DIAG = 25.7      # cm em NORMAL na diagonal, antes do arco
+M4C_ARCO = 28.2      # cm por baixo do arco, a M4C_V_ARCO
 # 10/12 (decisão da equipe, sem robô; conferir na mesa): a ida por baixo do
 # arco em NORMAL (era LENTO, 1,8 s; a volta já passa ali em NORMAL): ~0,8 s.
 # Os últimos 6 cm continuam em LENTO, para a curva da M8 começar na velocidade
@@ -209,7 +210,7 @@ M4C_ARCO = 28.8      # cm por baixo do arco, a M4C_V_ARCO
 # Caixa que não sair dos ganchos -> 200, ou LENTO de volta.
 M4C_V_ARCO = NORMAL  # mm/s por baixo do arco, na ida (menos os 6 cm finais)
 M4C_R2 = 12          # cm de raio da curva de 40 graus para a M8
-M4C_M8 = 20.6        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
+M4C_M8 = 21.3        # cm em NORMAL até perto da M8 (mais M4C_FIM no rumo 3)
 # 09/12 (pedido da mesa): a entrega dos funcionários 2 cm mais funda (M4C_FIM
 # 10 -> 12). Entrega curta ou funda demais -> M4C_FIM. A volta da saída 3 parte
 # de onde o robô parou, então não muda; na m4_e_m8 a ré cresce igual (M4C_RE
@@ -221,11 +222,11 @@ def _m4_lado(onde, sul=0):
     # Distância (cm) à linha da diagonal que passa certo no arco: rumo -40 por
     # x=40,1 y=1,7 (log de 26/11; 03/12: 1,2 cm a oeste; 04/12: 1,6 a oeste e
     # depois 0,8 + 0,8 + 0,8 + 0,8 a leste; 07/12: 3,9 + 3,1 a oeste e 1,6 a leste;
-    # 10/12: 2,3 a leste).
+    # 10/12: 1,6 a leste).
     # + = à direita.
     # sul = cm que a largada fica ao sul da de sempre (a linha sobe igual).
     x, y, r = posicao()
-    print("m4 lado", onde, (x - 39.4) * 0.643 - (y - 1.7 - sul) * 0.766, r)
+    print("m4 lado", onde, (x - 38.7) * 0.643 - (y - 1.7 - sul) * 0.766, r)
 
 
 def _m4_ate_m8(sul=0):
