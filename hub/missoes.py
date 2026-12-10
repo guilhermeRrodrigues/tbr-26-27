@@ -319,6 +319,16 @@ M4N_EMPURRA = 32     # cm no rumo 0, até o fim do empurrão (x~67,5). 09/12: em
 # o ponto da rampa sobe igual na odometria. M4N_Y e os y dos comentários acima
 # continuam na conta da largada antiga; os "m4n ..." do log saem com y + 3.
 M4N_SUL = 3.0        # cm da largada ao sul da antiga (0 = largada antiga)
+# Volta à base (10/12): o arco gira o rumo que aponta a traseira para a base
+# visto de ONDE O EMPURRÃO ACABOU. Ele anda ~10 cm para oeste (dali o rumo
+# certo já é ~2,5 graus maior), e o rumo ainda gira uns graus depois do arco,
+# já na ré por tempo (2,5 no gêmeo; 4,7 na última curva da M5, log de 08/12):
+# as duas coisas se compensam. Chega ao norte da largada -> some 2 ou 3 aos
+# graus do arco (no código); ao sul -> tire.
+M4N_R_SAI = 25       # cm de raio do arco de ré que sai da rampa (o raio da
+#                      última curva da M5, que emenda numa ré por tempo igual)
+M4N_FINAL_S = 1.4    # s de ré em MAXIMO até a base. Parou antes da base ->
+#                      aumente (0,1 s = 4,5 cm); bate forte no fundo -> diminua
 # 09/12: a volta da M8 até a linha do arco virou UM movimento contínuo, que já
 # chega alinhado antes dos pés. Do jeito de 07/12 o robô parava no ponto "ida2"
 # e girava ali, parado, até 73 graus (log de 08/12 17h10), com a traseira (13
@@ -416,7 +426,12 @@ def m4_m1_m3():
     # 09/12: o giro saiu do RELAMPAGO. Nos logs ele levava 0,86 a 1,26 s
     # "oscilando" (e derrapou no piso liso); os giros de 30 graus em PRECISO
     # desta mesma saída levam 0,47 a 0,8 s.
-    voltar_base(RAPIDO, de_re=True)
+    # 10/12 (sem robô; conferir na mesa): o giro parado (encostado na rampa)
+    # virou um arco de ré, que já sai virando para a base, e a ré chega como
+    # a da M5: por tempo, em MAXIMO, sem frear (decisão da equipe). ~1,1 s.
+    x, y, _ = posicao()
+    curva(-M4N_R_SAI, int(atan2(-y, x) * 57.3), parar=False)
+    andar(segundos=-M4N_FINAL_S, vel=MAXIMO)
 
 
 # Corrida de MEDIÇÃO do arco (03/12): o mesmo começo da m4_e_m8, mas para em
