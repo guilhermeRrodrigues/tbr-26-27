@@ -545,8 +545,8 @@ M5_M2_FIM_X = 132.1
 M5_M2_FIM_Y = -20.2  # + M5_SUL
 M5_ANEXO = 160       # graus do anexo2 na M2 (horário); 180 travava em 163
 # Laço M6/M7, M6 com folga de -3,5 (empurra 3,5 cm). Alvos (linhas T):
-M5_ENTRA_X = 154.2   # (10/12 14h: 152,2 -> 153,7 -> 154,7 -> 154,2, ver M5_PISTA_VOLTA; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
-M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
+M5_ENTRA_X = 151.4   # (10/12 14h: 152,2 -> 153,7 -> 154,7 -> 154,2; 14h15: 151,4 com Y -11,8, ver M5_ENTRA_MAIS; 09/12 15h: 150,7 -> 152,2, ver abaixo; 07/12: 147 -> 148,5 -> 150 -> 149,2: 0,5 cm mais perto do trilho, pedido; 08/12 18h: 150,7, bateu no trilho com o giro para -40 parando em -41,4) entrada da pista da M6, pela ODOMETRIA (ir_para). Com a
+M5_ENTRA_Y = -11.8   # (10/12 14h15: era -9,2; 08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm, x<=145,6 batia no trilho (3 de 5
 #                      corridas; acontece quando o giro da M5 trava no bloco) e
 #                      x~146,6 passou limpo em 5 de 5. Ainda bate -> X +0,5.
 #                      Critério no log: erro do andar_no_rumo(.., -40) < 2.
@@ -562,6 +562,16 @@ M5_ENTRA_Y = -9.2    # (08/12 18h45: era -8,3, ver abaixo) reta fixa de 16,7 cm,
 # (-43 em vez de -40), para acabar no mesmo ponto de antes (x~164,5 y~5,6):
 # a 2ª metade, a volta e a M7 não mudam.
 M5_PISTA_ENTRA_RUMO = -43
+# 10/12 14h15 (mesa: bate no trilho INDO até a entrada). Com a ré da M2 curta
+# (9 cm) a reta até a entrada sai apontando para o norte (rumo -6) e chega com
+# a frente esquerda no começo do trilho: em 2 de 3 corridas o rumo foi
+# empurrado 4,5 e 4,9 graus nessa reta (13h51 e 14h09). Agora o robô entra na
+# MESMA linha da pista 3,8 cm antes (2,8 a oeste e 2,6 ao sul: X 154,2 ->
+# 151,4 e Y -9,2 -> -11,8), chegando no rumo ~0, sem apontar para o trilho, e a
+# 1ª reta cresce M5_ENTRA_MAIS para acabar no mesmo ponto: a pista, a volta e a
+# M7 não mudam. Mexeu na ré da M2 -> nada a acertar aqui (a entrada é um ponto
+# fixo). Pista mais longe do trilho -> M5_ENTRA_X maior (0,5 por vez).
+M5_ENTRA_MAIS = 3.8
 M5_PISTA = 34.0      # cm empurrando o carrinho da M6 (02/12: +9,5; 07/12: 41,5 -> 34,
 #                      o carrinho passava da área verde)
 M5_PISTA_RUMO = -45  # rumo da 2ª metade: o carrinho saía da área verde pela
@@ -792,7 +802,7 @@ def m5():
     modo_giro(RELAMPAGO)
     andar(-M5_M2_RE)
     ir_para(M5_ENTRA_X, M5_ENTRA_Y + M5_SUL)     # ponto fixo: não herda o erro da M5/M2
-    andar_no_rumo(M5_PISTA / 2, M5_PISTA_ENTRA_RUMO, parar=False)
+    andar_no_rumo(M5_PISTA / 2 + M5_ENTRA_MAIS, M5_PISTA_ENTRA_RUMO, parar=False)
     # 2ª metade, virando andando (sem giro parado): fecha para o trilho e abre
     # de novo para o rumo dele.
     andar_no_rumo(5, M5_FECHA_RUMO, parar=False)
