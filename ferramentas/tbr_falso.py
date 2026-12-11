@@ -14,6 +14,9 @@ depende da mesa usa o máximo pedido.
 """
 
 import math
+# O `from tbr import *` do hub também entrega estes nomes (vêm do umath), e as
+# missões podem usar: sem eles aqui o simulador parava num NameError.
+from math import sin, cos, atan2, sqrt, pi
 
 from ferramentas.hubconfig import constantes
 
@@ -36,6 +39,10 @@ _ANEXOS = {a[0]: a for a in _C["ANEXOS"]}
 
 
 class SaidaAbortada(Exception):
+    pass
+
+
+class Desvio(Exception):
     pass
 
 
@@ -156,7 +163,7 @@ def _conferir_giro(nome, rumo_, vel):
 def _rumo_int(nome, r):
     n = _inteiro(r)
     if abs(r - n) > 0.01:
-        _aviso("%s: rumo %s arredondado para %d (o firmware só gira graus inteiros)" % (nome, r, n))
+        _aviso("%s: rumo %s arredondado para %d" % (nome, r, n))
     return n
 
 
@@ -431,6 +438,21 @@ def modo_giro(perfil=PRECISO):
     _passo("modo_giro(%s)" % perfil, 0.0)
 
 
+def desvios():
+    # No simulador o robô nunca bate nem trava: nenhum desvio. O ramo que a
+    # saída escreve para o desvio só é exercitado na mesa.
+    return 0
+
+
+def exigir_rota(ligado=True):
+    _passo("exigir_rota(%s)" % bool(ligado), 0.0)
+
+
+def sem_cravar():
+    # No simulador o fim da emenda já cai no rumo: só registra o passo.
+    _passo("sem_cravar()", 0.0)
+
+
 def usar_giroscopio(ligado=True):
     # O simulador não modela o giroscópio: só registra o passo.
     _passo("usar_giroscopio(%s)" % ligado, 0.0)
@@ -444,9 +466,10 @@ def zerar_rumo():
     _emendado = False
 
 
-def largar(nominal=None):
+def largar(nominal=None, esperado=None):
     # No dublê o robô é sempre solto perfeito: a largada não tem erro.
     zerar_rumo()
+    return True
 
 
 def rumo_mesa():

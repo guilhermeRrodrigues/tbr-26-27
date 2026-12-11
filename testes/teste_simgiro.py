@@ -224,6 +224,16 @@ def teste_largar_compensada_sinal_e_limite():
     assert abs(t.rumo()) <= 0.5
 
 
+def teste_largar_nao_herda_a_referencia_solta_da_saida_anterior():
+    robo = _robo_parado()
+    t = robo.tbr
+    t.curva(20, 30, parar=False)        # a saída acabou no meio de uma emenda
+    assert t._ref_solta
+    t.parar_tudo()
+    t.largar()
+    assert not t._ref_solta
+
+
 def teste_largar_com_nominal_depois_de_voltas():
     # Depois de voltas inteiras o db.angle() está em 720: o nominal explícito
     # tem de cair na mesma volta, senão rumo() mostraria ~720.
@@ -285,6 +295,17 @@ def teste_virar_ate_travar_no_batente():
     assert abs(t.db._c.rumo.pos - t.db._c.rumo_med()) < 1.0      # não força o batente
 
 
+def teste_giro_invertido_avisa_no_log_e_lembra_da_batida():
+    robo = _robo_parado(4, rodas_trocadas=True)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(90) is False
+    log = [l[1] for l in m.log]
+    assert any("AO CONTRARIO" in l for l in log)
+    assert any("BATIDA" in l for l in log)
+    # O @W faz o `tbr analisar` contar o caso (antes só saía o texto do ERRO).
+    assert any(l.startswith("@W,giro para 90: invertido") for l in log), log[-6:]
+
+
 def teste_giro_so_chega_assentado_no_alvo():
     # O "chegou" do giro exige |erro| <= POUSO_TOL parado; sem rodar a regra
     # antiga (até 2 graus parado perto) nenhum giro sai longe do alvo.
@@ -312,10 +333,10 @@ def teste_giro_parado_longe_do_alvo_segue_e_avisa_o_residuo():
 
 
 def teste_giro_preso_alem_da_tolerancia_desiste_rapido():
-    # Encostado 4 graus antes do alvo (M4, 14/11): parado além dos 2 graus do
-    # pouso, sem progresso. Antes esperava o teto inteiro (~3,6 s); agora
+    # Encostado 5 graus antes do alvo (M4, 14/11, era 4): parado além de
+    # POUSO_PERTO, sem progresso. Antes esperava o teto inteiro (~3,6 s); agora
     # desiste em POUSO_LONGE_MS, solta as rodas e avisa.
-    robo = _robo_parado(4, batente_rumo=86.0)
+    robo = _robo_parado(4, batente_rumo=85.0)
     t, m = robo.tbr, robo.mundo
     t0 = m.t
     assert t.virar_para(90) is False
@@ -338,9 +359,12 @@ def teste_giro_que_passa_do_alvo_e_trava_segue_segurando_e_a_reta_anda():
         assert t.andar(42) is True
         assert t.virar_para(-45) is True, [l[1] for l in m.log[-4:]]
         assert t._segura is True
-        avisos = [l[1] for l in m.log if l[1].startswith("@W,giro passou")]
+        # Até POUSO_PERTO é "assentou a X" (sai em POUSO_MS); além, "passou".
+        avisos = [l[1] for l in m.log
+                  if l[1].startswith("@W,giro passou") or l[1].startswith("@W,giro assentou")]
         assert len(avisos) == 1, [l[1] for l in m.log[-4:]]
-        assert 2.0 < float(avisos[0].split(" passou ")[1].split()[0]) <= 6.0, avisos
+        g = [l[1] for l in m.log if l[1].startswith("@G,")][-1].split(",")
+        assert 2.0 < abs(float(g[5])) <= 6.0, g
         assert not any("travado" in l[1] for l in m.log)
         x0, y0 = m.x, m.y
         assert t.andar(35) is True
@@ -378,7 +402,7 @@ def teste_emenda_com_rumo_fora_da_tolerancia_termina_na_distancia(monkeypatch, c
 def teste_andar_depois_de_giro_preso_avisa_que_nao_andou():
     # Preso ANTES do alvo (encostado), o giro falha e solta as rodas; o andar
     # seguinte tenta voltar ao rumo, falha igual e não anda: o log diz isso.
-    robo = _robo_parado(4, batente_rumo=86.0)
+    robo = _robo_parado(4, batente_rumo=85.0)
     t, m = robo.tbr, robo.mundo
     assert t.virar_para(90) is False
     x0 = m.x
@@ -922,12 +946,16 @@ class _FimDoTeste(BaseException):
     pass
 
 
-def _rodar_menu(fazer_saidas, apertos, ate_fins=1):
+def _rodar_menu(fazer_saidas, apertos, ate_fins=1, roteiro=None, **mundo):
     """Executa o hub/main.py no gêmeo com a tabela de saídas fazer_saidas(tbr).
     O botão central fica apertado nos intervalos `apertos` (ms); um intervalo
     (ini, fim, botao) aperta outro botão. O menu é interrompido depois de
-    `ate_fins` linhas @S,fim."""
-    robo = novo_robo(Parametros(), semente=4)
+    `ate_fins` linhas @S,fim. `mundo`: parâmetros do mundo (parede, batente).
+
+    `roteiro(robo)`, no lugar de `apertos`: um gerador avançado a cada espera
+    do menu; o que ele devolve (True/False) é o botão central apertado, e o
+    menu é interrompido quando ele acaba."""
+    robo = novo_robo(Parametros(**mundo), semente=4)
     m = robo.mundo
     robo._modulos["rotinas_cal"] = robo.carregar("rotinas_cal")
     falso = types.ModuleType("saidas")
@@ -937,8 +965,16 @@ def _rodar_menu(fazer_saidas, apertos, ate_fins=1):
     central = {robo.tbr.Button.CENTER}
     original = m.esperar_usuario
 
+    passos = roteiro(robo) if roteiro else None
+
     def esperar_usuario(ms):
         original(ms)
+        if passos is not None:
+            try:
+                m.botoes = central if next(passos) else set()
+            except StopIteration:
+                raise _FimDoTeste()
+            return
         agora = m.t - t0
         m.botoes = set()
         for ap in apertos:
@@ -1164,6 +1200,24 @@ def teste_anexo_por_segundos():
         t.anexo("anexo2")
 
 
+@pytest.mark.parametrize("bitola", [130.0, 153.77])
+def teste_gemeo_curva_depois_de_reta_emendada_bate_com_a_mesa(bitola):
+    # Ida da Coleta 1, logs de 08/12 (10 corridas): andar(47, RAPIDO,
+    # parar=False) + curva(12, 90) acaba em x=59,0 y=-10,6 rumo=90,8 em ~820 ms.
+    # O firmware estica a trajetória mais curta do curve para as duas acabarem
+    # juntas (pbio_trajectory_stretch). Sem isso o gêmeo acabava a distância
+    # com o rumo a ~10 graus do fim (x=62,9 y=-7,0 rumo=82).
+    robo = _robo_parado(4, bitola_mm=bitola)
+    t, m = robo.tbr, robo.mundo
+    assert t.andar(47, t.RAPIDO, parar=False)
+    t0 = m.t
+    assert t.curva(12, 90)
+    x, y, rumo = t.posicao()
+    assert abs(x - 59.0) < 1.5 and abs(y + 10.6) < 1.5, (x, y)
+    assert abs(rumo - 90.8) < 2.0, rumo
+    assert abs(m.t - t0 - 820) < 120, m.t - t0
+
+
 @pytest.mark.parametrize("atraso", [0, 60, 120])
 def teste_curvas_emendadas_terminam_no_rumo(atraso):
     # Mesa, 26/11 (m213): curva(parar=False) + andar(parar=False) + curva.
@@ -1177,12 +1231,52 @@ def teste_curvas_emendadas_terminam_no_rumo(atraso):
     m.avancar(atraso)
     assert t.andar(5.5, 220, parar=False)
     assert t.curva(6.4, -90)
-    assert abs(_norm(m.theta - th0)) < 1.5, m.theta - th0
-    assert abs(t.rumo()) < 1.5
+    # 2,0 e não 1,5: o giro que crava o fim da emenda é curto (não espera
+    # assentar) com resíduo de até 12 graus, e o HOLD termina de puxar depois.
+    assert abs(_norm(m.theta - th0)) < 2.0, m.theta - th0
+    assert abs(t.rumo()) < 2.0
     # A referência do firmware ficou cravada no alvo: o giro seguinte acerta.
     assert t.virar_para(90)
     m.avancar(300)
     assert abs(_norm(m.theta - th0 - 90)) < 1.5, m.theta - th0
+
+
+@pytest.mark.parametrize("residuo", [5, 7, 11])
+def teste_cravar_encostado_nao_trava_e_a_re_seguinte_anda(residuo):
+    # M3 na M8 (09/12): o robô para encostado (parede) com o rumo empurrado
+    # (batente), e o giro que crava o fim da emenda não gira. Antes: "travado"
+    # depois de 0,8 s, rodas soltas, e os comandos seguintes "NAO andou".
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t.virar_para(-40)
+    t.curva(12, 40, parar=False)
+    t.andar(10, parar=False)
+    m.p.parede_x = m.x + 115.0          # encosta a ~11,5 dos 12 cm
+    m.p.batente_rumo = 0.3              # não passa do rumo ~0
+    n = len(m.log)
+    assert t.andar_no_rumo(12, residuo)
+    giros = [l[1] for l in m.log[n:] if l[1].startswith("@G,")]
+    assert len(giros) == 1 and giros[0].endswith(",1"), giros
+    assert int(giros[0].split(",")[4]) < 350, giros
+    assert not [l[1] for l in m.log[n:] if "travado" in l[1]]
+    # Sai de ré da missão: anda, e corrige o rumo andando.
+    m.p.parede_x = math.inf
+    m.p.batente_rumo = math.inf
+    assert t.andar(-4, parar=False)
+    assert t.andar(-12)
+    m.avancar(300)
+    assert abs(t.rumo() - residuo) < 2.0, t.rumo()
+
+
+def teste_cravar_com_residuo_grande_continua_giro_comum():
+    # Acima de 12 graus o giro de cravar espera assentar, como sempre.
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t._ref_solta = True
+    t._alvo = t._alvo + 30
+    assert t._cravar()
+    m.avancar(200)
+    assert abs(m.theta - 30) < 1.5, m.theta
 
 
 @pytest.mark.parametrize("de_re", [True, False])
@@ -1322,3 +1416,596 @@ def teste_virar_para_sem_re_com_centro_e_erro():
     robo = _robo_parado(1)
     with pytest.raises(ValueError):
         robo.tbr.virar_para(90, centro=True, sem_re=True)
+
+
+@pytest.mark.parametrize("graus", [2, -3])
+def teste_giro_curto_nao_espera_assentar_e_a_reta_corrige(graus):
+    # Robô da Final, 7-8/12: parado, o HOLD não vencia 1,4-3,9 graus de atrito
+    # e cada resíduo gastava 0,5-1,3 s sem o robô se mexer. O giro curto só
+    # espera a trajetória do firmware chegar ao alvo (o rumo segurado É o
+    # alvo) e a reta seguinte corrige andando.
+    for semente in range(3):
+        robo = _robo_parado(semente, motor_estatica=150)
+        t, m = robo.tbr, robo.mundo
+        t0 = m.t
+        assert t.virar_para(graus) is True
+        assert m.t - t0 < 250, (semente, m.t - t0)
+        assert t._segura is True
+        assert abs(_ref_rumo(t) - (t._alvo)) < 0.05, (_ref_rumo(t), t._alvo)
+        assert t.andar(30) is True
+        assert abs(_norm(m.theta - graus)) < 1.5, (semente, m.theta)
+        assert not any("travado" in l[1] or "NAO andou" in l[1] for l in m.log)
+
+
+@pytest.mark.parametrize("cm", [20, -12])
+def teste_reta_que_chega_com_o_rumo_fora_nao_espera_o_done(monkeypatch, cm):
+    # Logs de 7-8/12: em 30% das retas o rumo terminava a 1 grau ou mais (o
+    # HOLD parado não vence o atrito), o db.done() do firmware ficava falso e
+    # a reta só saía em teorico + 300 ms, ~150 ms a mais. Parada a até
+    # TOL_RETA_MM da distância final é chegar.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    monkeypatch.setattr(t.db._c, "done", lambda: False)
+    t0 = m.t
+    assert t.andar(cm) is True, [l[1] for l in m.log[-4:]]
+    ideal = abs(cm) * 10.0 / t.config.VEL_NORMAL * 1000 + t.config.VEL_NORMAL * 1000.0 / t.config.ACEL_RETA
+    assert m.t - t0 < ideal + 150, (m.t - t0, ideal)
+
+
+@pytest.mark.parametrize("alvo, ok", [(160, False), (148, True)])
+def teste_anexo_parado_antes_do_alvo_nao_espera_o_stalled(alvo, ok):
+    # 07/12: anexo("anexo2", 160) parava no fim de curso em 145 e esperava
+    # 1,2-2,5 s (stalled() do firmware + 700 ms, ou o teto). Parado por
+    # ANEXO_PRESO_MS: a até ANEXO_PERTO do alvo chegou, mais longe travou.
+    robo = _robo_parado(3)
+    t, m = robo.tbr, robo.mundo
+    t._anexos[1].motor.batente = (-1000, 145)
+    t0 = m.t
+    assert t.anexo("anexo2", alvo) is ok
+    assert m.t - t0 < 700, m.t - t0
+    assert any(("travado em 145" in l[1]) for l in m.log) is (not ok)
+
+
+# ----------------------------------------------------------------------
+# Vigia de desvio de rota (tbr._desvio, desvios(), exigir_rota())
+def _desvios_no_log(m):
+    return [l[1] for l in m.log if l[1].startswith("@W,desvio")]
+
+
+def teste_desvio_reta_que_bate_no_meio():
+    robo = _robo_parado(4, parede_x=100.0)          # parede a 10 cm, reta de 30
+    t, m = robo.tbr, robo.mundo
+    assert t.desvios() == 0
+    assert t.andar(30) is False
+    assert t.desvios() == 1
+    assert _desvios_no_log(m) == ["@W,desvio andar encostou"]
+
+
+def teste_desvio_reta_que_para_ok_antes_do_fim():
+    # Perto do fim a reta curta "assenta" encostada antes da vigia de
+    # progresso e sai ok (M5, 08/12: 11,2 de 13,55 cm): quem acusa é a distância.
+    robo = _robo_parado(4, parede_x=125.0)
+    t, m = robo.tbr, robo.mundo
+    t.andar(15)
+    assert t.desvios() == 1, [l[1] for l in m.log][-6:]
+    r = [l[1] for l in m.log if l[1].startswith("@R,")][-1].split(",")
+    if r[8] == "1":
+        assert _desvios_no_log(m)[0].startswith("@W,desvio andar andou 12.")
+    # A menos de DESVIO_CM do fim não é desvio: é a folga normal de uma reta.
+    robo = _robo_parado(4, parede_x=140.0)
+    robo.tbr.andar(15)
+    assert robo.tbr.desvios() == 0
+
+
+def teste_desvio_giro_travado_mas_nao_o_virar_ate_travar():
+    robo = _robo_parado(4, batente_rumo=40.0)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_ate_travar(90) is True           # encostar é o esperado
+    assert t.desvios() == 0
+    assert t.virar_para(90) is False
+    assert t.desvios() == 1
+    assert _desvios_no_log(m) == ["@W,desvio giro travado"]
+
+
+def _empurrar_no_fim(robo, graus, depois_de_mm):
+    """Um empurrão de `graus` no rumo quando a reta em curso passa de `depois_de_mm`."""
+    t, m = robo.tbr, robo.mundo
+    d0 = t.db.distance()
+    feito = []
+
+    def gancho():
+        if not feito and t.db.distance() - d0 >= depois_de_mm:
+            feito.append(1)
+            m.manusear(graus, 60)
+
+    t._gancho = gancho
+
+
+def teste_desvio_rumo_empurrado_numa_reta_que_passa():
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    _empurrar_no_fim(robo, 25.0, 385)
+    assert t.andar_no_rumo(40, 0, parar=False) is True      # o passo sai "ok"
+    t._gancho = None
+    r = [l[1] for l in m.log if l[1].startswith("@R,")][-1].split(",")
+    assert r[8] == "1" and abs(float(r[7])) > robo.config.DESVIO_RUMO, r
+    assert t.desvios() == 1
+    assert _desvios_no_log(m)[0].startswith("@W,desvio andar_no_rumo com o rumo")
+    t.parar_tudo()
+
+
+def teste_desvio_sem_alarme_falso_numa_saida_normal():
+    for semente in range(4):
+        robo = _robo_parado(semente)
+        t, m = robo.tbr, robo.mundo
+        t.andar(30, t.RAPIDO, parar=False)
+        t.curva(15, 60)
+        t.andar_no_rumo(20, 60, parar=False)
+        t.andar_no_rumo(20, 30)                     # emenda em arco
+        t.virar_para(-45)
+        t.andar(-25)
+        t.curva(20, 40, parar=False)
+        t.andar(15)                                 # depois de curva solta
+        t.ir_para(10, 5)
+        t.voltar_base(de_re=True)
+        assert t.desvios() == 0, (semente, _desvios_no_log(m))
+        assert not _desvios_no_log(m)
+
+
+def teste_desvio_desligado_no_config():
+    robo = _robo_parado(4, config={"DESVIO_VIGIA": False}, parede_x=100.0)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    assert t.andar(30) is False                     # sem vigia nem a exceção sai
+    assert t.desvios() == 0 and not _desvios_no_log(m)
+
+
+def teste_exigir_rota_levanta_para_e_deixa_o_estado_limpo():
+    robo = _robo_parado(4, parede_x=100.0)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    with pytest.raises(t.Desvio, match="andar encostou"):
+        t.andar(30)
+    assert t._nivel == 0 and not t._segura and not t._passando
+    assert t.db.distance_control.limits()[2] == t._TORQUE_DIST
+    # A linha T do passo sai mesmo com a exceção, e a saída pode seguir.
+    assert any(l[1].startswith("T ") and "andar(30)" in l[1] for l in m.log)
+    t.exigir_rota(False)
+    assert t.andar_no_rumo(-8, 0) is True
+    assert abs(t.rumo()) < 2.0
+
+
+def teste_exigir_rota_para_a_reta_que_ainda_andava():
+    robo = _robo_parado(4)
+    t, m = robo.tbr, robo.mundo
+    t.exigir_rota()
+    _empurrar_no_fim(robo, 25.0, 385)
+    with pytest.raises(t.Desvio, match="com o rumo"):
+        t.andar_no_rumo(40, 0, parar=False)
+    t._gancho = None
+    assert not t._passando and not t._segura
+    # Parou e segura ali (o DriveBase segurando não é "coast"), sem seguir a reta.
+    m.avancar(300)
+    assert "coast" not in {r[2] for r in m.roda.values()}
+    x0 = m.x
+    m.avancar(500)
+    assert abs(m.x - x0) < 1.0
+    assert m.x < 420.0
+
+
+def teste_largar_zera_os_desvios_e_o_exigir_rota():
+    robo = _robo_parado(4, parede_x=100.0)
+    t = robo.tbr
+    t.andar(30)
+    t.exigir_rota()
+    assert t.desvios() == 1 and t._exigir
+    t.largar()
+    assert t.desvios() == 0 and not t._exigir
+
+
+def teste_menu_desvio_nao_capturado_acaba_a_saida_e_segura_os_anexos():
+    def tabela(t):
+        def saida():
+            t.anexo("anexo1", 90)
+            t.exigir_rota()
+            t.andar(30)
+            t.andar(-30)                # não chega aqui
+        return (("X", saida),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060)], parede_x=100.0)
+    t = robo.tbr
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("DESVIO na saida 1: andar encostou") for l in log), log[-10:]
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "0" and fim[8:] == ["desvio", "1"]
+    assert t._anexos[0].motor.modo == "hold"            # como no botão central
+    assert not t._exigir
+    d = analisar.ler_texto("\n".join(log))
+    assert d.saidas[0]["motivo"] == "desvio" and d.saidas[0]["n_desvios"] == 1
+
+
+def teste_menu_desvio_capturado_a_saida_segue():
+    def tabela(t):
+        def saida():
+            t.exigir_rota()
+            try:
+                t.andar(30)
+            except t.Desvio:
+                t.exigir_rota(False)
+                t.andar_no_rumo(-5, 0)
+        return (("X", saida),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060)], parede_x=100.0)
+    log = [l[1] for l in robo.mundo.log]
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "1" and fim[8:] == ["ok", "1"]
+    assert not any(l.startswith("DESVIO na saida") for l in log)
+
+
+def teste_menu_botao_central_continua_abortada():
+    def tabela(t):
+        return (("X", lambda: t.andar(200, t.LENTO)),)
+
+    robo = _rodar_menu(tabela, [(3000, 3060), (5000, 5060)])
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("ABORTADA pelo botao central") for l in log)
+    fim = [l for l in log if l.startswith("@S,fim")][0].split(",")
+    assert fim[5] == "0" and fim[8:] == ["abortada", "0"]
+
+
+# ----------------------------------------------------------------------
+# Largada corrigida (largar(nominal, esperado), config.LARGADA_CORRIGE)
+def _largado(torto, esperado, config=None, semente=3):
+    """Robô com a referência da mesa fixada em 0, depois pego e solto `torto`
+    graus fora dela. Devolve (robo, o que largar(None, esperado) devolveu)."""
+    robo = novo_robo(Parametros(), semente=semente, config=config or {})
+    t, m = robo.tbr, robo.mundo
+    m.avancar(2000)
+    assert t.largar() is True               # 1ª largada: fixa a referência
+    t.parar_tudo()
+    m.manusear(torto, 1500, theta=torto)
+    m.avancar(1500)
+    return robo, t.largar(None, esperado)
+
+
+def _giros(m):
+    return [l[1] for l in m.log if l[1].startswith("@G,")]
+
+
+def _linha_largada(m):
+    return [l[1] for l in m.log if l[1].startswith(("Largada", "AVISO: largada"))][-1]
+
+
+def teste_largada_dentro_da_faixa_fica_como_sempre():
+    for esperado in (None, 0):
+        robo, novo = _largado(1.5, esperado)
+        t, m = robo.tbr, robo.mundo
+        assert novo is True
+        assert abs(t.rumo()) < 0.01 and abs(t.rumo_mesa()) < 0.01
+        assert not _giros(m)                        # não girou
+        assert "CORRIGE" not in _linha_largada(m)
+        assert abs(m.theta - 1.5) < 0.3             # ficou onde a mão pôs
+
+
+def teste_largada_torta_o_robo_gira_ate_o_rumo_de_costume():
+    for torto in (5.0, -3.2, 7.4):
+        robo, novo = _largado(torto, 0)
+        t, m = robo.tbr, robo.mundo
+        m.avancar(300)
+        assert novo is True
+        assert "CORRIGE %+d" % round(torto) in _linha_largada(m), _linha_largada(m)
+        assert len(_giros(m)) == 1
+        assert abs(m.theta) < 1.0, (torto, m.theta)         # reto de verdade
+        assert abs(t.rumo()) < 1.0
+        # A referência renovada é a do lugar de costume: a largada seguinte,
+        # bem colocada, lê ~0 e não corrige.
+        t.parar_tudo()
+        m.manusear(-m.theta, 800, theta=0.0)
+        m.avancar(1000)
+        d = t.desvio_largada()
+        assert abs(d[0]) < 1.0, (torto, d)
+
+
+def teste_largada_com_esperado_da_m5():
+    # 08/12, 17h10: a M5 lia -10,5 quando o normal depois da M3 é -4.
+    robo, novo = _largado(-10.5, -4)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(300)
+    assert "(o giroscopio via -10.5) CORRIGE -6" in _linha_largada(m), _linha_largada(m)
+    assert abs(m.theta - (-4.0)) < 1.0, m.theta         # girou +6,5 (ao grau inteiro)
+    assert abs(t.rumo()) < 1.0
+    # Dentro da faixa da M5 (-2 a -6) não gira.
+    for torto in (-2.6, -4.8, -5.9):
+        robo, novo = _largado(torto, -4)
+        assert not _giros(robo.mundo) and abs(robo.tbr.rumo()) < 0.01
+        assert abs(robo.mundo.theta - torto) < 0.3
+
+
+def teste_largada_torta_demais_avisa_e_nao_gira():
+    robo, novo = _largado(-13.0, -4)                    # 9 graus do esperado
+    t, m = robo.tbr, robo.mundo
+    assert novo is False
+    assert _linha_largada(m).startswith("AVISO: largada -9.0 graus fora de -4: sem compensar")
+    assert not _giros(m)
+    assert abs(t.rumo()) <= 0.5
+    # Com o esperado, -10,5 entra no limite; sem ele continua fora, como hoje.
+    robo, novo = _largado(-10.5, None)
+    assert novo is False and not _giros(robo.mundo)
+    assert _linha_largada(robo.mundo).startswith("AVISO: largada -10.5 graus fora de 0")
+
+
+def teste_largada_corrigida_desligada_no_config():
+    robo, novo = _largado(5.0, 0, config={"LARGADA_CORRIGE": 0})
+    t, m = robo.tbr, robo.mundo
+    assert novo is True and not _giros(m)
+    assert "CORRIGE" not in _linha_largada(m)
+    assert abs(t.rumo()) < 0.01 and abs(m.theta - 5.0) < 0.3
+    # Desligada, o esperado não entra nem no limite do aviso.
+    robo, novo = _largado(-10.5, -4, config={"LARGADA_CORRIGE": 0})
+    assert novo is False
+
+
+def teste_largada_sem_referencia_ignora_o_esperado():
+    robo = novo_robo(Parametros(), semente=3)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(2000)
+    assert t.largar(None, -4) is True
+    assert not _giros(m) and abs(t.rumo()) < 0.01 and abs(t.rumo_mesa()) < 0.01
+
+
+def teste_largada_corrigida_a_saida_anda_reta():
+    # Depois da correção a 1ª reta sai no rumo da saída, não no da mão.
+    robo, _ = _largado(6.0, 0)
+    t, m = robo.tbr, robo.mundo
+    x0, y0 = m.x, m.y
+    assert t.andar(60)
+    m.avancar(200)
+    assert abs(m.theta) < 1.0
+    assert abs(m.y - y0) < 12.0, m.y - y0               # mm; sem corrigir seriam ~63
+    assert t.desvios() == 0
+
+
+def teste_menu_largada_corrigida_mira_e_relargada():
+    def tabela(t):
+        return (("A", lambda: None), ("B", lambda: t.andar(5), None, -4))
+
+    luzes = []
+
+    def roteiro(robo):
+        t, m = robo.tbr, robo.mundo
+
+        def fins():
+            return sum(1 for l in m.log if l[1].startswith("@S,fim"))
+
+        def espera(ms):
+            fim = m.t + ms
+            while m.t < fim:
+                yield False
+
+        def aperta():
+            n, fim = fins(), m.t + 60
+            while m.t < fim:
+                yield True
+            while fins() == n:
+                yield False
+
+        def mao(theta):
+            # a mão põe o robô no rumo `theta` (verdadeiro) e a luz é lida parada
+            m.manusear(theta - m.theta, 800, theta=theta)
+            yield from espera(1500)
+            luzes.append(str(t.hub.light.ultimo[1][0]))
+
+        # No gêmeo o giroscópio só "para" com todos os motores soltos, e o menu
+        # deixa os anexos em hold entre saídas: aqui interessa só o desvio.
+        t.hub.imu.stationary = lambda: True
+        yield from espera(3000)
+        yield from aperta()             # A fixa a referência; o menu vai para a B
+        yield from mao(-4.5)            # B no lugar de costume depois da A: -4
+        yield from aperta()
+        yield from mao(m.theta + 0.5)   # relargada: a conta é contra a própria B
+        yield from aperta()
+        yield from mao(m.theta + 13.0)  # torto demais
+        yield from mao(m.theta - 7.0)   # a 6 graus: o robô corrige
+        yield from aperta()
+        yield from espera(200)
+
+    robo = _rodar_menu(tabela, None, roteiro=roteiro)
+    log = [l[1] for l in robo.mundo.log]
+    assert [c.split(".")[-1] for c in luzes] == ["GREEN", "GREEN", "RED", "YELLOW"], luzes
+    largadas = [l for l in log if l.startswith(("Largada", "AVISO: largada"))]
+    assert len(largadas) == 4, largadas
+    assert "fixada" in largadas[0]
+    assert "(o giroscopio via -4.5)" in largadas[1] and "CORRIGE" not in largadas[1]
+    assert "CORRIGE" not in largadas[2] and "AVISO" not in largadas[2], largadas[2]
+    assert largadas[3].endswith("CORRIGE +6"), largadas[3]
+    fins = [l.split(",") for l in log if l.startswith("@S,fim")]
+    assert [f[5] for f in fins] == ["1", "1", "1", "1"]
+    # A correção aparece como um passo da saída, antes do andar(5).
+    ts = [l for l in log if l.startswith("T ")]
+    assert "virar_para(0)" in ts[-2] and "andar(5)" in ts[-1], ts[-3:]
+
+
+def teste_menu_abortar_no_giro_da_largada_corrigida_volta_ao_menu():
+    def tabela(t):
+        return (("A", lambda: None), ("B", lambda: t.andar(5), None, 0))
+
+    def roteiro(robo):
+        t, m = robo.tbr, robo.mundo
+
+        def espera(ms, botao=False):
+            fim = m.t + ms
+            while m.t < fim:
+                yield botao
+
+        yield from espera(3000)
+        yield from espera(60, True)
+        yield from espera(1500)
+        m.manusear(7.0, 800, theta=m.theta + 7.0)
+        yield from espera(1500)
+        yield from espera(60, True)     # larga a B: começa a girar para corrigir
+        yield from espera(1500)
+
+    # O central apertado DURANTE o giro de correção aborta a saída.
+    def roteiro_com_aborto(robo_):
+        m = robo_.mundo
+        original = m.avancar
+        estado = {"n": 0}
+
+        def avancar(ms):
+            original(ms)
+            if any("CORRIGE" in l[1] for l in m.log) and estado["n"] < 40:
+                estado["n"] += 1
+                m.botoes = {robo_.tbr.Button.CENTER}
+        m.avancar = avancar
+        yield from roteiro(robo_)
+
+    robo = _rodar_menu(tabela, None, roteiro=roteiro_com_aborto)
+    log = [l[1] for l in robo.mundo.log]
+    assert any(l.startswith("ABORTADA pelo botao central") for l in log), log[-8:]
+    fim = [l.split(",") for l in log if l.startswith("@S,fim")][-1]
+    assert fim[2] == "2" and fim[5] == "0" and fim[8] == "abortada"
+    assert not any("ERRO na saida" in l for l in log)
+
+
+# ----------------------------------------------------------------------
+# Vigia de derrapagem (config.DERRAPA): rodas virando e o robô não.
+# Piso liso do gêmeo: tração estática baixa, cinética ainda menor e um arrasto
+# contra o giro (apoio e carga raspando), como o robô da Final em 09/12.
+_LISO = dict(bitola_mm=130.0, alfa_tracao=900.0, alfa_patinando=300.0, arrasto_giro=250.0)
+_SEM_VIGIA = {"DERRAPA": (0, 150, 8.0, 0.4, 0.7, 250, 30, 15)}
+
+
+def _derrapadas(m):
+    return [l[1] for l in m.log if l[1].startswith("@W,derrapou")]
+
+
+@pytest.mark.parametrize("semente", range(6))
+def teste_derrapagem_nao_dispara_em_piso_bom(semente):
+    # Robôs sorteados (atrito, folga, escala do giroscópio diferentes), sem o
+    # modelo de patinagem: giros, curvas, emendas e ré nos dois perfis.
+    # Nas sementes ímpares, com a bitola EFETIVA do robô da Final (rotina B,
+    # 14/11: 153,77 contra os 130 do config): girando, as rodas já viram ~18%
+    # a mais que o robô sem que isso seja derrapagem.
+    import dataclasses
+    import random
+    p = Parametros().sortear(random.Random(900 + semente))
+    if semente % 2:
+        p = dataclasses.replace(p, bitola_mm=153.77)
+    robo = novo_robo(p, semente=semente)
+    t, m = robo.tbr, robo.mundo
+    m.avancar(1500)
+    t.zerar_rumo()
+    for perfil in (t.PRECISO, t.RELAMPAGO):
+        t.modo_giro(perfil)
+        t.virar_para(90)
+        t.virar_para(-90)
+        t.curva(12, 90)
+        t.andar(-20, t.RAPIDO, parar=False)
+        t.curva(-8, -120, parar=False)
+        t.curva(-8, -60, t.LENTO)
+        t.curva(25, 40, parar=False)
+        t.andar(10)
+        t.girar(180)
+    assert _derrapadas(m) == []
+
+
+@pytest.mark.parametrize("perfil", ["preciso", "relampago"])
+def teste_derrapagem_no_giro_reemite_mais_devagar_e_chega(perfil):
+    def girar(config):
+        robo = _robo_parado(4, config=config, **_LISO)
+        t, m = robo.tbr, robo.mundo
+        t.modo_giro(perfil)
+        ok = t.virar_para(90)
+        m.avancar(300)
+        return robo, ok
+
+    sem, _ = girar(_SEM_VIGIA)
+    com, ok = girar(None)
+    t, m = com.tbr, com.mundo
+    assert ok and _derrapadas(m), [l[1] for l in m.log][-6:]
+    assert _derrapadas(sem.mundo) == []
+    assert abs(m.theta - 90) < 1.5, m.theta
+    # As rodas patinam bem menos do que sem a vigia.
+    assert m.patinou_graus < sem.mundo.patinou_graus / 3, (m.patinou_graus,
+                                                           sem.mundo.patinou_graus)
+    # Depois do giro, velocidades e ganhos voltam aos da saída.
+    assert t._cfg[2:] == [t._perfis[perfil][7], t._perfis[perfil][8]]
+    assert t._aplicado == perfil
+
+
+def _derrapou_em_curva(m):
+    # Cada "@W,derrapou" sai dentro de um movimento, antes da linha dele: @G
+    # num giro parado, @R num curva.
+    linhas = [l[1] for l in m.log]
+    fora = []
+    for i, l in enumerate(linhas):
+        if l.startswith("@W,derrapou"):
+            dono = next((x for x in linhas[i:] if x.startswith(("@G,", "@R,"))), "")
+            if not dono.startswith("@G,"):
+                fora.append((l, dono))
+    return fora
+
+
+def teste_curva_nao_tem_vigia_de_derrapagem():
+    # A vigia solta as rodas, e num arco o robô segue RETO enquanto isso
+    # (09/12: a Coleta 1 andou 24 cm num arco de 17 e a M5 passou 4 cm na M7).
+    # Ela vale só nos giros parados: no piso liso o arco não a dispara,
+    # emendado ou parando. (O giro parado que acerta o rumo depois de um arco
+    # que derrapou continua com ela.)
+    robo = _robo_parado(4, **_LISO)
+    t, m = robo.tbr, robo.mundo
+    t.andar(-25, t.RAPIDO, parar=False)
+    t.curva(-8, -120, parar=False)
+    t.curva(-8, -60, t.LENTO)
+    m.avancar(300)
+    assert _derrapou_em_curva(m) == []
+    assert len([l for l in m.log if l[1].startswith("@R,") and l[1].endswith(",curva")]) == 2
+    robo = _robo_parado(4, **dict(_LISO, alfa_tracao=700.0))
+    robo.tbr.curva(8, 120)
+    assert _derrapou_em_curva(robo.mundo) == []
+
+
+def teste_derrapagem_nao_dispara_depois_de_passar_do_alvo():
+    # M5, 09/12 17h24: o robô passou 43 graus do alvo, as rodas freavam de
+    # volta e a vigia as soltou; ele seguiu girando até 99 graus além. A
+    # vigia só vale ANTES do alvo. Aqui um empurrão no meio do giro (piso
+    # liso) joga o robô para além dos 90: nenhum "derrapou" pode sair com o
+    # resto negativo (robô já além do alvo).
+    robo = _robo_parado(4, **_LISO)
+    t, m = robo.tbr, robo.mundo
+    feito = []
+    avancar = m.avancar
+
+    def com_empurrao(ms):
+        avancar(ms)
+        if not feito and m.theta >= 40:
+            feito.append(1)
+            m.w += 500
+
+    m.avancar = com_empurrao
+    t.virar_para(90)
+    m.avancar = avancar
+    assert feito and m.theta > 150, m.theta          # passou mesmo do alvo
+    alem = [l for l in _derrapadas(m) if l.startswith("@W,derrapou a -")]
+    assert alem == [], _derrapadas(m)
+
+
+def teste_derrapagem_desiste_depois_das_reducoes():
+    # Piso sem tração nenhuma para girar: reduz DERRAPA[0] vezes e a tentativa
+    # seguinte vai até o fim pelo caminho antigo (teto ou travado), sem laço.
+    robo = _robo_parado(4, bitola_mm=130.0, alfa_tracao=300.0, alfa_patinando=100.0,
+                        arrasto_giro=250.0)
+    t, m = robo.tbr, robo.mundo
+    t0 = m.t
+    assert t.virar_para(90) is False
+    assert len(_derrapadas(m)) == robo.config.DERRAPA[0]
+    assert any("giro para 90: t" in l[1] for l in m.log), [l[1] for l in m.log][-5:]
+    assert m.t - t0 < 6000
+
+
+def teste_robo_travado_no_batente_nao_e_derrapagem():
+    # Rodas paradas contra o batente: é "travado", como antes.
+    robo = _robo_parado(4, batente_rumo=30.0)
+    t, m = robo.tbr, robo.mundo
+    assert t.virar_para(90) is False
+    assert _derrapadas(m) == []

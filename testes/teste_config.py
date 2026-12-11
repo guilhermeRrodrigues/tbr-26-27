@@ -88,7 +88,7 @@ def teste_pouso_e_largada():
     assert 0 < C["POUSO_TOL"] <= 1 and C["POUSO_MS"] > C["POUSO_PARADO_MS"] > 0
     # Giro preso: desiste depois do pouso normal, por falta de progresso pequena.
     assert C["POUSO_LONGE_MS"] > C["POUSO_MS"] and 0 < C["POUSO_LONGE_MIN"] < C["POUSO_TOL"]
-    # Passou do alvo e parou: segue segurando além dos 2 graus do pouso, mas não longe.
+    # Passou do alvo e parou: segue segurando além de POUSO_PERTO, mas não longe.
     assert 2.0 < C["POUSO_PASSOU_MAX"] <= 10
     assert abs(C["GIRO_CENTRO_CM"]) <= 30          # o limite do centro= no tbr
     assert C["GIRO_CENTRO_VEL"] >= C["VEL_MIN"]
@@ -129,3 +129,34 @@ def teste_storage_v2_perfil_cabe_nos_campos():
     # os padrões têm de caber no formato (H até 65535, B até 255)
     struct.pack(fmt["preciso"], *C["PERFIL_PRECISO"])
     struct.pack(fmt["relampago"], *C["PERFIL_RELAMPAGO"])
+
+
+def teste_vigia_de_desvio_tem_limiares_acima_do_normal():
+    # Rodadas boas de 07 e 08/12: rumo até 7,2 graus numa reta que passa e
+    # até 0,9 cm de falta numa reta que para. Abaixo disso a vigia daria
+    # alarme falso; muito acima, deixaria passar as batidas (12,3 graus e 2,4 cm).
+    assert isinstance(C["DESVIO_VIGIA"], bool)
+    assert 7.2 < C["DESVIO_RUMO"] < 12.3
+    assert 0.9 < C["DESVIO_CM"] < 2.4
+    assert 0.0 < C["DESVIO_PCT"] <= 0.1
+
+
+def teste_largada_corrigida_fica_entre_a_mira_e_o_limite():
+    # 0 desliga. Ligada, não pode corrigir dentro da faixa em que a saída
+    # funciona (a M3 completou até 1,4 grau) nem passar do limite do aviso.
+    assert C["LARGADA_CORRIGE"] == 0 or 1.4 < C["LARGADA_CORRIGE"] < C["LARGADA_MAX_DESVIO"]
+
+
+def teste_vigia_de_derrapagem():
+    vezes, ms, minimo, fracao, fator, solta, agarrou, longe = C["DERRAPA"]
+    assert isinstance(vezes, int) and 0 <= vezes <= 3
+    assert 80 <= ms <= 300
+    # Abaixo de ~40 graus/s a folga das engrenagens entra na conta.
+    assert minimo * 1000.0 / ms >= 40
+    # Girando parado, sem derrapar, o robô faz ~0,85 do giro das rodas
+    # (rotina B, 14/11): o limiar tem de ficar bem abaixo disso.
+    assert 0.2 <= fracao <= 0.6
+    assert 0.5 <= fator < 1.0
+    assert 50 <= solta <= 500 and agarrou > 0
+    # Um giro mal afinado passa até ~11 graus do alvo (14/11) antes de voltar.
+    assert longe >= 12

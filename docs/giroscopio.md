@@ -29,7 +29,7 @@ Tudo está **ligado**. Cada mudança tem uma chave em `hub/config.py` que volta 
    - **aperte.** O menu chama `tbr.largar(nominal)`.
 3. **Espere a luz verde** quando der: o firmware só reestima o bias do giroscópio com o robô parado ~1 s e os motores soltos. O menu já deixa tudo solto entre saídas.
 
-**Direção nominal:** o padrão é o múltiplo de 90° mais perto (`LARGADA_PASSO`), o que já cobre as saídas viradas. Uma saída em diagonal pode declarar a direção com um 3º item em `SAIDAS`, por exemplo `("M9", m9_patio, 45)`.
+**Direção nominal:** o padrão é o múltiplo de 90° mais perto (`LARGADA_PASSO`), o que já cobre as saídas viradas. Uma saída em diagonal pode declarar a direção com um 3º item em `SAIDAS`, por exemplo `("M9", m9, 45)`.
 
 **`LARGADA_SIGMA_MAO` tem de refletir como a equipe larga:**
 
@@ -84,6 +84,8 @@ O que sobra é erro do **sensor** (escala e bias), não do controle: o giroscóp
 ## O que mudou
 
 ### Largada
+
+> **Dezembro (robô da Final):** a largada padrão é a do **gabarito** (`LARGADA_COMPENSADA = False`), sem o filtro descrito abaixo. Desde 08/12 as saídas com leitura esperada (4º item de `saidas.SAIDAS`) têm a **largada corrigida**: solto a mais de `LARGADA_CORRIGE` graus do esperado, o robô gira no lugar antes de sair. Ver "Largada corrigida" em `docs/linguagem.md`.
 
 - **`largar(nominal=None)`**: chamado pelo menu ao apertar.
   - O rumo inicial é o desvio em relação à direção nominal, e não zero. O primeiro `virar_para`/`andar` corrige.

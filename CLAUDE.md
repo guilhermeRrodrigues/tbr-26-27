@@ -23,14 +23,14 @@ Linguagem v3: o giro e o rumo das retas são o controle **nativo** do DriveBase 
 
 | Caminho | Papel |
 |---|---|
-| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, posição, anexos por nome, telemetria `@`) |
-| `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas |
+| `hub/tbr.py` | A linguagem v3 (movimento nativo, `andar(segundos=)` por tempo, perfis, posição, anexos por nome, telemetria `@`, vigia de desvio: `desvios()` e `exigir_rota()`, vigia de derrapagem, só nos giros parados: `config.DERRAPA`) |
+| `hub/main.py` | Menu robusto: saídas (um toque) + N (nova partida) + rotinas P G R B A D T Z K S (segurar o central `MENU_SEGURAR_MS`); um erro numa saída, inclusive na largada, volta ao menu; anexos seguram (hold) entre saídas; largada corrigida nas saídas com leitura esperada (4º item de `SAIDAS`, `LARGADA_CORRIGE`) |
 | `hub/rotinas_cal.py` / `hub/calibracao.py` | Calibração e storage v3 (MAGIC 0xCB, blocos com crc8: geom, cor reservado, preciso, relampago). A v3 invalida a calibração do CoopBot: no robô novo, refaça P, G, R, B e K |
 | `hub/missoes.py` / `hub/saidas.py` | Código do usuário (hoje, esqueleto vazio) |
 | `hub/maker.py` | Programa do 2º hub (Dispositivo Maker): espera `avisar_maker()` por BLE e solta o Bloco (motor da trava na porta B). `tbr rodar --maker` (os dois hubs) ou `--so-maker` |
 | `ferramentas/cli.py` | `tbr verificar / gravar / rodar / simular / analisar`; `rodar` grava o console em `logs/` |
 | `ferramentas/envio.py` | Envio BLE no próprio processo (uma varredura, sem recompilar, ⏱ por etapa) e build `--competicao` (troca `rotinas_cal` por um stub sem rotinas). Sem `--nome`, com mais de um hub à vista, `cli._varrer` pergunta qual é o robô |
-| `ferramentas/analisar.py` | Tabelas dos logs (`@G @R @A @S @K @T @W`, o rastro `@C` da rotina T e o formato antigo) |
+| `ferramentas/analisar.py` | Tabelas dos logs (`@G @R @A @S @K @T @W`, o rastro `@C` da rotina T e o formato antigo), o orçamento da partida (robô e base contra os 120 s) e a largada contra o resultado de cada saída |
 | `ferramentas/tbr_falso.py` / `simular.py` | Dublê e simulador |
 | `ferramentas/simgiro/` | Gêmeo digital: `tbr.py` real + física + Monte Carlo (`python -m ferramentas.simgiro`) |
 | `docs/giroscopio.md` | Giro fino, largada, chaves de volta e protocolo de mesa |

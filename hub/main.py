@@ -7,7 +7,8 @@
 #
 # Com uma SAÍDA selecionada, a luz é a MIRA da largada (config.LARGADA_MIRA):
 #   verde     robô na direção da saída e giroscópio parado (pode apertar)
-#   amarela   perto: acerte o robô à mão
+#   amarela   perto: acerte o robô à mão (numa saída com leitura esperada,
+#             4º item de saidas.SAIDAS: o robô vai girar sozinho ao largar)
 #   vermelha  torto (no gabarito: robô fora do gabarito)
 # Os limites estão em config.py (LARGADA_MIRA_OK/PERTO, LARGADA_MAX_DESVIO).
 # Antes da 1ª saída não há referência da mesa e a luz fica verde.
@@ -78,12 +79,15 @@ print("DIAG pid padrao do rumo", tbr._PID0)
 print("DIAG imu", tbr.hub.imu.settings())
 print("DIAG bateria %d mV, memoria livre %d" % (_bateria(), gc.mem_free()))
 
-# Cada item: (rótulo na matriz, nome, função, é_saida, direção nominal)
+# Cada item: (rótulo na matriz, nome, função, é_saida, direção nominal,
+# leitura esperada do giroscópio na largada)
 ITENS = []
 for _i in range(len(saidas.SAIDAS)):
-    _entrada = saidas.SAIDAS[_i]
-    _nominal = _entrada[2] if len(_entrada) > 2 else None
-    ITENS.append((str(_i + 1), _entrada[0], _entrada[1], True, _nominal))
+    _entrada = tuple(saidas.SAIDAS[_i]) + (None, None)
+    ITENS.append((str(_i + 1), _entrada[0], _entrada[1], True, _entrada[2], _entrada[3]))
+
+# Rótulo da saída cuja largada fixou a referência da mesa em vigor.
+_dono = None
 
 
 
@@ -92,9 +96,9 @@ def _nova_partida():
     print("Nova partida: cronometro zerado (comeca na proxima saida)")
 
 
-ITENS.append(("N", "Nova partida", _nova_partida, False, None))
+ITENS.append(("N", "Nova partida", _nova_partida, False, None, None))
 for _letra_r, _nome_r, _funcao_r in rotinas_cal.ROTINAS:
-    ITENS.append((_letra_r, _nome_r, _funcao_r, False, None))
+    ITENS.append((_letra_r, _nome_r, _funcao_r, False, None, None))
 
 
 def _soltar():
@@ -115,7 +119,17 @@ def _segurou():
     return False
 
 
-def _cor_mira(nominal):
+def _esperado(item):
+    # Leitura esperada na largada desta saída (None = não corrige). Na
+    # relargada da saída que fixou a referência, a conta é contra a própria
+    # colocação anterior: 0.
+    e = item[5]
+    if e is not None and item[0] == _dono:
+        return 0
+    return e
+
+
+def _cor_mira(nominal, esp):
     # Mira da largada: verde só com o robô na direção E o giroscópio parado.
     if not config.LARGADA_MIRA:
         return Color.GREEN
@@ -129,6 +143,10 @@ def _cor_mira(nominal):
         # No gabarito a deriva desde a última largada entra no desvio: a
         # mira só acusa o robô fora do gabarito.
         ok, perto = config.LARGADA_MIRA_PERTO, config.LARGADA_MAX_DESVIO
+        if esp is not None and config.LARGADA_CORRIGE:
+            # Saída com leitura esperada: amarela = o robô corrige sozinho.
+            d = abs(r[0] - esp)
+            ok = config.LARGADA_CORRIGE
     if d <= ok and tbr.hub.imu.stationary():
         return Color.GREEN
     if d <= perto:
@@ -137,16 +155,17 @@ def _cor_mira(nominal):
 
 
 def _mostrar_item(item):
-    rotulo, nome, _, e_saida, nominal = item
-    if e_saida:
+    rotulo = item[0]
+    if item[3]:
         tbr.hub.display.number(int(rotulo))
     else:
         tbr.hub.display.char(rotulo)
-    tbr.hub.light.on(_cor_mira(nominal) if e_saida else Color.MAGENTA)
+    tbr.hub.light.on(_cor_mira(item[4], _esperado(item)) if item[3] else Color.MAGENTA)
 
 
 def _executar(item):
-    rotulo, nome, funcao, e_saida, nominal = item
+    global _dono
+    rotulo, nome, funcao, e_saida, nominal, _ = item
     _soltar()                       # o central que disparou não pode abortar
     tbr.hub.light.on(Color.YELLOW)
     tbr.hub.speaker.beep(800, 80)
@@ -156,26 +175,41 @@ def _executar(item):
     cron = StopWatch()
     completa = False
     erro = False
+    motivo = "ok"
     try:
         # A largada fica dentro do try: um erro nela também volta ao menu.
         if e_saida:
             if tbr.tempo_partida() == 0:
                 tbr.iniciar_partida()
                 musica.comecar()
-            tbr.largar(nominal)
+            # A largada renova a referência antes de girar para corrigir:
+            # o dono vale mesmo se o giro for abortado.
+            esp = _esperado(item)
+            antes = _dono
+            _dono = rotulo
+            if not tbr.largar(nominal, esp):
+                _dono = antes
             tbr.zerar_anexos()
         funcao()
         completa = True
-    except tbr.SaidaAbortada:
+    except (tbr.SaidaAbortada, tbr.Desvio) as e:
+        # Botão central, ou um desvio de rota com exigir_rota() que a saída
+        # não capturou: para ali, os anexos seguram e o menu não avança.
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(200, 300)
-        print("ABORTADA pelo botao central")
+        if isinstance(e, tbr.Desvio):
+            motivo = "desvio"
+            print("DESVIO na saida %s: %s" % (rotulo, e))
+        else:
+            motivo = "abortada"
+            print("ABORTADA pelo botao central")
         _soltar()
     except Exception as e:
         # Erro na saída: para tudo e volta ao menu (o Bluetooth continua
         # encerrando o programa: SystemExit não é Exception). Os anexos
         # ficam SOLTOS: um motor preso segurando esquenta.
         erro = True
+        motivo = "erro"
         tbr.parar_tudo()
         tbr.hub.light.on(Color.RED)
         tbr.hub.speaker.beep(150, 700)
@@ -186,11 +220,15 @@ def _executar(item):
         tbr.parar_tudo(segurar_anexos=not erro)     # rodas soltas: o bias reestima
         tbr.modo_giro(tbr.PRECISO)          # modo_giro() vale só na saída
         tbr.usar_giroscopio(True)           # usar_giroscopio() também
+        tbr.exigir_rota(False)              # e exigir_rota()
         tbr._despejar()
         gc.collect()
     mem = gc.mem_free()
-    print("@S,fim,%s,%s,%.1f,%d,%d,%d"
-          % (rotulo, nome, cron.time() / 1000.0, 1 if completa else 0, _bateria(), mem))
+    # Os dois últimos campos (motivo e sinais de desvio) vieram depois: os
+    # anteriores não mudam de lugar, o `tbr analisar` lê pelo índice.
+    print("@S,fim,%s,%s,%.1f,%d,%d,%d,%s,%d"
+          % (rotulo, nome, cron.time() / 1000.0, 1 if completa else 0, _bateria(), mem,
+             motivo, tbr.desvios()))
     print("<<< %s levou %.1f s | partida %.1f s | restam %.1f s"
           % (rotulo, cron.time() / 1000.0, tbr.tempo_partida(), tbr.tempo_restante()))
     if mem < config.MEMORIA_AVISO:

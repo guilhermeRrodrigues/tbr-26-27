@@ -63,6 +63,11 @@ class SaidaAbortada(Exception):
     pass
 
 
+class Desvio(Exception):
+    """Levantada num desvio de rota quando a saída pediu exigir_rota()."""
+    pass
+
+
 # ===================================================================================
 # BOOT
 # ===================================================================================
@@ -118,6 +123,10 @@ cal, cal_gravada = calibracao.carregar(hub)
 # gravados pela B, passava 15 a 20° e voltava devagar.
 db = DriveBase(_roda_esq, _roda_dir, cal["roda"], config.BITOLA_MM)
 db.use_gyro(True)
+# Graus de rumo por grau de diferença entre as rodas (esquerda - direita): o
+# rumo "das rodas", que a vigia de derrapagem compara com o do giroscópio.
+_KR = cal["roda"] / (2.0 * config.BITOLA_MM)
+_DP = config.DERRAPA
 # PID padrão do rumo, lido do firmware: os perfis são % dele.
 _PID0 = db.heading_control.pid()
 _TORQUE_DIST = db.distance_control.limits()[2]
@@ -173,6 +182,8 @@ _passando = False           # o último movimento terminou com parar=False
 # estiver solta, o comando emendado calcula o giro pelo rumo medido, e o fim
 # da emenda (ou o próximo movimento parado) crava o rumo com um giro absoluto.
 _ref_solta = False
+_desvios = 0                # sinais de desvio de rota desde a largada (ver _desvio)
+_exigir = False             # exigir_rota(): um desvio levanta Desvio
 _mesa = None                # StopWatch da referência da mesa (None = sem)
 _x = 0.0
 _y = 0.0
@@ -285,8 +296,7 @@ def _centro_cm(nome, centro):
         return 0.0
     if centro is True:
         if not config.GIRO_CENTRO_CM:
-            _aviso("%s: GIRO_CENTRO_CM = 0 no config.py (nao medido): girou no eixo"
-                   " das rodas" % nome)
+            _aviso("%s: GIRO_CENTRO_CM = 0: girou no eixo" % nome)
         return float(config.GIRO_CENTRO_CM)
     _numero(nome, "centro", centro)
     if abs(centro) > 30:
@@ -298,8 +308,7 @@ def _rumo_db(nome, rumo):
     # Rumo da saída (pode ter fração) -> alvo inteiro no referencial do db.
     r = _inteiro(rumo)
     if abs(rumo - r) > 0.01:
-        _aviso("%s: rumo %s arredondado para %d (o firmware so gira graus inteiros)"
-               % (nome, rumo, r))
+        _aviso("%s: rumo %s arredondado para %d" % (nome, rumo, r))
     return r + _base
 
 
@@ -404,7 +413,7 @@ def _parar_onde_esta():
 
 
 def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, preso=False,
-             passa=0, passa_rumo=None):
+             passa=0, passa_rumo=None, curto=0, derrapa=False):
     """Espera o DriveBase terminar: a vigia única de todo movimento nativo.
 
     alvo:      rumo (referencial do db) de um GIRO: liga o pouso, a medida de
@@ -412,7 +421,7 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                - ASSENTOU: a até POUSO_TOL do alvo, girando a menos de
                  POUSO_PARADO_VEL, por POUSO_PARADO_MS (a rotina K mede o
                  mesmo assentar);
-               - PERTO (até `tol`, 2 graus) sem assentar (atrito, integral
+               - PERTO (até `tol`, POUSO_PERTO) sem assentar (atrito, integral
                  fraca): sai depois de POUSO_MS parado ou feito pelo
                  firmware, com um @W do resíduo;
                - LONGE e sem progresso: não é chegar (ver `preso`).
@@ -430,8 +439,16 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     passa_rumo: curva com parar=False: (rumo final, sentido +1/-1). Sai "ok"
                também quando o rumo MEDIDO chega nele: o rumo costuma chegar
                antes da distância, e esperar a distância era seguir girando.
+    curto:     giro curto (GIRO_SEM_ESPERA): sai "ok" nesse ms, quando a
+               trajetória do firmware já chegou ao alvo, assentado ou não.
+    derrapa:   liga a vigia de DERRAPAGEM (config.DERRAPA), só nos giros
+               parados: a cada janela compara quanto as rodas viraram o rumo
+               (encoders) com quanto o robô virou (giroscópio). Rodas virando
+               e o robô menos que a fração combinada disso, ainda longe do
+               alvo: sai "derrapou", com as rodas já agarradas de novo, e o
+               _virar reemite o resto mais devagar (_derrapou).
     → (motivo, ms, passou). motivo: "ok", "encostou", "teto", "travado",
-    "invertido". Nos três últimos as rodas ficam soltas.
+    "invertido", "derrapou". Nos quatro últimos as rodas ficam soltas.
     """
     cron = StopWatch()
     e0 = 0.0
@@ -440,7 +457,7 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     if alvo is not None:
         e0 = alvo - db.angle()
         s = 1.0 if e0 >= 0 else -1.0
-        tol = max(2.0, _perfis[_aplicado][5] + 1.0)
+        tol = max(config.POUSO_PERTO, _perfis[_aplicado][5] + 1.0)
     passou = 0.0
     feito = None
     parado = None
@@ -451,10 +468,29 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
     teorico = (teto_ms - config.TETO_MIN_MS) / config.TETO_FATOR
     motivo = "ok"
     rastro_t = -_RASTRO_MS
+    dp_t = 0
+    dp_r = (_roda_esq.angle() - _roda_dir.angle()) * _KR
+    dp_g = db.angle()
     while True:
         _checar()
         t = cron.time()
         st = db.state()
+        if derrapa and t - dp_t >= _DP[1]:
+            r = (_roda_esq.angle() - _roda_dir.angle()) * _KR
+            g = db.angle()
+            a = r - dp_r
+            # (g - dp_g) / a = a fração do giro das rodas que virou giro do robô.
+            # Só ANTES do alvo e longe dele: perto, o robô passa do alvo e
+            # volta, e na inversão as rodas andam sem o rumo mudar; já além
+            # do alvo, as rodas freiam de volta e soltá-las deixava o robô
+            # seguir girando (M5, 09/12 17h24: foi a 99 graus além).
+            if (abs(a) >= _DP[2] and (alvo - g) * s > _DP[7]
+                    and (g - dp_g) * a < _DP[3] * a * a):
+                motivo = "derrapou"
+                break
+            dp_t = t
+            dp_r = r
+            dp_g = g
         if alvo is not None:
             e = alvo - db.angle()
             if (_rastro is not None and t - rastro_t >= _RASTRO_MS
@@ -475,6 +511,8 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                     return "ok", t, passou
             else:
                 assentou = None
+            if curto and t >= curto:
+                return "ok", t, passou
             if feito is None and db.done():
                 feito = t
             if t > teorico and taxa <= config.POUSO_PARADO_VEL and abs(e) <= tol:
@@ -482,6 +520,11 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
                     parado = t
             else:
                 parado = None
+            if t > teorico + config.POUSO_LONGE_MS and abs(e) <= tol:
+                # Caçando perto do alvo (sem parar abaixo de POUSO_PARADO_VEL):
+                # ia até o teto, 2,7 a 3,5 s (07/12). Segue segurando.
+                _aviso("giro oscilando a %.2f grau do alvo" % e)
+                return "ok", t, passou
             if ((feito is not None and t - feito >= config.POUSO_MS)
                     or (parado is not None and t - parado >= config.POUSO_MS)):
                 # Não assentou no alvo: segue (o HOLD continua puxando) e avisa.
@@ -494,6 +537,13 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
             if passa and fim is not None and (db.distance() - fim) * passa >= 0:
                 return "ok", t, 0.0
             if passa_rumo is not None and (db.angle() - passa_rumo[0]) * passa_rumo[1] >= 0:
+                return "ok", t, 0.0
+            # O critério de distância do db.done() (TOL_RETA_*) sem o do RUMO:
+            # o done() também exige o rumo a 1 grau, e parado o HOLD não vence
+            # o atrito; a reta esperava teorico + 300 ms (~150 ms a mais em 30%
+            # das retas, 7-8/12).
+            if (not passa and fim is not None and abs(st[1]) < config.TOL_RETA_VEL
+                    and abs(db.distance() - fim) <= config.TOL_RETA_MM):
                 return "ok", t, 0.0
             if t > teorico + 300 and abs(st[1]) < 5 and abs(st[3]) < 2:
                 if parado is None:
@@ -538,21 +588,45 @@ def _esperar(teto_ms, alvo=None, progresso=0, minimo=0, fim=None, margem=15, pre
             stall = None
         wait(config.PERIODO_MS)
     _soltar_rodas()
+    if motivo == "derrapou":
+        # Soltas, as rodas perdem o giro a mais e voltam a agarrar no piso:
+        # espera o giro delas igualar o do robô (ou o tempo máximo).
+        while (cron.time() - t < _DP[5]
+               and abs((_roda_esq.speed() - _roda_dir.speed()) * _KR - db.state()[3]) > _DP[6]):
+            _checar()
+            wait(config.PERIODO_MS)
     return motivo, cron.time(), passou
+
+
+def _derrapou(n, taxa, acel):
+    # DERRAPOU (motivo do _esperar) num giro parado: as rodas giravam e o robô
+    # não acompanhava. Elas já foram soltas e voltaram a agarrar; aqui entra a
+    # n-ésima redução para o que falta do giro, que o _virar reemite: taxa x
+    # fator^n, aceleração do giro x fator^2n (é ela que arranca a roda do
+    # piso) e os ganhos do PRECISO (os do RELAMPAGO puxam as rodas com mais
+    # força pelo mesmo erro). A trajetória nova parte do rumo MEDIDO, sem o
+    # erro acumulado que fazia o firmware acelerar ainda mais as rodas.
+    f = _DP[4] ** n
+    _aviso("derrapou a %.1f do rumo: segue a %d%%" % (_alvo - db.angle(), f * 100))
+    _ajustar(None, None, taxa * f, acel * f * f)
+    _aplicar_perfil(PRECISO)
 
 
 def _girar_ao_contrario():
     hub.light.on(Color.RED)
-    print("ERRO: o robo girou AO CONTRARIO do giroscopio. Rode a rotina P e")
-    print("confira PORTA_RODA_DIR/ESQ e SENTIDO_RODA_* em config.py.")
+    # Rodas trocadas (PORTA_RODA_DIR/ESQ ou SENTIDO_RODA_* no config.py: a
+    # rotina P confere) ou, com a P já aprovada, uma batida que empurrou o rumo
+    # (07/12: na M7). Mensagem curta: cada letra ocupa o hub.
+    print("ERRO: girou AO CONTRARIO do giroscopio: BATIDA ou rodas trocadas (rotina P)")
 
 
-def _virar(alvo, vel, rel=None, travar_ms=0):
+def _virar(alvo, vel, rel=None, travar_ms=0, curto=False):
     """Gira até o rumo `alvo` (referencial do db, inteiro) e SEGURA.
 
     rel: giro relativo exato (inteiro) a partir do alvo segurado; usado quando
     o DriveBase já segura um rumo (o firmware soma ao alvo anterior, sem erro).
     travar_ms: para se o rumo não andar 1 grau nesse tempo (virar_ate_travar).
+    curto: trata como giro curto mesmo acima de GIRO_SEM_ESPERA (_cravar).
     → motivo de _esperar().
     """
     global _alvo, _segura, _passando, _ref_solta
@@ -565,7 +639,11 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     _aplicar_perfil(perfil)
     _ajustar(None, None, taxa, acel)
     a0 = db.angle()
+    # Quanto a trajetória do firmware gira: segurando, ela parte do rumo
+    # segurado (rel); solto, do medido.
+    curso = abs(alvo - a0)
     if rel is not None and _segura:
+        curso = abs(rel)
         alvo = _alvo + rel
         db.turn(rel, then=Stop.HOLD, wait=False)
     else:
@@ -584,19 +662,39 @@ def _virar(alvo, vel, rel=None, travar_ms=0):
     teto = _teto(giro / taxa * 1000.0 + taxa * 1000.0 / acel)
     if travar_ms:
         motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=travar_ms, minimo=1.0)
+    elif curto or giro <= config.GIRO_SEM_ESPERA:
+        # Parado, o HOLD não vence o atrito de poucos graus: esperar assentar
+        # só gastava tempo. Espera a trajetória (triangular, 2 x raiz(curso /
+        # acel)) chegar ao alvo, para o rumo segurado ser o alvo.
+        ms = 2000.0 * sqrt(curso / acel) + config.GIRO_CURTO_MARGEM_MS
+        motivo, ms, passou = _esperar(teto, alvo=alvo, curto=ms)
     else:
         # Giro comum: preso longe do alvo (encostado) desiste em vez de esperar o teto.
-        motivo, ms, passou = _esperar(teto, alvo=alvo, progresso=config.POUSO_LONGE_MS,
-                                      minimo=config.POUSO_LONGE_MIN, preso=True)
+        ms = 0
+        n = 0
+        while True:
+            motivo, t, passou = _esperar(teto, alvo=alvo, progresso=config.POUSO_LONGE_MS,
+                                         minimo=config.POUSO_LONGE_MIN, preso=True,
+                                         derrapa=n < _DP[0])
+            ms += t
+            if motivo != "derrapou":
+                break
+            n += 1
+            _derrapou(n, taxa, acel)
+            db.turn(alvo, then=Stop.HOLD, wait=False, absolute=True)
+            _segura = True
+        if n:
+            _ajustar(None, None, taxa, acel)
     erro = alvo - db.angle()
     _tele("@G,%s,%d,%.1f,%d,%.2f,%.2f,%d"
           % (perfil, _rumo_txt(alvo), alvo - a0, ms, erro, passou, 1 if motivo == "ok" else 0))
-    if perfil != _modo:
-        _aplicar_perfil(_modo)
+    _aplicar_perfil(_modo)
     if motivo == "invertido":
         _girar_ao_contrario()
-    elif motivo != "ok" and motivo != "encostou":
+    if motivo != "ok" and motivo != "encostou":
         _aviso("giro para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
+        # "encostou" fica de fora: é o virar_ate_travar achando o que procurava.
+        _desvio("giro " + motivo)
     return motivo
 
 
@@ -612,9 +710,35 @@ def _firmar():
 def _cravar():
     # Fim de uma emenda que passou por curva: o firmware segura o rumo em que
     # o robô chegou, não o _alvo. Um giro absoluto curto acerta os dois.
+    global _sem_cravar
     if not _ref_solta:
         return True
-    return _virar(_alvo, NORMAL) == "ok"
+    if _sem_cravar:
+        # Pedido por sem_cravar(): a referência fica solta e o próximo giro,
+        # que é absoluto, crava o rumo sozinho.
+        _sem_cravar = False
+        return True
+    # Resíduo de até 3 x POUSO_PERTO (12 graus): giro CURTO, que não espera
+    # assentar nem dá "travado". Encostado numa missão o robô não gira (M3 na
+    # M8, 09/12: 0,4 a 0,9 s parado e, com mais de 4 graus, "travado": as
+    # rodas soltavam e os 3 comandos seguintes não andavam, 2 de 5 corridas).
+    # O rumo segurado passa a ser o alvo e o movimento seguinte corrige
+    # andando. Resíduo maior continua um giro comum.
+    return _virar(_alvo, NORMAL,
+                  curto=abs(_alvo - db.angle()) <= 3 * config.POUSO_PERTO) == "ok"
+
+
+_sem_cravar = False
+
+
+def sem_cravar():
+    """A emenda (andar/curva com parar=False) que terminar em seguida NÃO faz
+    o giro curto que acerta o rumo no fim. Use só quando o comando seguinte
+    for um giro (virar_para, virar_ate_travar): ele já crava o rumo, e o giro
+    do fim da emenda só gastaria tempo (encostado numa missão, ~1 s travado).
+    Vale para UMA emenda."""
+    global _sem_cravar
+    _sem_cravar = True
 
 
 def _nao_andou(nome):
@@ -623,6 +747,26 @@ def _nao_andou(nome):
     # comando que "não fez nada" sem motivo.
     _aviso("%s NAO andou: o giro antes dele falhou" % nome)
     return False
+
+
+def _desvio(texto):
+    # VIGIA DE DESVIO: um sinal de que o robô saiu da rota (bateu, travou ou
+    # teve o rumo empurrado). Conferido UMA vez no fim de cada movimento, nunca
+    # no laço. Só conta e avisa (@W,desvio ...): a saída decide o que fazer,
+    # com desvios() ou exigir_rota(). Os limiares (config.DESVIO_*) saíram dos
+    # logs de 07 e 08/12: nas rodadas boas nenhum passo chega neles.
+    global _desvios, _sem_cravar
+    if not config.DESVIO_VIGIA:
+        return
+    _desvios += 1
+    _aviso("desvio " + texto)
+    if _exigir:
+        if _segura:
+            # Reta que deu "ok": o robô ainda anda (parar=False) ou empurra o
+            # que encostou (HOLD). Para e segura onde está.
+            _parar_onde_esta()
+        _sem_cravar = False
+        raise Desvio(texto)
 
 
 # --- Cronômetro e caixa-preta por comando -----------------------------------------
@@ -663,6 +807,9 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
     global _alvo, _segura, _passando
     mm = _inteiro(cm * 10)
     emenda = _emendado()
+    # Emenda depois de curva solta: o rumo de chegada varia até uns 19 graus
+    # numa rodada boa, e a vigia do rumo não vale.
+    solta = emenda and _ref_solta
     giro = 0
     if emenda:
         # Já andando (parar=False): não gira no lugar. Se o rumo pedido for
@@ -705,10 +852,23 @@ def _andar(nome, alvo, cm, vel, parar, tipo):
     elif motivo != "ok":
         _aviso("%s: %s" % (nome, motivo))
     _atualizar_pose()
+    andou = db.distance() - d0
+    e = _alvo - db.angle()
     _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,%s"
-          % (_modo, cm, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
-             _alvo - db.angle(), 1 if motivo == "ok" else 0, tipo))
+          % (_modo, cm, _rumo_txt(_alvo), vel, ms, andou / 10.0, e,
+             1 if motivo == "ok" else 0, tipo))
     _passando = not parar and motivo == "ok"
+    if motivo != "ok":
+        _desvio("%s %s" % (nome, motivo))
+    elif parar:
+        # Parou "ok" antes do fim: encostou devagar (M5, 08/12: 11,2 de 13,55 cm).
+        if tipo != "centro" and abs(mm) - abs(andou) > max(config.DESVIO_CM * 10,
+                                                          config.DESVIO_PCT * abs(mm)):
+            _desvio("%s andou %.1f de %.1f cm" % (nome, andou / 10.0, cm))
+    elif not giro and not solta and abs(e) > config.DESVIO_RUMO:
+        # Reta que passa (parar=False) no mesmo rumo: só um empurrão tira o
+        # rumo tanto assim (M3 sob o arco, 08/12: 15,8 graus com ok=1).
+        _desvio("%s com o rumo %.1f fora" % (nome, e))
     if parar and motivo == "ok" and not _cravar():
         return False
     return motivo == "ok"
@@ -843,6 +1003,8 @@ def andar_com_forca(cm=None, rumo=None, forca=100, ms=config.FORCA_TRAVOU_MS, se
     _tele("@R,%s,%.1f,%d,%d,%d,%.1f,%.2f,%d,forca"
           % (_modo, cm, _rumo_txt(_alvo), config.VEL_FORCA, t, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0))
+    if motivo != "ok":
+        _desvio("andar_com_forca " + motivo)
     return motivo == "ok"
 
 
@@ -988,6 +1150,7 @@ def _virar_sem_re(alvo, vel):
         _aplicar_perfil(_modo)
     if motivo != "ok":
         _aviso("giro sem re para %d: %s, erro %.1f" % (_rumo_txt(alvo), motivo, erro))
+        _desvio("giro sem re " + motivo)
     return motivo == "ok"
 
 
@@ -1150,6 +1313,9 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
     comp = abs(r) * abs(g) * pi / 180.0
     teto = _teto(comp / float(vel) * 1000.0 + abs(g) * 1000.0 / perfil[7])
     fim = d0 + (comp if r >= 0 else -comp)
+    # Sem a vigia de derrapagem: ela solta as rodas, e num arco o robô segue
+    # RETO enquanto isso (09/12: a Coleta 1 andou 24 cm num arco de 17 e a M5
+    # passou 4 cm na M7). Arco que derrapa se resolve com vel menor na saída.
     motivo, ms, _ = _esperar(teto, progresso=config.STALL_ABORTA_MS,
                              minimo=config.PROGRESSO_MIN_MM, fim=fim,
                              passa=0 if parar else (1 if r >= 0 else -1),
@@ -1166,6 +1332,8 @@ def curva(raio_cm, graus, vel=NORMAL, parar=True):
           % (_modo, comp / 10.0, _rumo_txt(_alvo), vel, ms, (db.distance() - d0) / 10.0,
              _alvo - db.angle(), 1 if motivo == "ok" else 0))
     _passando = not parar and motivo == "ok"
+    if motivo != "ok":
+        _desvio("curva " + motivo)
     if parar and motivo == "ok" and not _cravar():
         return False
     return motivo == "ok"
@@ -1197,7 +1365,7 @@ def ir_para(x, y, vel=NORMAL, de_re=False, arco=False):
         if abs(b) < 0.3:
             if a > 0:
                 return _andar("ir_para", _alvo, -dist if de_re else dist, vel, True, "livre")
-            _aviso("ir_para(arco): o ponto esta bem atras do sentido de andar; vai girando")
+            _aviso("ir_para(arco): ponto atras, vai girando")
         else:
             raio = dist * dist / (2.0 * abs(b))
             g = 2.0 * atan2(abs(b), a) * 180.0 / pi
@@ -1250,6 +1418,27 @@ def modo_giro(perfil=PRECISO):
         raise ValueError("modo_giro: use PRECISO ou RELAMPAGO, veio %r" % (perfil,))
     _modo = perfil
     _aplicar_perfil(perfil)
+
+
+def desvios():
+    """Quantos sinais de desvio de rota desde a largada: movimento que travou,
+    bateu ou estourou o tempo, reta que parou antes do fim (config.DESVIO_CM)
+    e reta com parar=False que teve o rumo empurrado (config.DESVIO_RUMO).
+    Cada um sai no log como `@W,desvio ...`. Compare antes e depois de um
+    trecho: `n = desvios()` ... `if desvios() != n:`. Uma batida pode dar mais
+    de um sinal."""
+    return _desvios
+
+
+def exigir_rota(ligado=True):
+    """Ligado, o próximo desvio de rota (ver desvios()) PARA o robô e levanta
+    Desvio. A saída pode capturar (`try: ... except Desvio:`) e fazer a
+    própria volta; sem capturar, a saída acaba ali e o menu não avança. Depois
+    de capturar, comece por um movimento de rumo absoluto (virar_para,
+    andar_no_rumo): as rodas estão soltas e a posição vale só até a batida.
+    Vale só para a saída em curso."""
+    global _exigir
+    _exigir = bool(ligado)
 
 
 _giro_desligado = None      # (rumo, heading do IMU) no instante em que desligou
@@ -1346,36 +1535,56 @@ def zerar_rumo():
     _zerar_pose()
 
 
-def largar(nominal=None):
+def largar(nominal=None, esperado=None):
     """Começo de uma saída (o menu chama): rumo 0 = direção da saída e
-    posição (0, 0).
+    posição (0, 0). Devolve True se a referência da mesa foi renovada.
 
     No gabarito (config.LARGADA_COMPENSADA = False) o robô aponta exatamente
     para a direção nominal (`nominal`, ou o múltiplo de LARGADA_PASSO mais
     perto): a referência da mesa é renovada aqui e o rumo começa em 0.
+
+    `esperado` (graus inteiros, 4º item da saída em saidas.SAIDAS) é o que o
+    giroscópio costuma ler nesta largada. Com ele, uma leitura a mais de
+    config.LARGADA_CORRIGE do esperado é robô TORTO: o robô gira no lugar até
+    o rumo de costume antes de a saída começar. Dentro da faixa nada muda.
 
     Compensada (a olho), com a referência da mesa válida, o rumo inicial NÃO
     é zero: é o quanto o robô foi solto torto em relação à direção nominal, e
     o 1º movimento corrige. Sem referência (1ª saída), esta largada vira a
     referência.
     """
-    global _base, _alvo, _mesa
+    global _base, _alvo, _mesa, _sem_cravar, _ref_solta, _desvios, _exigir
+    _sem_cravar = False
+    _desvios = 0
+    _exigir = False
+    # Uma emenda com curva interrompida na saída anterior não passa para esta.
+    _ref_solta = False
     _soltar_rodas()
     r = desvio_largada(nominal)
-    if r is not None and abs(r[0]) > config.LARGADA_MAX_DESVIO:
+    if not config.LARGADA_CORRIGE or config.LARGADA_COMPENSADA:
+        esperado = None
+    # d: quanto a leitura foge do normal desta saída; a: o que o robô corrige.
+    d = 0 if r is None else r[0] - (esperado or 0)
+    a = 0
+    novo = False
+    if abs(d) > config.LARGADA_MAX_DESVIO:
         # Torto demais para ser erro de mão: saída diagonal não declarada. Não
         # compensa e não estraga a referência da mesa.
         _base = _inteiro(db.angle())
-        print("AVISO: largada %.1f graus fora de %d: sem compensar" % (r[0], r[1]))
+        print("AVISO: largada %.1f graus fora de %d: sem compensar" % (d, r[1] + (esperado or 0)))
     elif r is not None and config.LARGADA_COMPENSADA:
         # O nominal na volta em que o robô está (depois de voltas inteiras o
         # db.angle() pode estar em 360, 720...).
         _base = _perto(r[1], db.angle())
         print("Largada: %+.1f graus da direcao %d (o 1o movimento corrige)" % (r[0], r[1]))
     else:
+        novo = True
         if r is not None:
             n = r[1]
-            print("Largada no gabarito: direcao %d (o giroscopio via %+.1f)" % (n, r[0]))
+            if esperado is not None and abs(d) > config.LARGADA_CORRIGE:
+                a = _inteiro(d)
+            print("Largada no gabarito: direcao %d (o giroscopio via %+.1f)%s"
+                  % (n, r[0], " CORRIGE %+d" % a if a else ""))
         elif _mesa is not None and nominal is None:
             # referência velha: ainda serve para saber a direção nominal
             n = _inteiro(db.angle() / config.LARGADA_PASSO) * config.LARGADA_PASSO
@@ -1383,11 +1592,15 @@ def largar(nominal=None):
         else:
             n = 0 if nominal is None else _inteiro(nominal)
             print("Largada: referencia da mesa fixada (direcao %d)" % n)
-        db.reset(distance=db.distance(), angle=n)
+        # a != 0: o robô está `a` graus fora do lugar de costume e sabe disso.
+        db.reset(distance=db.distance(), angle=n + a)
         _mesa = StopWatch()
         _base = n
     _alvo = _base
     _zerar_pose()
+    if a:
+        virar_para(0)
+    return novo
 
 
 def zerar_posicao():
@@ -1483,13 +1696,19 @@ def _vigiar_anexos():
                 m.stop()
                 _aviso("anexo %s estourou o teto de %d ms (em %d graus)" % (a.nome, tarefa[2], m.angle()))
                 _encerrar(a, False)
-            elif m.stalled():
+            elif m.stalled() or (t > config.ANEXO_ARRANQUE_MS and tarefa[7] > 3 * config.ANEXO_PARADO_VEL
+                                 and abs(m.speed()) < config.ANEXO_PARADO_VEL):
+                # Parado antes do alvo: o stalled() do firmware sozinho levava
+                # 1,2 a 2,5 s (anexo2 parado em 145 de 160, 07/12).
                 if tarefa[3] is None:
                     tarefa[3] = t
-                elif t - tarefa[3] > config.STALL_ABORTA_MS:
+                elif t - tarefa[3] > config.ANEXO_PRESO_MS:
                     m.hold()
-                    _aviso("anexo %s travado em %d graus" % (a.nome, m.angle()))
-                    _encerrar(a, False)
+                    if abs(m.angle() - tarefa[8]) <= config.ANEXO_PERTO:
+                        _encerrar(a, True)
+                    else:
+                        _aviso("anexo %s travado em %d graus" % (a.nome, m.angle()))
+                        _encerrar(a, False)
             else:
                 tarefa[3] = None
         elif tarefa[0] == _TEMPO:
@@ -1548,6 +1767,8 @@ def _anexo_para(a, angulo, vel, esperar, forca, acao):
     teto = _teto(abs(angulo - a.motor.angle()) / max(1.0, abs(vel)) * 1000)
     a.motor.run_target(abs(vel), angulo, then=Stop.HOLD, wait=False)
     _lancar(a, _ALVO, teto, acao)
+    a.tarefa.append(abs(vel))       # [7]: abaixo de 3x ANEXO_PARADO_VEL, só o stalled()
+    a.tarefa.append(angulo)         # [8]
     return _aguardar(a) if esperar else True
 
 

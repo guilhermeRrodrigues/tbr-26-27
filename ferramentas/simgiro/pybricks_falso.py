@@ -281,7 +281,7 @@ def fabricar(mundo):
                 self._ang += self._vel * dt
             else:
                 self._vel = 0.0
-            if self.batente is not None and self.modo in ("vel", "dc"):
+            if self.batente is not None and self.modo in ("vel", "dc", "alvo"):
                 lo, hi = self.batente
                 if not lo <= self._ang <= hi:
                     self._ang = min(max(self._ang, lo), hi)

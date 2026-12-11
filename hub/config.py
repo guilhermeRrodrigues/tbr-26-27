@@ -46,6 +46,10 @@ ANEXO_RECOLHER_TETO_MS = 1500   # anexo_recolher: desiste depois disto
 ANEXO_ARRANQUE_MS = 150
 ANEXO_PARADO_VEL = 30
 ANEXO_PARADO_MS = 100
+# anexo(graus)/anexo_ir_para parado (abaixo de ANEXO_PARADO_VEL) antes do alvo
+# por ANEXO_PRESO_MS: a até ANEXO_PERTO graus do alvo chegou; mais longe, travou.
+ANEXO_PRESO_MS = 250
+ANEXO_PERTO = 5             # graus de motor
 ANEXO_RECOLHER_AVISO = 30   # graus: recolher achou o batente longe do 0, avisa
 
 # --- Geometria padrão (vale até a calibração gravada) ---------------------------
@@ -119,15 +123,29 @@ GIRO_CENTRO_TOL = 1.0
 GIRO_SEM_RE_FOLGA_MM = 5.0
 # "Chegou" de um giro (o mesmo "assentar" que a rotina K mede): a até
 # POUSO_TOL do alvo, girando a menos de POUSO_PARADO_VEL, por POUSO_PARADO_MS.
-# Se parar a até 2 graus sem assentar, o comando segue depois de POUSO_MS
-# parado (ou feito pelo firmware) e avisa o resíduo; o robô continua SEGURANDO
-# o rumo. 1 grau nos dois perfis (decisão da equipe em 14/11: tempo vale mais
-# que o último meio grau; a reta seguinte corrige o resto andando).
+# Se parar a até POUSO_PERTO graus sem assentar, o comando segue depois de
+# POUSO_MS parado (ou feito pelo firmware) e avisa o resíduo; o robô continua
+# SEGURANDO o rumo. 1 grau nos dois perfis (decisão da equipe em 14/11: tempo
+# vale mais que o último meio grau; a reta seguinte corrige o resto andando).
+# Robô da Final, 7-8/12: parado, o HOLD não vence o atrito de 1,4 a 3,9 graus
+# (o rumo nem se mexe). Por isso: até 4 graus parado é "perto" (era 2: entre 2
+# e 4 dava "travado" e a reta seguinte NÃO andava) e 150 ms bastam (eram 250).
 POUSO_TOL = 1.0             # graus
-POUSO_MS = 250
+POUSO_PERTO = 4.0           # graus
+POUSO_MS = 150
 POUSO_PARADO_MS = 60
 POUSO_PARADO_VEL = 3        # graus/s: abaixo disto o robô parou de girar
-# Giro PRESO: além dos 2 graus, se o rumo não andar POUSO_LONGE_MIN graus em
+# Giro CURTO (até GIRO_SEM_ESPERA graus, ex.: o rumo que sobra no fim de uma
+# curva, ou o robô já quase na reta certa): o firmware recebe o alvo e segura,
+# e a linguagem espera só a trajetória dele chegar lá (~0,1 s, + a margem), sem
+# esperar o robô assentar. O rumo segurado passa a ser o alvo, e a reta
+# seguinte corrige andando. Antes, esperava 0,5 a 1,3 s com o robô parado.
+# O giro que CRAVA o rumo no fim de uma emenda que passou por curva usa este
+# mesmo caminho até 3 x POUSO_PERTO (12 graus): encostado numa missão o robô
+# não gira, e esperar dava "travado" (M3 na M8, 09/12).
+GIRO_SEM_ESPERA = 3.0       # graus
+GIRO_CURTO_MARGEM_MS = 40
+# Giro PRESO: além de POUSO_PERTO, se o rumo não andar POUSO_LONGE_MIN graus em
 # POUSO_LONGE_MS, o robô está encostado em algo: o giro desiste ("travado"),
 # solta as rodas e avisa, em vez de esperar o teto (3 s ou mais). Um giro que
 # volta devagar, aos trancos, anda mais que isso e não dispara.
@@ -159,14 +177,73 @@ LARGADA_COMPENSADA = False
 LARGADA_PASSO = 90
 LARGADA_MAX_DESVIO = 8.0    # graus: mais torto que isto é saída diagonal (avisa)
 LARGADA_REF_MAX_S = 600     # referência da mesa mais velha que isto não vale
+# Largada CORRIGIDA (só no gabarito, e só nas saídas com o 4º item em
+# saidas.SAIDAS, a leitura ESPERADA do giroscópio naquela largada): leitura a
+# mais de LARGADA_CORRIGE graus do esperado é robô torto, e ele gira no lugar
+# até o rumo de costume antes de sair (até LARGADA_MAX_DESVIO). Dentro da faixa
+# a largada é a de sempre. 0 desliga em todas as saídas.
+# 2,0: em 07 e 08/12 a M3 não completou nenhuma vez lendo 2,2 ou mais (0 de 7).
+LARGADA_CORRIGE = 2.0
 # Mira no menu: com uma saída selecionada, a luz mostra o desvio medido pelo
 # giroscópio. Compensada: verde abaixo de LARGADA_MIRA_OK com o giroscópio
 # parado, amarela abaixo de LARGADA_MIRA_PERTO, vermelha acima. No gabarito a
 # deriva entra no desvio, então verde vai até LARGADA_MIRA_PERTO e amarela até
-# LARGADA_MAX_DESVIO: vermelho = robô fora do gabarito.
+# LARGADA_MAX_DESVIO: vermelho = robô fora do gabarito. Numa saída com leitura
+# esperada o desvio é contado a partir dela, e amarela = o robô vai corrigir.
 LARGADA_MIRA = True
 LARGADA_MIRA_OK = 0.5
 LARGADA_MIRA_PERTO = 2.0
+
+# --- Vigia de desvio de rota (tbr._desvio) ----------------------------------------
+# Conferida no fim de cada movimento. Com DESVIO_VIGIA ela só CONTA e avisa
+# (`@W,desvio ...` e desvios()): nenhum movimento muda. Parar no desvio é
+# escolha da saída, com exigir_rota(). False: a vigia some.
+# Limiares tirados dos logs de 07 e 08/12:
+#   DESVIO_RUMO  reta com parar=False no mesmo rumo. Rodadas boas: até 7,2
+#                graus (92 passos); batidas: 12,3 ou mais.
+#   DESVIO_CM    reta com parar=True que para "ok" antes do fim. Normal: até
+#                0,9 cm; batidas: 2,4 ou mais. Vale o maior entre DESVIO_CM e
+#                DESVIO_PCT do pedido (uma reta boa de 82 cm ficou 2,7 curta).
+DESVIO_VIGIA = True
+DESVIO_RUMO = 10.0          # graus
+DESVIO_CM = 1.5             # cm
+DESVIO_PCT = 0.05           # fração da reta pedida
+
+# --- Vigia de derrapagem (só giros parados) ---------------------------------------
+# A cada janela a linguagem compara quanto as RODAS viraram o rumo (pelos
+# encoders) com quanto o ROBÔ virou (giroscópio). Rodas virando e o robô bem
+# menos é derrapagem: as rodas são soltas até pararem de patinar e o resto do
+# giro é reemitido mais devagar e com os ganhos do PRECISO. No log:
+# `@W,derrapou a <graus que faltam> do rumo: segue a <%>`.
+# NÃO vale no `curva` (09/12 16h45 valia): soltar as rodas com o robô andando
+# o faz seguir reto. Na Coleta 1 o arco de ré andou 24 cm em vez de 17 (3 de 3
+# corridas) e na M5 a curva do gancho passou 4 cm e bateu na M7.
+# Sem derrapagem nada muda. Não vê as duas rodas patinando IGUAL numa reta (o
+# rumo não muda), nem o robô travado com as rodas paradas (isso continua
+# "travado"/"encostou").
+# Uma tupla só (cada nome custa bytes no hub). Ordem dos campos:
+#   vezes    reduções por movimento; a tentativa depois da última vai até o
+#            fim sem vigia. 0 DESLIGA a vigia inteira.
+#   ms       tamanho da janela
+#   minimo   graus de rumo que as rodas têm de virar na janela para ela valer
+#            (8 em 150 ms = 53 graus/s; abaixo disso, arco aberto ou fim de
+#            giro, a folga das engrenagens enganaria a conta)
+#   fracao   derrapou = o robô virou menos que isto do que as rodas viraram.
+#            Girando parado, sem carga, ele faz ~0,85 (rotina B, 14/11: bitola
+#            efetiva 153,77 contra 130), e no gêmeo a pior janela de um giro
+#            bom chega a 0,64 (arrancada). Nas derrapagens de 09/12 o robô
+#            girava a ~45 graus/s com 215 a 300 pedidos (~0,2). Disparou num
+#            giro bom -> menor; não pegou uma derrapagem -> maior.
+#   fator    a cada redução, velocidades x fator e aceleração do giro x
+#            fator ao quadrado (é a aceleração que arranca a roda do piso)
+#   solta    ms, no máximo, com as rodas soltas esperando voltarem a agarrar
+#   agarrou  ...ou até o giro das rodas ficar a estes graus/s do giroscópio
+#   longe    a vigia só vale ANTES do alvo e a mais que estes graus dele:
+#            perto, o robô passa do alvo e volta, e nessa inversão as rodas
+#            andam sem o rumo mudar (não é derrapagem); além do alvo, as
+#            rodas estão freando e não podem ser soltas
+#          vezes  ms  minimo fracao fator solta agarrou longe
+DERRAPA = (2,     150, 8.0,  0.4,   0.7,  250,  30,     15)
 
 # --- andar_com_forca: a reta mais forte e mais rápida -----------------------------
 VEL_FORCA = 450             # mm/s
