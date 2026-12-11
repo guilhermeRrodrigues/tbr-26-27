@@ -850,8 +850,8 @@ def m5():
 # havia entre os dois (a equipe confirmou que a pausa não é necessária; -1 s).
 # Não terminou em cima do pátio -> ponha de volta um esperar(300) entre eles.
 def m9():
-    andar(segundos=4, vel=MAXIMO)
-    andar(segundos=-0.9, vel=MAXIMO)
+    andar(segundos=4.33, vel=MAXIMO)
+    andar(segundos=-0.88, vel=MAXIMO)
 
 
 def m8_maker():
